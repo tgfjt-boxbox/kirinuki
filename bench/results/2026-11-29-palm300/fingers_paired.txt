@@ -1,0 +1,1 @@
+zoom vs one-pass +0.0393 se 0.0070 gained 61 lost 0
