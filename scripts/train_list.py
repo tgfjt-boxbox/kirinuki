@@ -2,7 +2,7 @@
 
 usage: python3 -I scripts/train_list.py CLASS... [--per-class N]
 Writes data/hagrid_v1/train_<N>.txt (paths relative to data/hagrid_v1, as litert_masks.html reads them): per class, the
-first N names in sorted order that are not in any evaluation list data/hagrid_v1/<class>_<n>.txt (docs/datasets.md).
+first N names in sorted order that are not in any evaluation or selection list in data/hagrid_v1 (docs/datasets.md).
 """
 import argparse
 import zipfile
@@ -31,7 +31,7 @@ def main():
                 z.extract(n, ROOT)
     out = ROOT / f"train_{args.per_class}.txt"
     out.write_text("".join(f"{n}\n" for n in picked))
-    print(f"{len(picked)} images from {len(args.classes)} classes, {len(held_out)} evaluation images left out -> {out}")
+    print(f"{len(picked)} images from {len(args.classes)} classes, {len(held_out)} evaluation and selection images left out -> {out}")
 
 
 if __name__ == "__main__":
