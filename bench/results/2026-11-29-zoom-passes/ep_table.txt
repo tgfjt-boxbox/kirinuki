@@ -1,0 +1,9 @@
+EP zoomed images 115
+first	background errors 0.7061%	recall 99.3557%	iou 0.97862
+max	background errors 0.8110%	recall 99.5657%	iou 0.97850
+replace	background errors 0.6902%	recall 99.4730%	iou 0.98010
+strict0.6	background errors 0.7340%	recall 99.5194%	iou 0.97965
+strict0.7	background errors 0.7043%	recall 99.4936%	iou 0.98001
+strict0.8	background errors 0.6944%	recall 99.4798%	iou 0.98008
+strict0.9	background errors 0.6904%	recall 99.4738%	iou 0.98011
+HaGRID masks 300, zoomed 147
