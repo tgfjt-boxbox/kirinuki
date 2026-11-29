@@ -1,0 +1,6 @@
+first.jsonl -0.0295 se 0.0057 gained 0 lost 42
+replace.jsonl -0.0141 se 0.0042 gained 0 lost 20
+strict0.6.jsonl -0.0084 se 0.0029 gained 0 lost 12
+strict0.7.jsonl -0.0113 se 0.0038 gained 0 lost 16
+strict0.8.jsonl -0.0127 se 0.0040 gained 0 lost 18
+strict0.9.jsonl -0.0134 se 0.0041 gained 0 lost 19

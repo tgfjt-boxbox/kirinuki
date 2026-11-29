@@ -3,6 +3,7 @@ import { SIZE, preprocess, infer } from "./litert_core.js";
 import { gpuSegmenter, gpuZoomSegmenter, zoomedAt } from "./litert_gpu.js";
 
 const MASK_MAX = 1024;
+const NO_PERSON = new Float32Array(SIZE * SIZE).fill(1);
 const [source, list, framing, path = "cpu"] = location.hash.slice(1).split("/");
 const SOURCES = {
   hagrid: { list: `../../data/hagrid_v1/${list}.txt`, url: (line) => `../../data/hagrid_v1/${line}` },
@@ -23,7 +24,7 @@ function cropBox(w, h) {
 async function main() {
   const out = { userAgent: navigator.userAgent, source, list, framing, path, images: 0, errors: [] };
   try {
-    if (!SOURCES[source] || !["crop43", "whole"].includes(framing) || !["cpu", "gpu", "zoom"].includes(path)) throw new Error(`bad hash: ${location.hash}`);
+    if (!SOURCES[source] || !["crop43", "whole"].includes(framing) || !["cpu", "gpu", "zoom", "first", "second"].includes(path)) throw new Error(`bad hash: ${location.hash}`);
     const adapter = await navigator.gpu.requestAdapter();
     const device = await adapter.requestDevice({ requiredFeatures: [...adapter.features].filter((f) => f === "shader-f16") });
     await loadLiteRt("./vendor/litertjs/core/wasm/");
@@ -35,7 +36,7 @@ async function main() {
     const maskCanvas = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE });
     const maskCtx = maskCanvas.getContext("2d");
     const host = new Float32Array(SIZE * SIZE * 3);
-    const segment = path === "gpu" ? gpuSegmenter(device, model, environment) : path === "zoom" ? gpuZoomSegmenter(device, model, environment) : async (frame) => {
+    const segment = path === "gpu" ? gpuSegmenter(device, model, environment) : ["zoom", "first", "second"].includes(path) ? gpuZoomSegmenter(device, model, environment) : async (frame) => {
       preprocess(smallCtx, frame, host);
       return infer(model, environment, host);
     };
@@ -55,10 +56,12 @@ async function main() {
         }
         const bg = await segment(frame);
         let target = maskCanvas;
-        if (path === "zoom") {
+        if (["zoom", "first", "second"].includes(path)) {
           // The second pass has finer detail than SIZE×SIZE inside the box, so the mask is written at frame resolution
-          // (long side capped at MASK_MAX; the evaluators resize it to the image).
+          // (long side capped at MASK_MAX; the evaluators resize it to the image). "first" and "second" write one pass
+          // each the same way, to split a difference between the resolution, the first pass, and the second pass.
           if (bg.box) boxes[stem] = bg.box;
+          const pass = path === "first" ? { ...bg, box: null } : path === "second" ? { ...bg, first: NO_PERSON } : bg;
           const fw = frame.naturalWidth ?? frame.width, fh = frame.naturalHeight ?? frame.height;
           const scale = Math.min(1, MASK_MAX / Math.max(fw, fh));
           const w = Math.round(fw * scale), h = Math.round(fh * scale);
@@ -67,7 +70,7 @@ async function main() {
           const pixels = ctx.createImageData(w, h);
           for (let y = 0; y < h; y++)
             for (let x = 0; x < w; x++) {
-              const v = Math.round((1 - zoomedAt(bg, (x + 0.5) / w, (y + 0.5) / h)) * 255);
+              const v = Math.round((1 - zoomedAt(pass, (x + 0.5) / w, (y + 0.5) / h)) * 255);
               pixels.data.set([v, v, v, 255], (y * w + x) * 4);
             }
           ctx.putImageData(pixels, 0, 0);
