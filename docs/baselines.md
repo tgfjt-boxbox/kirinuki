@@ -304,7 +304,7 @@ multiclass、static の1フレームの内訳（p50、2回とも同じ値）:
 
 ### 実行系を LiteRT.js の WebGPU に替えた multiclass（#45、2026-11-27 09:06 の実行）
 
-同じ `selfie_multiclass_256x256.tflite` を、MediaPipe tasks-vision ではなく LiteRT.js（`@litertjs/core` 2.6.0、Apache-2.0）の WebGPU で動かした。取得は `scripts/fetch_litertjs.sh`（npm の integrity を確かめる）。ページは `bench/browser/litert.html`。手順は上と同じ2つのコマンドで、URL だけが違う（`litert.html#入力/回数/f16`、例 `litert.html#/3/f16`）。結果は `bench/results/2026-11-27-litert-webgpu/`。
+同じ `selfie_multiclass_256x256.tflite` を、MediaPipe tasks-vision ではなく LiteRT.js（`@litertjs/core` 2.6.0、Apache-2.0）の WebGPU で動かした。取得は `scripts/fetch_litertjs.sh`（npm の integrity を確かめる）。ページは `bench/browser/litert.html`。手順は上と同じ2つのコマンドで、URL だけが違う（`litert.html#入力/回数/f16/モデル`、例 `litert.html#/3/f16`。モデルは `models/` の tflite の名前で、省略すると `selfie_multiclass_256x256`）。結果は `bench/results/2026-11-27-litert-webgpu/`。
 
 1フレームの経路（`LITERT_WEBGPU_COMPOSITE`）:
 
