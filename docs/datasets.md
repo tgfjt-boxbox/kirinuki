@@ -89,6 +89,7 @@
 - ここにあるジェスチャー別の zip（`hagrid_dataset_new_554800/`）は、v1（552,992枚、2022年）ではなく **HaGRID 2.0**（554,800枚、2023年、ブランチ `Hagrid_v2`）。`Hagrid_v2` の README も、v1 と同じライセンス PDF を指す。非商用の制限は、どの README と PDF にも見当たらない
 - この回では、手元の評価に HaGRID 2.0 を使った。**#23 でこの判断を取り消した**。2.0 は論文に非商用とあるので使わず、v1 の 384p ミラーに置き換えた（上の「使っているデータとモデルの商用可否」）
 - いまの取得は `scripts/fetch_hagrid.sh`。ミラーの zip（約1GB）を丸ごと取り、名前順の先頭 N 枚を展開する。名前は UUID なので、並べて先頭を取るだけで再現できる無作為抽出になる
+- 評価と学習の一覧（`data/hagrid_v1/*.txt`）は git に入れてある。2つのスクリプトは互いの一覧を除外に使うので、空の環境で作り直すと作る順で中身が変わる（#74）。一覧があれば `fetch_hagrid.sh` は展開だけを行い、`train_list.py` は同じ一覧を書き直す（`train_list.py call dislike fist four like mute ok one palm peace peace_inverted rock stop stop_inverted three three2 two_up two_up_inverted`。クラスの順と `--per-class 500` が同じときだけ）
 
 ## EasyPortrait の学習用の取得（#46）
 

@@ -1,6 +1,9 @@
 .venv/
 __pycache__/
-data/
+data/*
+!data/hagrid_v1/
+data/hagrid_v1/*
+!data/hagrid_v1/*.txt
 models/
 .cache/
 .DS_Store
