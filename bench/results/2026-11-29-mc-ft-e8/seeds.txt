@@ -1,0 +1,8 @@
+peace_300 fingers 1422 base 0.9093 e8s0 0.9529 e8s1 0.9437
+  e8s0-base +0.0436 se 0.0074 gained 63 lost 1
+  e8s1-base +0.0345 se 0.0075 gained 53 lost 4
+  e8s1-e8s0 -0.0091 se 0.0040 gained 4 lost 17
+palm_300 fingers 1554 base 0.8172 e8s0 0.8996 e8s1 0.8726
+  e8s0-base +0.0824 se 0.0099 gained 131 lost 3
+  e8s1-base +0.0553 se 0.0088 gained 93 lost 7
+  e8s1-e8s0 -0.0270 se 0.0053 gained 4 lost 46
