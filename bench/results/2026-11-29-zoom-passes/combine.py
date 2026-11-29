@@ -3,7 +3,7 @@
 usage: .venv/bin/python -I bench/results/2026-11-29-zoom-passes/combine.py EP_ROOT EP_DIR HAGRID_DIR
 EP_DIR and HAGRID_DIR each hold first/ and second/ from litert_masks.html (#…/first and #…/second) and first.json,
 the first run's result, whose `boxes` names the zoomed images. EP is scored only on the zoomed images. For HaGRID
-each rule's masks go to HAGRID_DIR/<rule>/ for bench/finger_core.py --masks.
+each rule's masks go to HAGRID_DIR/combined_<rule>/ for bench/finger_core.py --masks.
 """
 import json
 import sys
@@ -48,13 +48,13 @@ def main():
 
     boxes = json.loads((hagrid / "first.json").read_text())["boxes"]
     for r in RULES:
-        (hagrid / r).mkdir(exist_ok=True)
+        (hagrid / f"combined_{r}").mkdir(exist_ok=True)
     files = sorted((hagrid / "first").glob("*.png"))
     for f in files:
         a, b = load(f), load(hagrid / "second" / f.name)
         ins = box_mask(boxes[f.stem], a.shape) if f.stem in boxes else np.zeros(a.shape, bool)
         for r, rule in RULES.items():
-            Image.fromarray((rule(a, b, ins) * 255).astype(np.uint8)).save(hagrid / r / f.name)
+            Image.fromarray((rule(a, b, ins) * 255).astype(np.uint8)).save(hagrid / f"combined_{r}" / f.name)
     print(f"HaGRID masks {len(files)}, zoomed {len(boxes)}")
 
 

@@ -48,7 +48,9 @@ python3 -I bench/browser/serve_latency.py EP/second.json --mask-dir EP/second   
 python3 -I bench/browser/serve_latency.py HG/first.json --mask-dir HG/first     # と …#hagrid/peace_300/crop43/first
 python3 -I bench/browser/serve_latency.py HG/second.json --mask-dir HG/second   # と …#hagrid/peace_300/crop43/second
 .venv/bin/python -I bench/results/2026-11-29-zoom-passes/combine.py data/easyportrait EP HG
-PYTHONPATH=bench .venv/bin/python bench/finger_core.py OVERLAY --masks HG/max $(sed 's|^|data/hagrid_v1/|' data/hagrid_v1/peace_300.txt) > fingers_max.jsonl
+PYTHONPATH=bench .venv/bin/python bench/finger_core.py OVERLAY --masks HG/combined_max $(sed 's|^|data/hagrid_v1/|' data/hagrid_v1/peace_300.txt) > fingers_max.jsonl
 ```
 
 `second` は今回、ズームが働く 115枚の一覧（`ids_zoom115.txt`、`first.json` の `boxes` の鍵）で流した。`ids_head1500` で流しても、箱のない画像は使わないので結果は同じ。`first`/`second` の HaGRID の2回で `boxes` は一致した（147枚）。
+
+2節の数字（箱の中だけの背景の誤りと再現率、ずらしの探索）は、org の `.cache/exp43_second.py`（使い捨て、公開していない）で出した。
