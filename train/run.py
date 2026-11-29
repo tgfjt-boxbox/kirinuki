@@ -2,7 +2,7 @@
 
 Run through agent/train-mps, which sandboxes this file: no network, writes only under .cache/train-out ($HOME).
 Each --data entry is SOURCE:LIST[:LIMIT]. A list line names an image under the source's root; its teacher mask is
-.cache/train-data/<source>_teacher/<stem>.png (person probability in R).
+.cache/train-data/<source>_<teacher>/<stem>.png (person probability in R; --teacher, default "teacher").
 """
 import argparse
 import json
@@ -30,14 +30,14 @@ SOURCES = {
 }
 
 
-def load_pairs(data, size):
+def load_pairs(data, size, teacher):
     images, targets = [], []
     for entry in data:
         source, list_file, *limit = entry.split(":")
         lines = (KIRINUKI / list_file).read_text().split()
         for line in lines[:int(limit[0])] if limit else lines:
             rgb = Image.open(SOURCES[source](line)).convert("RGB").resize((size, size), Image.BILINEAR)
-            mask = Image.open(ORG / f".cache/train-data/{source}_teacher/{Path(line).stem}.png").getchannel("R")
+            mask = Image.open(ORG / f".cache/train-data/{source}_{teacher}/{Path(line).stem}.png").getchannel("R")
             images.append(np.asarray(rgb))
             targets.append(np.asarray(mask.resize((size, size), Image.BILINEAR)))
     x = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).contiguous()
@@ -94,6 +94,7 @@ def batches(x, y, batch, device, shuffle, generator=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", nargs="+", default=["hagrid:data/hagrid_v1/train_500.txt:9000"])
+    ap.add_argument("--teacher", default="teacher", help="read teacher masks from .cache/train-data/<source>_<teacher>/")
     ap.add_argument("--val", type=int, default=200)
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--width", type=int, default=16)
@@ -112,7 +113,7 @@ def main():
     torch.manual_seed(args.seed)
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     t0 = time.time()
-    x, y = load_pairs(args.data, args.size)
+    x, y = load_pairs(args.data, args.size, args.teacher)
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
     assert args.init != "multiclass" or args.size == 256, "multiclass takes 256x256 input"
