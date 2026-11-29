@@ -1,0 +1,57 @@
+{
+ "images": 288,
+ "models": {
+  "litertjs_multiclass": {
+   "fingers": 1554,
+   "survival": 0.8172458172458172,
+   "survival_se": 0.016714344371117257,
+   "core_recall": 0.8289101578571274,
+   "survival_by_finger": {
+    "index": 0.8414239482200647,
+    "middle": 0.739413680781759,
+    "pinky": 0.802547770700637,
+    "ring": 0.7450980392156863,
+    "thumb": 0.9528301886792453
+   }
+  },
+  "selfie_multiclass_256x256": {
+   "fingers": 1554,
+   "survival": 0.8211068211068211,
+   "survival_se": 0.01625914416496552,
+   "core_recall": 0.8286351529849938,
+   "survival_by_finger": {
+    "index": 0.86084142394822,
+    "middle": 0.742671009771987,
+    "pinky": 0.802547770700637,
+    "ring": 0.7418300653594772,
+    "thumb": 0.9528301886792453
+   }
+  },
+  "selfie_segmenter": {
+   "fingers": 1554,
+   "survival": 0.584942084942085,
+   "survival_se": 0.023387294779698354,
+   "core_recall": 0.6285745219895628,
+   "survival_by_finger": {
+    "index": 0.5857605177993528,
+    "middle": 0.5667752442996743,
+    "pinky": 0.5,
+    "ring": 0.5588235294117647,
+    "thumb": 0.710691823899371
+   }
+  },
+  "selfie_segmenter_landscape": {
+   "fingers": 1554,
+   "survival": 0.6081081081081081,
+   "survival_se": 0.02345041287422303,
+   "core_recall": 0.5867456313202399,
+   "survival_by_finger": {
+    "index": 0.6213592233009708,
+    "middle": 0.6091205211726385,
+    "pinky": 0.554140127388535,
+    "ring": 0.6111111111111112,
+    "thumb": 0.6446540880503144
+   }
+  }
+ }
+}
