@@ -1,0 +1,2 @@
+one-pass (mc_ft_e3 vs base) +0.0028 se 0.0047 gained 19 lost 15
+zoom (mc_ft_e3 vs base) -0.0021 se 0.0046 gained 11 lost 14

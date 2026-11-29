@@ -4,7 +4,7 @@ import { gpuSegmenter, gpuZoomSegmenter, zoomedAt } from "./litert_gpu.js";
 
 const MASK_MAX = 1024;
 const NO_PERSON = new Float32Array(SIZE * SIZE).fill(1);
-const [source, list, framing, path = "cpu"] = location.hash.slice(1).split("/");
+const [source, list, framing, path = "cpu", modelName = "selfie_multiclass_256x256"] = location.hash.slice(1).split("/");
 const SOURCES = {
   hagrid: { list: `../../data/hagrid_v1/${list}.txt`, url: (line) => `../../data/hagrid_v1/${line}` },
   ep: { list: `../../data/easyportrait/${list}.txt`, url: (id) => `../../data/easyportrait/images/${id}.jpg` },
@@ -22,14 +22,14 @@ function cropBox(w, h) {
 }
 
 async function main() {
-  const out = { userAgent: navigator.userAgent, source, list, framing, path, images: 0, errors: [] };
+  const out = { userAgent: navigator.userAgent, source, list, framing, path, model: modelName, images: 0, errors: [] };
   try {
     if (!SOURCES[source] || !["crop43", "whole"].includes(framing) || !["cpu", "gpu", "zoom", "first", "second"].includes(path)) throw new Error(`bad hash: ${location.hash}`);
     const adapter = await navigator.gpu.requestAdapter();
     const device = await adapter.requestDevice({ requiredFeatures: [...adapter.features].filter((f) => f === "shader-f16") });
     await loadLiteRt("./vendor/litertjs/core/wasm/");
     const environment = await Environment.create({ webGpuDevice: device });
-    const model = await loadAndCompile("../../models/selfie_multiclass_256x256.tflite", { accelerator: "webgpu", environment });
+    const model = await loadAndCompile(`../../models/${modelName}.tflite`, { accelerator: "webgpu", environment });
     const lines = (await (await fetch(SOURCES[source].list)).text()).split("\n").map((l) => l.trim()).filter(Boolean);
     const frameCtx = Object.assign(document.createElement("canvas"), { width: 640, height: 480 }).getContext("2d", { willReadFrequently: true });
     const smallCtx = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE }).getContext("2d", { willReadFrequently: true });
