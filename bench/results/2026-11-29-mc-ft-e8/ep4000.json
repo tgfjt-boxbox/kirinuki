@@ -17,5 +17,27 @@
   "se": 0.00014894931924991998,
   "down": 3021,
   "up": 979
+ },
+ "mc_ft_e8_zoom": {
+  "mean_image_iou": 0.980412748907771,
+  "dataset_iou": 0.9810455755317095,
+  "min_image_iou": 0.3412410307087544,
+  "mean_boundary_f": 0.8670624004533795
+ },
+ "paired_image_iou_zoom": {
+  "vs_multiclass": {
+   "n": 4000,
+   "mean": -0.00019,
+   "se": 0.00015,
+   "up": 954,
+   "down": 3046
+  },
+  "vs_mc_ft_e8": {
+   "n": 4000,
+   "mean": -0.00014,
+   "se": 3e-05,
+   "up": 1270,
+   "down": 2718
+  }
  }
 }

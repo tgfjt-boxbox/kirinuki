@@ -1,8 +1,16 @@
-peace_300 fingers 1422 base 0.9093 e8s0 0.9529 e8s1 0.9437
+peace_300 fingers 1422 base 0.9093 e8s0 0.9529 e8s1 0.9437 e8s2 0.9339 soup3 0.9430
   e8s0-base +0.0436 se 0.0074 gained 63 lost 1
   e8s1-base +0.0345 se 0.0075 gained 53 lost 4
+  e8s2-base +0.0246 se 0.0062 gained 41 lost 6
+  soup3-base +0.0338 se 0.0071 gained 51 lost 3
   e8s1-e8s0 -0.0091 se 0.0040 gained 4 lost 17
-palm_300 fingers 1554 base 0.8172 e8s0 0.8996 e8s1 0.8726
+  e8s2-e8s0 -0.0190 se 0.0050 gained 1 lost 28
+  soup3-e8s0 -0.0098 se 0.0034 gained 1 lost 15
+palm_300 fingers 1554 base 0.8172 e8s0 0.8996 e8s1 0.8726 e8s2 0.8591 soup3 0.8835
   e8s0-base +0.0824 se 0.0099 gained 131 lost 3
   e8s1-base +0.0553 se 0.0088 gained 93 lost 7
+  e8s2-base +0.0418 se 0.0075 gained 73 lost 8
+  soup3-base +0.0663 se 0.0090 gained 107 lost 4
   e8s1-e8s0 -0.0270 se 0.0053 gained 4 lost 46
+  e8s2-e8s0 -0.0405 se 0.0075 gained 4 lost 67
+  soup3-e8s0 -0.0161 se 0.0039 gained 3 lost 28

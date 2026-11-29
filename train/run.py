@@ -104,6 +104,8 @@ def main():
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", "multiclass"], default="scratch",
                     help="multiclass fine-tunes selfie_multiclass_256x256 (input size 256; --width is ignored)")
+    ap.add_argument("--save-every", type=int, default=0,
+                    help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
     ap.add_argument("--name", default="smoke")
     args = ap.parse_args()
 
@@ -152,8 +154,13 @@ def main():
         vb, va = val_loss()
         history.append({"epoch": epoch, "train_bce": float(np.mean(losses)), "val_bce": vb, "val_pixel_agreement": va, "seconds": time.time() - t})
         print(f"epoch {epoch} train_bce {np.mean(losses):.4f} val_bce {vb:.4f} val_agree {va:.4f} {time.time() - t:.1f}s", flush=True)
+        if args.save_every and epoch % args.save_every == 0 and epoch < args.epochs:
+            save(OUT / f"{args.name}_e{epoch}", model, args, device, params, history)
 
-    out = OUT / args.name
+    save(OUT / args.name, model, args, device, params, history)
+
+
+def save(out, model, args, device, params, history):
     out.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), out / "student.pt")
     (out / "history.json").write_text(json.dumps({"args": vars(args), "device": str(device), "params": params, "history": history}, indent=1))

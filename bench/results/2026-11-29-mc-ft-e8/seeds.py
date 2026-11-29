@@ -4,8 +4,8 @@ from PIL import Image
 from cutout import SIZE, to_640x480
 from finger_core import landmarker, from_landmarks, cores, THRESHOLD, KEPT
 C = Path("../.cache")
-SETS = {"peace_300": {"base": C/"zft/base_gpu", "e8s0": C/"zft/e8_gpu", "e8s1": C/"zs1/peace"},
-        "palm_300": {"base": C/"zpalm/gpu", "e8s0": C/"zft/e8_palm", "e8s1": C/"zs1/palm"}}
+SETS = {"peace_300": {"base": C/"zft/base_gpu", "e8s0": C/"zft/e8_gpu", "e8s1": C/"zs1/peace", "e8s2": C/"zs2/peace", "soup3": C/"zsoup/peace"},
+        "palm_300": {"base": C/"zpalm/gpu", "e8s0": C/"zft/e8_palm", "e8s1": C/"zs1/palm", "e8s2": C/"zs2/palm", "soup3": C/"zsoup/palm"}}
 det = landmarker()
 for lst, M in SETS.items():
     rows = []
@@ -25,6 +25,6 @@ for lst, M in SETS.items():
         return np.sqrt(len(u) / (len(u) - 1) * (resid ** 2).sum()) / len(d)
     names = list(M)
     print(lst, "fingers", len(rows), " ".join(f"{k} {K[:,j].mean():.4f}" for j, k in enumerate(names)))
-    for a, b in [(1, 0), (2, 0), (2, 1)]:
+    for a, b in [(1, 0), (2, 0), (3, 0), (4, 0), (2, 1), (3, 1), (4, 1)]:
         d = K[:, a] - K[:, b]
         print(f"  {names[a]}-{names[b]} {d.mean():+.4f} se {se(d):.4f} gained {(d>0).sum()} lost {(d<0).sum()}")
