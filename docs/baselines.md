@@ -304,7 +304,7 @@ multiclass、static の1フレームの内訳（p50、2回とも同じ値）:
 
 ### 実行系を LiteRT.js の WebGPU に替えた multiclass（#45、2026-11-27 09:06 の実行）
 
-同じ `selfie_multiclass_256x256.tflite` を、MediaPipe tasks-vision ではなく LiteRT.js（`@litertjs/core` 2.6.0、Apache-2.0）の WebGPU で動かした。取得は `scripts/fetch_litertjs.sh`（npm の integrity を確かめる）。ページは `bench/browser/litert.html`。手順は上と同じ2つのコマンドで、URL だけが違う（`litert.html#入力/回数/f16`、例 `litert.html#/3/f16`）。結果は `bench/results/2026-11-27-litert-webgpu/`。
+同じ `selfie_multiclass_256x256.tflite` を、MediaPipe tasks-vision ではなく LiteRT.js（`@litertjs/core` 2.6.0、Apache-2.0）の WebGPU で動かした。取得は `scripts/fetch_litertjs.sh`（npm の integrity を確かめる）。ページは `bench/browser/litert.html`。手順は上と同じ2つのコマンドで、URL だけが違う（`litert.html#入力/回数/f16/モデル`、例 `litert.html#/3/f16`。モデルは `models/` の tflite の名前で、省略すると `selfie_multiclass_256x256`）。結果は `bench/results/2026-11-27-litert-webgpu/`。
 
 1フレームの経路（`LITERT_WEBGPU_COMPOSITE`）:
 
@@ -466,3 +466,17 @@ python3 -I bench/browser/serve_latency.py OUT.json --mask-dir MASKS &
 - `small` は今回足した入力。office-peace は人物が大きく、これまでの static・moving ではズームが毎フレーム全画面（`[0, 0, 1, 1]`）になり、EMA が動いたかを確かめられなかった
 - ページは EMA の矩形の列を記録し、`bench/browser/check_box_ema.py` が `flicker.py` と同じ漸化式に従うかを確かめる。`small` の 119 フレームで差は 0
 - 計測中に、Chrome の永続プロファイルが編集前の `litert.js` をキャッシュから読む事故があった。`serve_latency.py` は `Cache-Control: no-store` を返すようにした。これより前の計測が古いスクリプトで行われたかどうかは確かめていない
+
+## multiclass の 8エポック fine-tune（#47、2026-11-29 13:00 の実行）
+
+目標1の候補。`selfie_multiclass_256x256` を2段のズームの教師マスクで8エポック追加学習した `mc_ft_e8`。グラフは multiclass と同じ。ブラウザ（LiteRT.js、1回の経路）の値で、詳細は `bench/results/2026-11-29-mc-ft-e8/`。
+
+| | multiclass | mc_ft_e8 |
+| --- | --- | --- |
+| peace 300 の指の生存率 | 0.9093 | 0.9529（+0.0436 ± 0.0074） |
+| palm 300 の指の生存率 | 0.8172 | 0.8996（+0.0824 ± 0.0099） |
+| EP 4,000枚の dataset IoU | 0.9811 | 0.9811 |
+| 合成込み p95 | 4.1 ms | 4.1〜4.2 ms |
+
+- 種を変えた同じ学習（種1）は peace 0.9437・palm 0.8726。伸びは再現するが、種による幅がある
+- マスクを一様に太らせて同じ指の値を出すと、手のまわりの面積が10倍以上増える。e8 の伸びは太らせただけでは説明できない

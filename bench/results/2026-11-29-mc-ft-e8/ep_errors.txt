@@ -1,0 +1,6 @@
+base	FP 0.755%	dFP +0.0000% se 0.0000	FN 0.203%	dFN +0.0000% se 0.0000
+e8	FP 0.770%	dFP +0.0147% se 0.0082	FN 0.177%	dFN -0.0255% se 0.0094
+e8s1	FP 0.783%	dFP +0.0278% se 0.0084	FN 0.170%	dFN -0.0326% se 0.0092
+base mean image IoU 0.98007 paired +0.00000 se 0.00000
+e8 mean image IoU 0.98013 paired +0.00006 se 0.00025
+e8s1 mean image IoU 0.98004 paired -0.00003 se 0.00026

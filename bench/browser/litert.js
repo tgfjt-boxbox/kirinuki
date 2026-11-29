@@ -3,8 +3,8 @@ import { SIZE, preprocess, infer } from "./litert_core.js";
 import { gpuSegmenter, gpuZoomSegmenter, zoomBox } from "./litert_gpu.js";
 import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
-const [hashInput, hashRepeat, hashF16] = location.hash.slice(1).split("/");
-const MODEL = "selfie_multiclass_256x256";
+const [hashInput, hashRepeat, hashF16, hashModel] = location.hash.slice(1).split("/");
+const MODEL = hashModel || "selfie_multiclass_256x256";
 const INPUTS = hashInput ? [hashInput] : ["static", "moving", "small"];
 const REPEAT = Number(hashRepeat) || 1;
 const F16 = hashF16 !== "nof16";

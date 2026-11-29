@@ -1,0 +1,27 @@
+{
+ "commit": "076b2fa38337c53d0efdfa167c4d1da7313badad",
+ "dirty": [
+  "docs/baselines.md"
+ ],
+ "created_utc": "2026-11-29T04:28:09+00:00",
+ "machine": {
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "arch": "arm64"
+ },
+ "python": "3.15.2",
+ "packages": {
+  "mediapipe": "1.2.3",
+  "numpy": "2.5.5",
+  "pillow": "13.0.0"
+ },
+ "models": {
+  "hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  "mc_ft_e3.tflite": "d3ec6c2ac4b63f50b682596157faf581316eb75f8f9613505c63618474e19702",
+  "mc_ft_e8.tflite": "0721663621558f29a3fbd0875ea55cb6ebb0665441e6d84b54c662f3af6ba2ec",
+  "mc_ft_e8s1.tflite": "5d02299ea4ccd591f127075a2255f4dad815f5ba8d91799cd23d4bde21b9bbf2",
+  "selfie_multiclass_256x256.tflite": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+  "selfie_segmenter.tflite": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b",
+  "selfie_segmenter_landscape.tflite": "490e9ea734313e0de10fa0cd9e3c6133e36ea4db2b7a49bde9ef019f72796b8e"
+ },
+ "note": "browser masks and latency from litert_masks.html / litert.html (4th hash field = model); seeds.txt, fattening.txt, ep_errors.txt from the scripts here; ep4000.json from eval_person_iou.py --masks on 3 chunks"
+}
