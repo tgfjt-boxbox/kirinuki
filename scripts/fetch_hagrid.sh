@@ -2,7 +2,8 @@
 # Fetch a fixed sample of one HaGRID v1 gesture class into data/hagrid_v1/ for the finger-survival eval.
 # Source: a 384p sample of the HaGRID v1 train_val split on Hugging Face (cj-mills/hagrid-sample-30k-384p, about 1 GB).
 # The v1 links in the Hagrid_v1 README do not answer, and HaGRID 2.0 is non-commercial per its paper (see docs/datasets.md).
-# The sample is the first N image names in sorted order that the training list (data/hagrid_v1/train_500.txt, from
+# The lists in data/hagrid_v1/*.txt are in git and are the source of truth; an existing list is only unzipped.
+# A new list is the first N image names in sorted order that the training list (data/hagrid_v1/train_500.txt, from
 # scripts/train_list.py) does not name. Names are UUIDs, so this is a reproducible random sample.
 # usage: scripts/fetch_hagrid.sh [CLASS] [N]   (default: peace 300)
 set -euo pipefail
