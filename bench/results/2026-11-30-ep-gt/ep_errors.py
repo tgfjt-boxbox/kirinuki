@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image
 C = Path("../.cache"); R = Path("data/easyportrait")
 ids = Path("data/easyportrait/ids_head1500.txt").read_text().split()
-S = {"base": C/"zbg/gpu", "e8z_s0zoom": C/"zsel/ep_head1500_e8z_s0_zoom", "e8zz_s0": C/"zsel/ep_head1500_e8zz_s0", "e8zg_s0": C/"zsel/ep_head1500_e8zg_s0", "e8zg_s0zoom": C/"zsel/ep_head1500_e8zg_s0_zoom"}
+S = {"base": C/"zbg/gpu", "e8z_s0zoom": C/"zsel/ep_head1500_e8z_s0_zoom", "e8zz_s0": C/"zsel/ep_head1500_e8zz_s0", "e8zg_s0": C/"zsel/ep_head1500_e8zg_s0", "e8zg_s0zoom": C/"zsel/ep_head1500_e8zg_s0_zoom", "e8zz_s1": C/"zsel/ep_head1500_e8zz_s1", "e8zg_s1": C/"zsel/ep_head1500_e8zg_s1"}
 fp = {k: [] for k in S}; fn = {k: [] for k in S}; io = {k: [] for k in S}
 for i in ids:
     gt = np.array(Image.open(R/"test"/f"{i}.png")) > 0
