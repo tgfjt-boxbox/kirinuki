@@ -3,8 +3,12 @@ e8z_s0zoom	FP 0.772%	dFP +0.0168% se 0.0103	FN 0.164%	dFN -0.0390% se 0.0137
 e8zz_s0	FP 0.819%	dFP +0.0642% se 0.0137	FN 0.144%	dFN -0.0585% se 0.0138
 e8zg_s0	FP 0.615%	dFP -0.1402% se 0.0153	FN 0.235%	dFN +0.0324% se 0.0179
 e8zg_s0zoom	FP 0.621%	dFP -0.1334% se 0.0154	FN 0.233%	dFN +0.0297% se 0.0179
+e8zz_s1	FP 0.826%	dFP +0.0709% se 0.0121	FN 0.142%	dFN -0.0612% se 0.0151
+e8zg_s1	FP 0.595%	dFP -0.1599% se 0.0144	FN 0.227%	dFN +0.0241% se 0.0161
 base mean image IoU 0.98007 paired +0.00000 se 0.00000
 e8z_s0zoom mean image IoU 0.98030 paired +0.00023 se 0.00033
 e8zz_s0 mean image IoU 0.97967 paired -0.00040 se 0.00037
 e8zg_s0 mean image IoU 0.98213 paired +0.00206 se 0.00045
 e8zg_s0zoom mean image IoU 0.98201 paired +0.00194 se 0.00045
+e8zz_s1 mean image IoU 0.97959 paired -0.00048 se 0.00037
+e8zg_s1 mean image IoU 0.98277 paired +0.00270 se 0.00039
