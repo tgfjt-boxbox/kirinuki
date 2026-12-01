@@ -1,0 +1,87 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_4000.txt"
+  ],
+  "teacher": "teacher_e8zgg4k",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.001,
+  "seed": 0,
+  "schedule": "cosine",
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_cos1e3_ep4k_s0"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 8.388452968597413,
+   "val_bce_floor": 0.17580123245716095,
+   "val_majority_agreement": 0.6413893103599548
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.2731654206104577,
+   "val_bce": 0.21862056374549865,
+   "val_pixel_agreement": 0.9711534118652344,
+   "seconds": 26.25601887702942
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.22171763869002462,
+   "val_bce": 0.2122157609462738,
+   "val_pixel_agreement": 0.9735131072998047,
+   "seconds": 26.3981990814209
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.21795804345980285,
+   "val_bce": 0.21078384160995484,
+   "val_pixel_agreement": 0.973904037475586,
+   "seconds": 26.222831964492798
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.21535941747017204,
+   "val_bce": 0.20801447153091432,
+   "val_pixel_agreement": 0.9750643157958985,
+   "seconds": 25.742218017578125
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.2136804075911641,
+   "val_bce": 0.2076516205072403,
+   "val_pixel_agreement": 0.9753070068359375,
+   "seconds": 25.30224108695984
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.2116570022329688,
+   "val_bce": 0.2072383987903595,
+   "val_pixel_agreement": 0.9755667877197266,
+   "seconds": 25.28334093093872
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.21010336989536882,
+   "val_bce": 0.2066719973087311,
+   "val_pixel_agreement": 0.9755594635009766,
+   "seconds": 25.216248750686646
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.20918583879247307,
+   "val_bce": 0.20603450417518615,
+   "val_pixel_agreement": 0.9758201599121094,
+   "seconds": 25.219074726104736
+  }
+ ]
+}
