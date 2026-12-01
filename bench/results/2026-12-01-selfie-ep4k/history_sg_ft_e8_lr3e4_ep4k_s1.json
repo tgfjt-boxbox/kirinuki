@@ -1,0 +1,86 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_4000.txt"
+  ],
+  "teacher": "teacher_e8zgg4k",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.0003,
+  "seed": 1,
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_lr3e4_ep4k_s1"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 8.27871494293213,
+   "val_bce_floor": 0.17307597398757935,
+   "val_majority_agreement": 0.6442088484764099
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.2885802720673382,
+   "val_bce": 0.22228886365890502,
+   "val_pixel_agreement": 0.9749411773681641,
+   "seconds": 26.766117095947266
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.22255428167060018,
+   "val_bce": 0.21259956002235414,
+   "val_pixel_agreement": 0.9771629333496094,
+   "seconds": 26.628504753112793
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.21821375360712408,
+   "val_bce": 0.20807320833206178,
+   "val_pixel_agreement": 0.9777556610107422,
+   "seconds": 26.146310091018677
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.21630630133673548,
+   "val_bce": 0.20745937407016754,
+   "val_pixel_agreement": 0.9781745910644531,
+   "seconds": 26.471734046936035
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.2148829433415085,
+   "val_bce": 0.20756842076778412,
+   "val_pixel_agreement": 0.9782546997070313,
+   "seconds": 25.68399477005005
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.21433600809425116,
+   "val_bce": 0.20787032604217529,
+   "val_pixel_agreement": 0.9772895050048828,
+   "seconds": 25.221194982528687
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.21332004631869494,
+   "val_bce": 0.20810070157051086,
+   "val_pixel_agreement": 0.9786278533935547,
+   "seconds": 25.2116482257843
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.21247502444311978,
+   "val_bce": 0.2079697573184967,
+   "val_pixel_agreement": 0.9783171844482422,
+   "seconds": 25.171380043029785
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+select_palm_300: 300 images, 15 with no hand, 1533 fingers
+  ep1k_s0 0.8193  ep4k_s0 0.7084  ep1k_s1 0.8037  ep4k_s1 0.8434  ep1k_s2 0.8389  ep4k_s2 0.8376
+  ep4k_s0-ep1k_s0 -0.1109 se 0.0145 gained 33 lost 203
+  ep1k_s1-ep1k_s0 -0.0157 se 0.0096 gained 51 lost 75
+  ep4k_s1-ep1k_s0 +0.0241 se 0.0105 gained 93 lost 56
+  ep1k_s2-ep1k_s0 +0.0196 se 0.0091 gained 74 lost 44
+  ep4k_s2-ep1k_s0 +0.0183 se 0.0109 gained 91 lost 63
+  ep1k_s1-ep4k_s0 +0.0952 se 0.0137 gained 178 lost 32
+  ep4k_s1-ep4k_s0 +0.1350 se 0.0139 gained 221 lost 14
+  ep1k_s2-ep4k_s0 +0.1305 se 0.0144 gained 215 lost 15
+  ep4k_s2-ep4k_s0 +0.1292 se 0.0142 gained 222 lost 24
+  ep4k_s1-ep1k_s1 +0.0398 se 0.0105 gained 101 lost 40
+  ep1k_s2-ep1k_s1 +0.0352 se 0.0089 gained 83 lost 29
+  ep4k_s2-ep1k_s1 +0.0339 se 0.0108 gained 96 lost 44
+  ep1k_s2-ep4k_s1 -0.0046 se 0.0092 gained 60 lost 67
+  ep4k_s2-ep4k_s1 -0.0059 se 0.0102 gained 55 lost 64
+  ep4k_s2-ep1k_s2 -0.0013 se 0.0093 gained 56 lost 58

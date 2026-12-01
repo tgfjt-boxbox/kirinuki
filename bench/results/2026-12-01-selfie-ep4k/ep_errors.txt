@@ -1,0 +1,17 @@
+1500 images
+sg_e0	FP 1.120%	FN 0.276%	mean image IoU 0.97065
+ep4k_s0	FP 1.035%	FN 0.408%	mean image IoU 0.96938
+s0	FP 1.151%	FN 0.385%	mean image IoU 0.96747
+ep4k_s1	FP 1.001%	FN 0.349%	mean image IoU 0.97138
+s1	FP 1.225%	FN 0.338%	mean image IoU 0.96696
+ep4k_s2	FP 0.942%	FN 0.383%	mean image IoU 0.97195
+s2	FP 0.922%	FN 0.541%	mean image IoU 0.96893
+ep4k_s0 - s0: IoU +0.00191 se 0.00053
+ep4k_s0 - s0: FN +0.02333 se 0.01593
+ep4k_s0 - s0: FP -0.11604 se 0.02169
+ep4k_s1 - s1: IoU +0.00443 se 0.00045
+ep4k_s1 - s1: FN +0.01085 se 0.01465
+ep4k_s1 - s1: FP -0.22402 se 0.01829
+ep4k_s2 - s2: IoU +0.00302 se 0.00049
+ep4k_s2 - s2: FN -0.15820 se 0.01213
+ep4k_s2 - s2: FP +0.02075 se 0.02240
