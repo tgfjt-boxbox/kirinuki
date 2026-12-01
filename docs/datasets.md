@@ -35,15 +35,18 @@
 | --- | --- | --- | --- | --- | --- |
 | **EasyPortrait** | ビデオ会議を想定した室内のポートレート。person・skin・眉・目・唇・歯など9クラス | v1: 2万枚（学習1.4万/検証0.2万/テスト0.4万）、v3: 4万枚 | CC BY-SA 4.0 を書き直した独自ライセンス（"not a Creative Commons license"）。商用の禁止はない。**派生物（Adapted Material）は BY-SA 互換のライセンスで出す必要がある** | 学習可（条件付き。下の論点1） | ✅ [license/en_us.pdf](https://github.com/hukenovs/easyportrait/blob/master/license/en_us.pdf) |
 | **Open Images V7**（Person と Human hand などのマスク） | 一般写真。インスタンスマスクは 350 クラス・280万件 | 大きい | アノテーションは Google が CC BY 4.0。画像は CC BY 2.0 として登録（1枚ずつの確認は利用者の責任） | 学習可 | ✅ [factsfigures_v7](https://storage.googleapis.com/openimages/web/factsfigures_v7.html) |
-| **P3M-10k** | 顔をぼかしたポートレート＋手作業のアルファマット | 10,421枚（学習9,421 / P3M-500-P / P3M-500-NP） | 配布規約に「MIT license」と明記。画像の著作権は元の所有者にあり、「free use license」のサイトから集めたとされる | 学習可（画像の権利は元サイトに依存する点に注意） | ✅ [配布規約 PDF](https://jizhizili.github.io/files/p3m_dataset_agreement/P3M-10k_Dataset_Release_Agreement.pdf) |
+| **P3M-10k** | 顔をぼかしたポートレート＋手作業のアルファマット | 10,421枚（学習9,421 / P3M-500-P / P3M-500-NP） | 配布規約に「MIT license」と明記。画像の著作権は元の所有者にあり、「free use license」のサイトから集めたとされる（サイト名はない）。規約は研究の支援を目的とうたう | 保留（MIT はマットだけにかかり、画像の権利が確かめられない。2026-12-01 に区分を下げた） | ✅ [配布規約 PDF](https://jizhizili.github.io/files/p3m_dataset_agreement/P3M-10k_Dataset_Release_Agreement.pdf) |
 | **COCO**（person のマスク） | 一般写真 | person が約26万件 | アノテーションは CC BY 4.0。画像は Flickr の規約と、1枚ごとのライセンスに従う（NC のものも混ざる） | 学習可（画像ごとのライセンスで NC を除く） | ⚠️ 二次情報のみ |
 | **AISegment Matting Human** | 半身ポートレート 600×800 ＋ マット | 34,425枚 | README にライセンスの記載がない。ミラー（HF、Dataset Ninja）は MIT と表示しているが根拠がない。元画像は Flickr・百度・淘宝 | 評価のみ可 | ✅ README に記載がないことを確認 |
 | **Supervisely Person** | 人物マスク（Pexels の画像） | 5,711枚 | 「non-commercial purposes」に限る | 評価のみ可 | ✅ [README](https://github.com/supervisely-ecosystem/persons) |
 | **PPM-100** | ポートレートのマット（評価用） | 100枚 | マットは CC BY-NC-SA 4.0 | 評価のみ可 | ⚠️ |
 | **PP-HumanSeg14K** | ビデオ会議の映像から切り出したもの | 約1.4万枚 | データ自体のライセンスが見つからない（ローダーのコードは Apache 2.0） | 評価のみ可（要確認） | ⚠️ |
-| **VideoMatte240K** | 動画のマット（グリーンバック） | 484本 | BackgroundMattingV2 のコードは MIT だが、データのライセンスは明記されていない | 評価のみ可（要確認） | ⚠️ |
+| **VideoMatte240K** | 動画のマット（グリーンバック）。人物全体で、手のラベルはない | 484本・240,709フレーム | プロジェクトページに「All datasets are licensed for commercial and non-commercial purposes」、商用の製品で使うときは調査フォームの記入を求める（2026-12-01 の調査で確認。フォームは未記入） | 保留（フォームの記入は人間に確認する） | ✅ [project page](https://grail.cs.washington.edu/projects/background-matting-v2/) |
 | **HaGRID**（手） | 手のジェスチャー（bbox。マスクではない）。v1 は FullHD、主に屋内でカメラから 0.5〜4m の距離で撮った画像、18クラス（`peace` を含む） | v1: 552,992枚（716GB）。各クラス100枚の subsample が 2.5GB | CC BY-SA 4.0 を書き直した独自ライセンス（"not a Creative Commons license"）。EasyPortrait と同じ GitHub アカウント（hukenovs）が配布し、同じ形式の文書。商用の禁止はない。派生物は BY-SA 互換のライセンスで出す | 指の評価用（#12） | ✅ [license/en_us.pdf](https://github.com/hukenovs/hagrid/blob/Hagrid_v1/license/en_us.pdf)（2026-11-25 23:17 に確認） |
-| **EgoHands**（手） | 一人称視点の手のマスク | 4,800枚 | ミラーでは CC BY 4.0 と表示 | 保留（要確認） | ⚠️ |
+| **EgoHands**（手） | 一人称視点の手のマスク | 4,800枚 | 公式ページ（アーカイブ）にライセンスはなく「論文を引用すれば使ってよい」とだけある。CC BY 4.0 と表示するミラー（Roboflow）は bbox 版で、元にない権利は与えられない | 使わない（作者に確かめるまで） | ✅ 2026-12-01 |
+| **HOF**（Hand-Over-Face） | 顔の前の手のマスク | 約300枚 | 注釈は MIT。画像はネットから集めたもので、画像の権利は与えられていない | 使わない | ✅ [repo](https://github.com/aurooj/Hand-Segmentation-in-the-Wild) |
+| **GTEA / EGTEA Gaze+**（手） | 調理の一人称視点の手のマスク | 約1.5万個 | ライセンスの記載なし（"All Rights Reserved"） | 使わない | ✅ 2026-12-01 |
+| **Ego2Hands**、**11k Hands** | 手のマスク | — | 研究・非商用に限る | 使わない | ✅ 2026-12-01 |
 | DAVIS 2017（ちらつきの評価） | 動画の物体マスク | 150本 | 今回は確かめられなかった | 保留（要確認） | — |
 | LIP / CelebAMask-HQ / SA-1B など | — | — | 研究用途に限る | 使わない（学習）。必要なら評価だけ | 記憶ベース。使う段で確認する |
 
