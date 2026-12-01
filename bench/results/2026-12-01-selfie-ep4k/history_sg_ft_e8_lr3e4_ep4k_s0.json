@@ -1,0 +1,86 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_4000.txt"
+  ],
+  "teacher": "teacher_e8zgg4k",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.0003,
+  "seed": 0,
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_lr3e4_ep4k_s0"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 8.388452968597413,
+   "val_bce_floor": 0.17580123245716095,
+   "val_majority_agreement": 0.6413893103599548
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.29738668248057365,
+   "val_bce": 0.21863837122917176,
+   "val_pixel_agreement": 0.9741216278076172,
+   "seconds": 25.476281881332397
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.22258125880733132,
+   "val_bce": 0.21197740197181703,
+   "val_pixel_agreement": 0.9747024536132812,
+   "seconds": 25.264575004577637
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.2184644190594554,
+   "val_bce": 0.21009723961353302,
+   "val_pixel_agreement": 0.9741857147216797,
+   "seconds": 25.258647203445435
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.21630701813846825,
+   "val_bce": 0.20701395213603974,
+   "val_pixel_agreement": 0.9759937286376953,
+   "seconds": 25.2669677734375
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.21513305515982212,
+   "val_bce": 0.2084286767244339,
+   "val_pixel_agreement": 0.9746300506591797,
+   "seconds": 25.246745109558105
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.21406204733997583,
+   "val_bce": 0.20712247967720032,
+   "val_pixel_agreement": 0.9754196166992187,
+   "seconds": 25.21808123588562
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.21421622326597572,
+   "val_bce": 0.2071952712535858,
+   "val_pixel_agreement": 0.9751354217529297,
+   "seconds": 25.25379204750061
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.21284581168554723,
+   "val_bce": 0.21007196307182313,
+   "val_pixel_agreement": 0.9734562683105469,
+   "seconds": 25.241851091384888
+  }
+ ]
+}
