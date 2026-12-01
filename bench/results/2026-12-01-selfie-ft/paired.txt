@@ -1,0 +1,8 @@
+1422 fingers
+MediaPipe selfie_segmenter	0.6596
+torch sg_e0	0.6596
+torch sg_ft_e8_s0 (fp16)	0.7574
+MediaPipe multiclass	0.9093
+torch sg_ft_e8_s0 (fp16) - torch sg_e0: +0.0977 se 0.0168 gained 188 lost 49
+torch sg_ft_e8_s0 (fp16) - MediaPipe multiclass: -0.1519 se 0.0150 gained 30 lost 246
+torch sg_e0 - MediaPipe selfie_segmenter: +0.0000 se 0.0075 gained 35 lost 35
