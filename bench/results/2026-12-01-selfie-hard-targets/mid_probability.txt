@@ -1,0 +1,5 @@
+selfie_segmenter mid(0.1-0.9) 0.172  FP 0.192  FN 0.080
+soft_s0 mid(0.1-0.9) 0.488  FP 0.175  FN 0.069
+hard_s0 mid(0.1-0.9) 0.327  FP 0.168  FN 0.082
+hard_s1 mid(0.1-0.9) 0.308  FP 0.172  FN 0.090
+hard_s2 mid(0.1-0.9) 0.320  FP 0.164  FN 0.097

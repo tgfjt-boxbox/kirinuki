@@ -1,0 +1,23 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  multiclass 0.9093  soft_s0 0.9212  soft_s1 0.9219  soft_s2 0.8994  hard_s0 0.9248  hard_s1 0.9381  hard_s2 0.9332
+  soft_s0-multiclass +0.0120 se 0.0112 gained 76 lost 59
+  soft_s1-multiclass +0.0127 se 0.0114 gained 80 lost 62
+  soft_s2-multiclass -0.0098 se 0.0119 gained 66 lost 80
+  hard_s0-multiclass +0.0155 se 0.0111 gained 78 lost 56
+  hard_s1-multiclass +0.0288 se 0.0119 gained 88 lost 47
+  hard_s2-multiclass +0.0239 se 0.0115 gained 84 lost 50
+  soft_s1-soft_s0 +0.0007 se 0.0063 gained 23 lost 22
+  soft_s2-soft_s0 -0.0218 se 0.0057 gained 11 lost 42
+  hard_s0-soft_s0 +0.0035 se 0.0061 gained 29 lost 24
+  hard_s1-soft_s0 +0.0169 se 0.0080 gained 45 lost 21
+  hard_s2-soft_s0 +0.0120 se 0.0066 gained 36 lost 19
+  soft_s2-soft_s1 -0.0225 se 0.0069 gained 12 lost 44
+  hard_s0-soft_s1 +0.0028 se 0.0069 gained 30 lost 26
+  hard_s1-soft_s1 +0.0162 se 0.0075 gained 42 lost 19
+  hard_s2-soft_s1 +0.0113 se 0.0066 gained 35 lost 19
+  hard_s0-soft_s2 +0.0253 se 0.0069 gained 50 lost 14
+  hard_s1-soft_s2 +0.0387 se 0.0082 gained 69 lost 14
+  hard_s2-soft_s2 +0.0338 se 0.0067 gained 56 lost 8
+  hard_s1-hard_s0 +0.0134 se 0.0068 gained 35 lost 16
+  hard_s2-hard_s0 +0.0084 se 0.0054 gained 27 lost 15
+  hard_s2-hard_s1 -0.0049 se 0.0069 gained 24 lost 31

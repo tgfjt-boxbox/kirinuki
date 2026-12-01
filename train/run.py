@@ -122,6 +122,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--schedule", choices=["constant", "cosine"], default="constant",
                     help="cosine decays the learning rate from --lr to 0 over all training steps")
+    ap.add_argument("--hard-targets", action="store_true",
+                    help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256; input size 256; "
@@ -135,6 +137,8 @@ def main():
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     t0 = time.time()
     x, y = load_pairs(args.data, args.size, args.teacher)
+    if args.hard_targets:
+        y = (y >= 128).to(y.dtype) * 255
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
     assert args.init == "scratch" or args.size == 256, f"{args.init} takes 256x256 input"

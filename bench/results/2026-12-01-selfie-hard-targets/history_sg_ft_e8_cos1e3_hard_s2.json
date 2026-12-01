@@ -1,0 +1,88 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_4000.txt"
+  ],
+  "teacher": "teacher_e8zgg4k",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.001,
+  "seed": 2,
+  "schedule": "cosine",
+  "hard_targets": true,
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_cos1e3_hard_s2"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 1.2169120359420775,
+   "val_bce_floor": 1.488771795266075e-05,
+   "val_majority_agreement": 0.6535568237304688
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.09581928513944149,
+   "val_bce": 0.06634942293167115,
+   "val_pixel_agreement": 0.9764276123046876,
+   "seconds": 26.51243782043457
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.06496482424437999,
+   "val_bce": 0.06576512545347214,
+   "val_pixel_agreement": 0.9760403442382812,
+   "seconds": 26.370523929595947
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.06155701517360285,
+   "val_bce": 0.06647482395172119,
+   "val_pixel_agreement": 0.9760652160644532,
+   "seconds": 26.71339511871338
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.058809568285942075,
+   "val_bce": 0.06377583175897598,
+   "val_pixel_agreement": 0.9769212341308594,
+   "seconds": 26.709507942199707
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.055183371549937875,
+   "val_bce": 0.05999923944473266,
+   "val_pixel_agreement": 0.9773508453369141,
+   "seconds": 26.693748950958252
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.051890818825922905,
+   "val_bce": 0.059160801470279696,
+   "val_pixel_agreement": 0.9779864501953125,
+   "seconds": 26.64817714691162
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.0485845222719945,
+   "val_bce": 0.05602861166000366,
+   "val_pixel_agreement": 0.9788071441650391,
+   "seconds": 26.560750246047974
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.04703637896338478,
+   "val_bce": 0.05672066479921341,
+   "val_pixel_agreement": 0.9786605834960938,
+   "seconds": 25.355809926986694
+  }
+ ]
+}
