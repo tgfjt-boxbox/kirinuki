@@ -18,6 +18,9 @@ does not grade a model with its own output. A person accepts or rejects every ma
   B_*  GrabCut seeded with the finger cores and palm polygon as hand, the crop border as background. B_*_gaps also
        seeds background between spread, extended fingers.
 
+Every candidate starts from the same OpenCV random seed (k-means and GrabCut draw from it), so adding or removing a
+candidate leaves the other masks byte-identical and earlier choices stay valid.
+
 finalize: replaces the masks in GT_DIR with each picked mask as GT_DIR/<id>.png and writes GT_DIR/index.json with the crop box (640x480 frame),
 the landmarks, and the picked candidate. The border of a crop is background by construction, so a hand in front of
 the body gets a black body; score the ground truth only near the hand (the landmarks give that region).
@@ -145,7 +148,11 @@ def hand_hull(landmarks, box, scale_px):
 def masks_for(crop, hand, landmarks, box):
     hull = hand_hull(landmarks, box, hand.scale_px)
     gaps = finger_gaps(landmarks, box, hand.scale_px)
-    return {key: fn(crop, seeds(hand, landmarks, box, radius), hull, gaps) for key, (radius, fn) in CANDIDATES.items()}
+    out = {}
+    for key, (radius, fn) in CANDIDATES.items():
+        cv2.setRNGSeed(0)
+        out[key] = fn(crop, seeds(hand, landmarks, box, radius), hull, gaps)
+    return out
 
 
 def preview(crop, mask):
