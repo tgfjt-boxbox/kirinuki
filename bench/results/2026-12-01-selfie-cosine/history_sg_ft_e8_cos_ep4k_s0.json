@@ -1,0 +1,87 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_4000.txt"
+  ],
+  "teacher": "teacher_e8zgg4k",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.0003,
+  "seed": 0,
+  "schedule": "cosine",
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_cos_ep4k_s0"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 8.388452968597413,
+   "val_bce_floor": 0.17580123245716095,
+   "val_majority_agreement": 0.6413893103599548
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.2975595163553953,
+   "val_bce": 0.2187452483177185,
+   "val_pixel_agreement": 0.9740208435058594,
+   "seconds": 25.59633708000183
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.22276656406000256,
+   "val_bce": 0.2121553611755371,
+   "val_pixel_agreement": 0.9745938110351563,
+   "seconds": 25.2774920463562
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.21850221870467068,
+   "val_bce": 0.20962027430534363,
+   "val_pixel_agreement": 0.9747230529785156,
+   "seconds": 25.238202810287476
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.21630858742631973,
+   "val_bce": 0.20761435389518737,
+   "val_pixel_agreement": 0.9756687927246094,
+   "seconds": 25.1917507648468
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.21467967913486063,
+   "val_bce": 0.20762789011001587,
+   "val_pixel_agreement": 0.9756851959228515,
+   "seconds": 25.170601844787598
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.21351043273694814,
+   "val_bce": 0.20702009320259093,
+   "val_pixel_agreement": 0.9758605194091797,
+   "seconds": 25.19219708442688
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.21254921388812364,
+   "val_bce": 0.20636667490005492,
+   "val_pixel_agreement": 0.9757344055175782,
+   "seconds": 25.225347757339478
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.21214109308086335,
+   "val_bce": 0.20633384466171265,
+   "val_pixel_agreement": 0.9758866882324219,
+   "seconds": 25.23135495185852
+  }
+ ]
+}

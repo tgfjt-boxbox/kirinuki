@@ -1,0 +1,17 @@
+select_peace_300: 300 images, 25 with no hand, 1462 fingers
+  const_s0 0.8358  cos_s0 0.8919  const_s1 0.9268  cos_s1 0.9008  const_s2 0.9289  cos_s2 0.8967
+  cos_s0-const_s0 +0.0561 se 0.0115 gained 107 lost 25
+  const_s1-const_s0 +0.0910 se 0.0123 gained 149 lost 16
+  cos_s1-const_s0 +0.0650 se 0.0115 gained 118 lost 23
+  const_s2-const_s0 +0.0930 se 0.0117 gained 148 lost 12
+  cos_s2-const_s0 +0.0609 se 0.0112 gained 113 lost 24
+  const_s1-cos_s0 +0.0349 se 0.0066 gained 61 lost 10
+  cos_s1-cos_s0 +0.0089 se 0.0058 gained 35 lost 22
+  const_s2-cos_s0 +0.0369 se 0.0067 gained 58 lost 4
+  cos_s2-cos_s0 +0.0048 se 0.0057 gained 28 lost 21
+  cos_s1-const_s1 -0.0260 se 0.0066 gained 12 lost 50
+  const_s2-const_s1 +0.0021 se 0.0054 gained 25 lost 22
+  cos_s2-const_s1 -0.0301 se 0.0068 gained 12 lost 56
+  const_s2-cos_s1 +0.0280 se 0.0065 gained 50 lost 9
+  cos_s2-cos_s1 -0.0041 se 0.0041 gained 13 lost 19
+  cos_s2-const_s2 -0.0321 se 0.0065 gained 8 lost 55
