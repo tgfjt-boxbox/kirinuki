@@ -1,0 +1,86 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_1000.txt"
+  ],
+  "teacher": "teacher_e8zgg",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.0001,
+  "seed": 0,
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_lr1e4_s0"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 11.620685958862305,
+   "val_bce_floor": 0.24940823018550873,
+   "val_majority_agreement": 0.7034912109375
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.48188090803280936,
+   "val_bce": 0.3113801395893097,
+   "val_pixel_agreement": 0.9657546997070312,
+   "seconds": 19.719083070755005
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.2905546077215652,
+   "val_bce": 0.2920305609703064,
+   "val_pixel_agreement": 0.969999008178711,
+   "seconds": 19.52389097213745
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.28004044063425765,
+   "val_bce": 0.28667850852012633,
+   "val_pixel_agreement": 0.9712100219726563,
+   "seconds": 19.771512746810913
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.27591439473881807,
+   "val_bce": 0.2843143045902252,
+   "val_pixel_agreement": 0.9714581298828125,
+   "seconds": 19.65191102027893
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.27304406660999403,
+   "val_bce": 0.2818548762798309,
+   "val_pixel_agreement": 0.9721076965332032,
+   "seconds": 20.02338194847107
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.2706748016944328,
+   "val_bce": 0.28072674036026,
+   "val_pixel_agreement": 0.9724394989013672,
+   "seconds": 19.56224513053894
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.2690049688928862,
+   "val_bce": 0.2797884964942932,
+   "val_pixel_agreement": 0.9728154754638672,
+   "seconds": 19.480661869049072
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.2679166565079479,
+   "val_bce": 0.27832152128219606,
+   "val_pixel_agreement": 0.9738655853271484,
+   "seconds": 19.43611979484558
+  }
+ ]
+}

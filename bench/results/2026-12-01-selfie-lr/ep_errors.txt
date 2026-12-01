@@ -1,0 +1,6 @@
+multiclass (browser)	FP 0.755%	FN 0.203%	mean image IoU 0.98007
+sg_e0	FP 1.120%	FN 0.276%	mean image IoU 0.97065
+sg_ft_e8_lr3e4_s0	FP 1.151%	FN 0.385%	mean image IoU 0.96747
+sg_ft_e8_lr3e4_s0 - sg_e0: IoU -0.00318 se 0.00064
+sg_ft_e8_lr3e4_s0 - multiclass (browser): IoU -0.01260 se 0.00075
+sg_e0 - multiclass (browser): IoU -0.00942 se 0.00085
