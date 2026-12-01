@@ -1,0 +1,16 @@
+1500 images
+const_s0	FP 1.035%	FN 0.408%	mean image IoU 0.96938
+cos_s0	FP 0.853%	FN 0.418%	mean image IoU 0.97290
+const_s1	FP 1.001%	FN 0.349%	mean image IoU 0.97138
+cos_s1	FP 0.837%	FN 0.412%	mean image IoU 0.97335
+const_s2	FP 0.942%	FN 0.383%	mean image IoU 0.97195
+cos_s2	FP 0.842%	FN 0.425%	mean image IoU 0.97303
+cos_s0 - const_s0: IoU +0.00352 se 0.00043
+cos_s0 - const_s0: FN +0.00987 se 0.01484
+cos_s0 - const_s0: FP -0.18182 se 0.01734
+cos_s1 - const_s1: IoU +0.00196 se 0.00029
+cos_s1 - const_s1: FN +0.06231 se 0.01041
+cos_s1 - const_s1: FP -0.16361 se 0.00956
+cos_s2 - const_s2: IoU +0.00108 se 0.00022
+cos_s2 - const_s2: FN +0.04266 se 0.00765
+cos_s2 - const_s2: FP -0.10047 se 0.00804

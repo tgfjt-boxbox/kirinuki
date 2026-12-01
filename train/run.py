@@ -6,6 +6,7 @@ Each --data entry is SOURCE:LIST[:LIMIT]. A list line names an image under the s
 """
 import argparse
 import json
+import math
 import time
 from pathlib import Path
 
@@ -119,6 +120,8 @@ def main():
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=3e-3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--schedule", choices=["constant", "cosine"], default="constant",
+                    help="cosine decays the learning rate from --lr to 0 over all training steps")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256; input size 256; "
@@ -138,6 +141,9 @@ def main():
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    steps = args.epochs * -(-len(xt) // args.batch)
+    decay = {"constant": lambda step: 1.0, "cosine": lambda step: 0.5 * (1 + math.cos(math.pi * step / steps))}
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, decay[args.schedule])
     print(f"device {device} train {len(xt)} val {len(xv)} params {params} load {time.time() - t0:.1f}s", flush=True)
 
     def val_loss():
@@ -169,6 +175,7 @@ def main():
             opt.zero_grad()
             loss.backward()
             opt.step()
+            sched.step()
             losses.append(loss.item())
         vb, va = val_loss()
         history.append({"epoch": epoch, "train_bce": float(np.mean(losses)), "val_bce": vb, "val_pixel_agreement": va, "seconds": time.time() - t})

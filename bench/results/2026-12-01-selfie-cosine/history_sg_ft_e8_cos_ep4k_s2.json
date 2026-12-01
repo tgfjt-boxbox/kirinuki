@@ -1,0 +1,87 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_4000.txt"
+  ],
+  "teacher": "teacher_e8zgg4k",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.0003,
+  "seed": 2,
+  "schedule": "cosine",
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_cos_ep4k_s2"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 9.177892646789552,
+   "val_bce_floor": 0.19485045969486237,
+   "val_majority_agreement": 0.6535568237304688
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.295362854115665,
+   "val_bce": 0.23573074579238892,
+   "val_pixel_agreement": 0.9736180114746094,
+   "seconds": 26.810711145401
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.22284548106603325,
+   "val_bce": 0.2281913185119629,
+   "val_pixel_agreement": 0.9760659790039062,
+   "seconds": 26.662308931350708
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.2183302036486566,
+   "val_bce": 0.2273295545578003,
+   "val_pixel_agreement": 0.97591064453125,
+   "seconds": 25.966186046600342
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.21609192895703017,
+   "val_bce": 0.22514368534088136,
+   "val_pixel_agreement": 0.9770369720458985,
+   "seconds": 25.24530005455017
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.21456521131098272,
+   "val_bce": 0.22543944358825685,
+   "val_pixel_agreement": 0.97637451171875,
+   "seconds": 25.250123977661133
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.21346300643868743,
+   "val_bce": 0.22415526151657106,
+   "val_pixel_agreement": 0.977387924194336,
+   "seconds": 25.257131099700928
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.21245255276560784,
+   "val_bce": 0.22363616585731505,
+   "val_pixel_agreement": 0.9774895477294921,
+   "seconds": 25.265705347061157
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.21192971859127283,
+   "val_bce": 0.2235901141166687,
+   "val_pixel_agreement": 0.9775601959228516,
+   "seconds": 25.254117727279663
+  }
+ ]
+}
