@@ -1,0 +1,15 @@
+1500 images
+multiclass (browser)	FP 0.755%	FN 0.203%	mean image IoU 0.98007
+sg_e0	FP 1.120%	FN 0.276%	mean image IoU 0.97065
+lr3e4_s0	FP 1.151%	FN 0.385%	mean image IoU 0.96747
+lr3e4_s1	FP 1.225%	FN 0.338%	mean image IoU 0.96696
+lr3e4_s2	FP 0.922%	FN 0.541%	mean image IoU 0.96893
+lr3e4_s0 - sg_e0: IoU -0.00318 se 0.00064
+lr3e4_s0 - sg_e0: FN +0.10914 se 0.01925
+lr3e4_s0 - sg_e0: FP +0.03106 se 0.03255
+lr3e4_s1 - sg_e0: IoU -0.00370 se 0.00060
+lr3e4_s1 - sg_e0: FN +0.06289 se 0.01688
+lr3e4_s1 - sg_e0: FP +0.10523 se 0.03057
+lr3e4_s2 - sg_e0: IoU -0.00172 se 0.00063
+lr3e4_s2 - sg_e0: FN +0.26515 se 0.02072
+lr3e4_s2 - sg_e0: FP -0.19818 se 0.02985
