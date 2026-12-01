@@ -1,0 +1,17 @@
+select_palm_300: 300 images, 15 with no hand, 1533 fingers
+  multiclass 0.7997  lr3e4_s0 0.8193  lr3e4_s1 0.8037  lr3e4_s2 0.8389  lr1e4_s0 0.7860  lr1e3_s0 0.6549
+  lr3e4_s0-multiclass +0.0196 se 0.0188 gained 191 lost 161
+  lr3e4_s1-multiclass +0.0039 se 0.0187 gained 168 lost 162
+  lr3e4_s2-multiclass +0.0391 se 0.0186 gained 198 lost 138
+  lr1e4_s0-multiclass -0.0137 se 0.0193 gained 172 lost 193
+  lr1e3_s0-multiclass -0.1448 se 0.0227 gained 125 lost 347
+  lr3e4_s1-lr3e4_s0 -0.0157 se 0.0096 gained 51 lost 75
+  lr3e4_s2-lr3e4_s0 +0.0196 se 0.0091 gained 74 lost 44
+  lr1e4_s0-lr3e4_s0 -0.0333 se 0.0093 gained 42 lost 93
+  lr1e3_s0-lr3e4_s0 -0.1644 se 0.0170 gained 32 lost 284
+  lr3e4_s2-lr3e4_s1 +0.0352 se 0.0089 gained 83 lost 29
+  lr1e4_s0-lr3e4_s1 -0.0176 se 0.0088 gained 52 lost 79
+  lr1e3_s0-lr3e4_s1 -0.1487 se 0.0175 gained 45 lost 273
+  lr1e4_s0-lr3e4_s2 -0.0528 se 0.0088 gained 24 lost 105
+  lr1e3_s0-lr3e4_s2 -0.1840 se 0.0177 gained 24 lost 306
+  lr1e3_s0-lr1e4_s0 -0.1311 se 0.0172 gained 55 lost 256
