@@ -1,0 +1,17 @@
+select_peace_300: 300 images, 25 with no hand, 1462 fingers
+  lr3e4_s0 0.8919  lr1e3_s0 0.9323  lr3e4_s1 0.9008  lr1e3_s1 0.9337  lr3e4_s2 0.8967  lr1e3_s2 0.9104
+  lr1e3_s0-lr3e4_s0 +0.0404 se 0.0080 gained 66 lost 7
+  lr3e4_s1-lr3e4_s0 +0.0089 se 0.0058 gained 35 lost 22
+  lr1e3_s1-lr3e4_s0 +0.0417 se 0.0086 gained 69 lost 8
+  lr3e4_s2-lr3e4_s0 +0.0048 se 0.0057 gained 28 lost 21
+  lr1e3_s2-lr3e4_s0 +0.0185 se 0.0070 gained 47 lost 20
+  lr3e4_s1-lr1e3_s0 -0.0315 se 0.0086 gained 18 lost 64
+  lr1e3_s1-lr1e3_s0 +0.0014 se 0.0044 gained 18 lost 16
+  lr3e4_s2-lr1e3_s0 -0.0356 se 0.0083 gained 15 lost 67
+  lr1e3_s2-lr1e3_s0 -0.0219 se 0.0067 gained 15 lost 47
+  lr1e3_s1-lr3e4_s1 +0.0328 se 0.0090 gained 66 lost 18
+  lr3e4_s2-lr3e4_s1 -0.0041 se 0.0041 gained 13 lost 19
+  lr1e3_s2-lr3e4_s1 +0.0096 se 0.0068 gained 42 lost 28
+  lr3e4_s2-lr1e3_s1 -0.0369 se 0.0087 gained 14 lost 68
+  lr1e3_s2-lr1e3_s1 -0.0233 se 0.0071 gained 14 lost 48
+  lr1e3_s2-lr3e4_s2 +0.0137 se 0.0071 gained 45 lost 25
