@@ -24,6 +24,8 @@ sys.path.insert(0, str(KIRINUKI / "train"))
 from tflite_torch import TFLiteModule  # noqa: E402
 
 
+TFLITE = {"multiclass": KIRINUKI / "models/selfie_multiclass_256x256.tflite",
+          "selfie_segmenter": KIRINUKI / "models/selfie_segmenter.tflite"}
 SOURCES = {
     "hagrid": lambda line: KIRINUKI / "data/hagrid_v1" / line,
     "ep_train": lambda line: KIRINUKI / "data/easyportrait_train/images" / f"{line}.jpg",
@@ -73,15 +75,30 @@ class MulticlassPerson(nn.Module):
 
     def __init__(self):
         super().__init__()
-        self.net = TFLiteModule(KIRINUKI / "models/selfie_multiclass_256x256.tflite")
+        self.net = TFLiteModule(TFLITE["multiclass"])
 
     def forward(self, x):
         logits = self.net(x.permute(0, 2, 3, 1))
         return (torch.logsumexp(logits[..., 1:], -1) - logits[..., 0])[:, None]
 
 
+class SegmenterPerson(nn.Module):
+    """selfie_segmenter with trainable weights. Returns the person logit, the input of the graph's final LOGISTIC."""
+
+    def __init__(self):
+        super().__init__()
+        self.net = TFLiteModule(TFLITE["selfie_segmenter"])
+        name, ins, _, _ = self.net.ops.pop()
+        assert name == "LOGISTIC", f"selfie_segmenter ends in {name}"
+        self.net.outputs = [ins[0]]
+
+    def forward(self, x):
+        return self.net((x.permute(0, 2, 3, 1) + 1) / 2).permute(0, 3, 1, 2)
+
+
 def build(args):
-    return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
+    inits = {"multiclass": MulticlassPerson, "selfie_segmenter": SegmenterPerson}
+    return inits[args["init"]]() if args.get("init") in inits else Student(args["width"])
 
 
 def batches(x, y, batch, device, shuffle, generator=None):
@@ -103,8 +120,9 @@ def main():
     ap.add_argument("--lr", type=float, default=3e-3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
-    ap.add_argument("--init", choices=["scratch", "multiclass"], default="scratch",
-                    help="multiclass fine-tunes selfie_multiclass_256x256 (input size 256; --width is ignored)")
+    ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
+                    help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256; input size 256; "
+                         "--width is ignored)")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
     ap.add_argument("--name", default="smoke")
@@ -116,7 +134,7 @@ def main():
     x, y = load_pairs(args.data, args.size, args.teacher)
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
-    assert args.init != "multiclass" or args.size == 256, "multiclass takes 256x256 input"
+    assert args.init == "scratch" or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
