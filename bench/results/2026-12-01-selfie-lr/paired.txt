@@ -1,0 +1,12 @@
+1422 fingers
+sg_e0	0.6596
+sg_ft_e8_s0	0.7574
+sg_ft_e8_lr1e4_s0	0.8790
+sg_ft_e8_lr3e4_s0	0.9100
+multiclass	0.9093
+sg_ft_e8_lr1e4_s0 - sg_e0: +0.2194 se 0.0197 gained 332 lost 20
+sg_ft_e8_lr1e4_s0 - sg_ft_e8_s0: +0.1217 se 0.0129 gained 186 lost 13
+sg_ft_e8_lr1e4_s0 - multiclass: -0.0302 se 0.0130 gained 69 lost 112
+sg_ft_e8_lr3e4_s0 - sg_e0: +0.2504 se 0.0211 gained 374 lost 18
+sg_ft_e8_lr3e4_s0 - sg_ft_e8_s0: +0.1526 se 0.0144 gained 230 lost 13
+sg_ft_e8_lr3e4_s0 - multiclass: +0.0007 se 0.0125 gained 81 lost 80
