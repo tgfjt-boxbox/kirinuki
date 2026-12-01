@@ -57,7 +57,7 @@ function render() {
     rows[i].classList.toggle("rejected", v === null);
     for (const f of rows[i].querySelectorAll("figure")) f.classList.toggle("picked", f.dataset.key === v);
   });
-  const vals = Object.values(choices);
+  const vals = CROPS.filter(c => c.id in choices).map(c => choices[c.id]);
   document.getElementById("progress").textContent =
     `合格 ${vals.filter(v => typeof v === "string").length} ・ 不合格 ${vals.filter(v => v === null).length} ・ 残り ${CROPS.length - vals.length}`;
   localStorage.setItem(STORE, JSON.stringify(choices));

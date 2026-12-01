@@ -17,7 +17,7 @@ does not grade a model with its own output. A person accepts or rejects every ma
        holes that do not reach the border.
   B_*  GrabCut seeded with the finger cores and palm polygon as hand, the crop border as background.
 
-finalize: copies each picked mask to GT_DIR/<id>.png and writes GT_DIR/index.json with the crop box (640x480 frame),
+finalize: replaces the masks in GT_DIR with each picked mask as GT_DIR/<id>.png and writes GT_DIR/index.json with the crop box (640x480 frame),
 the landmarks, and the picked candidate. The border of a crop is background by construction, so a hand in front of
 the body gets a black body; score the ground truth only near the hand (the landmarks give that region).
 """
@@ -176,6 +176,8 @@ def finalize(out_dir, choices_path, gt_dir):
     if unknown:
         raise SystemExit(f"choices name crops or candidates that candidates.json lacks: {unknown[:5]}")
     gt_dir.mkdir(parents=True, exist_ok=True)
+    for old in gt_dir.glob("*.png"):
+        old.unlink()
     index = []
     for cid, key in sorted(choices.items()):
         if key is None:
