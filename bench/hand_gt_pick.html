@@ -1,0 +1,101 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>手の輪郭の正解を選ぶ</title>
+<style>
+  body { font: 14px sans-serif; margin: 0; background: #222; color: #eee; }
+  header { position: sticky; top: 0; background: #111; padding: 8px 12px; z-index: 1; }
+  header kbd { background: #444; padding: 0 4px; border-radius: 3px; }
+  .row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-left: 6px solid transparent; }
+  .row.current { border-left-color: #fc0; background: #333; }
+  .row.accepted { opacity: 0.7; }
+  .row.rejected { opacity: 0.4; }
+  figure { margin: 0; text-align: center; }
+  figure img { width: 180px; height: 180px; image-rendering: pixelated; display: block; outline: 4px solid transparent; }
+  figure.picked img { outline-color: #0f0; }
+  .row.rejected .orig img { outline-color: #f33; }
+  figcaption { font-size: 12px; }
+</style>
+<header>
+  <span id="progress"></span>
+  ・ <kbd>1</kbd>〜<kbd>9</kbd> その候補が正しい ・ <kbd>0</kbd> どれも違う ・ <kbd>j</kbd>/<kbd>k</kbd> 次/前 ・
+  指の輪郭と指の間が合っているかで選ぶ（枠の端の体や腕は見ない）
+  ・ <button id="save">選んだ結果を保存</button>
+  <label>読み込む <input type="file" id="load" accept=".json"></label>
+</header>
+<main id="rows"></main>
+<script>
+const CROPS = /*CROPS*/[];
+const STORE = "hand_gt_pick:" + location.pathname;
+const choices = JSON.parse(localStorage.getItem(STORE) || "{}");
+let current = 0;
+
+const rows = CROPS.map((c, i) => {
+  const row = document.createElement("div");
+  row.className = "row";
+  const figs = [["元の画像", `crops/${c.id}/image.png`, "orig"],
+                ...c.candidates.map((k, j) => [`${j + 1}: ${k}`, `crops/${c.id}/${k}.preview.png`, k])];
+  for (const [label, src, key] of figs) {
+    const f = document.createElement("figure");
+    f.dataset.key = key;
+    if (key === "orig") f.className = "orig";
+    f.innerHTML = `<img loading="lazy" src="${src}"><figcaption>${label}</figcaption>`;
+    if (key !== "orig") f.onclick = () => { current = i; pick(key); };
+    row.append(f);
+  }
+  const cap = document.createElement("figcaption");
+  cap.textContent = `${i + 1}/${CROPS.length} ${c.list} ${c.id}`;
+  row.prepend(cap);
+  document.getElementById("rows").append(row);
+  return row;
+});
+
+function render() {
+  CROPS.forEach((c, i) => {
+    const v = choices[c.id];
+    rows[i].classList.toggle("current", i === current);
+    rows[i].classList.toggle("accepted", typeof v === "string");
+    rows[i].classList.toggle("rejected", v === null);
+    for (const f of rows[i].querySelectorAll("figure")) f.classList.toggle("picked", f.dataset.key === v);
+  });
+  const vals = CROPS.filter(c => c.id in choices).map(c => choices[c.id]);
+  document.getElementById("progress").textContent =
+    `合格 ${vals.filter(v => typeof v === "string").length} ・ 不合格 ${vals.filter(v => v === null).length} ・ 残り ${CROPS.length - vals.length}`;
+  localStorage.setItem(STORE, JSON.stringify(choices));
+}
+
+function move(d) {
+  current = Math.max(0, Math.min(CROPS.length - 1, current + d));
+  render();
+  rows[current].scrollIntoView({ block: "center" });
+}
+
+function pick(key) {
+  choices[CROPS[current].id] = key;
+  move(1);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); move(1); }
+  else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+  else if (e.key === "0") pick(null);
+  else if (/^[1-9]$/.test(e.key)) {
+    const key = CROPS[current].candidates[Number(e.key) - 1];
+    if (key) pick(key);
+  }
+});
+
+document.getElementById("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(choices, null, 1)], { type: "application/json" }));
+  a.download = "choices.json";
+  a.click();
+};
+
+document.getElementById("load").onchange = async e => {
+  Object.assign(choices, JSON.parse(await e.target.files[0].text()));
+  render();
+};
+
+const firstOpen = CROPS.findIndex(c => !(c.id in choices));
+move(firstOpen < 0 ? 0 : firstOpen);
+</script>
