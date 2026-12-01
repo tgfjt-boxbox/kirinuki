@@ -43,8 +43,8 @@ def boundary(mask):
     return mask & ~inner
 
 
-def boundary_f(pred, gt):
-    r = max(1, round(BOUNDARY_TOLERANCE * np.hypot(*gt.shape)))
+def boundary_f(pred, gt, tolerance=BOUNDARY_TOLERANCE):
+    r = max(1, round(tolerance * np.hypot(*gt.shape)))
     bp, bg = boundary(pred), boundary(gt)
     if not bp.any() or not bg.any():
         return float(bp.any() == bg.any())

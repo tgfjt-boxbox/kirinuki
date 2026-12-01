@@ -8,6 +8,7 @@ const [source, list, framing, path = "cpu", modelName = "selfie_multiclass_256x2
 const SOURCES = {
   hagrid: { list: `../../data/hagrid_v1/${list}.txt`, url: (line) => `../../data/hagrid_v1/${line}` },
   ep: { list: `../../data/easyportrait/${list}.txt`, url: (id) => `../../data/easyportrait/images/${id}.jpg` },
+  oi: { list: `../../data/openimages/${list}.txt`, url: (id) => `../../data/openimages/test-images/${id}.jpg` },
   ep_train: { list: `../../data/easyportrait_train/${list}.txt`, url: (id) => `../../data/easyportrait_train/images/${id}.jpg` },
 };
 
