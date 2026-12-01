@@ -1,0 +1,10 @@
+step 1  e8zgg_s0 whole - multiclass whole: -0.00567 se 0.00168  worse clips 36/150
+step 1  e8zgg_s0 zoom - multiclass zoom: -0.00498 se 0.00156  worse clips 48/150
+step 1  e8zgg_s0 zoom - multiclass whole: -0.00492 se 0.00161  worse clips 37/150
+step 1  e8zgg_s0 whole_max - multiclass whole_max: -0.01932 se 0.00683  worse clips 39/150
+step 1  e8zgg_s0 zoom_max - multiclass zoom_max: -0.01476 se 0.00484  worse clips 49/150
+step 4  e8zgg_s0 whole - multiclass whole: -0.00928 se 0.00353  worse clips 43/150
+step 4  e8zgg_s0 zoom - multiclass zoom: -0.00774 se 0.00247  worse clips 49/150
+step 4  e8zgg_s0 zoom - multiclass whole: -0.00898 se 0.00345  worse clips 38/150
+step 4  e8zgg_s0 whole_max - multiclass whole_max: -0.02166 se 0.00753  worse clips 45/150
+step 4  e8zgg_s0 zoom_max - multiclass zoom_max: -0.02259 se 0.00742  worse clips 44/150
