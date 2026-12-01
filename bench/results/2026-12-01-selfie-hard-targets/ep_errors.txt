@@ -1,0 +1,16 @@
+1500 images
+soft_s0	FP 0.821%	FN 0.436%	mean image IoU 0.97328
+hard_s0	FP 0.874%	FN 0.352%	mean image IoU 0.97389
+soft_s1	FP 0.841%	FN 0.426%	mean image IoU 0.97299
+hard_s1	FP 0.883%	FN 0.358%	mean image IoU 0.97360
+soft_s2	FP 0.837%	FN 0.432%	mean image IoU 0.97303
+hard_s2	FP 0.885%	FN 0.391%	mean image IoU 0.97295
+hard_s0 - soft_s0: IoU +0.00061 se 0.00022
+hard_s0 - soft_s0: FN -0.08440 se 0.00796
+hard_s0 - soft_s0: FP +0.05352 se 0.00856
+hard_s1 - soft_s1: IoU +0.00061 se 0.00029
+hard_s1 - soft_s1: FN -0.06796 se 0.01044
+hard_s1 - soft_s1: FP +0.04215 se 0.01118
+hard_s2 - soft_s2: IoU -0.00008 se 0.00028
+hard_s2 - soft_s2: FN -0.04061 se 0.00931
+hard_s2 - soft_s2: FP +0.04776 se 0.01034

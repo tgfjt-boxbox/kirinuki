@@ -1,0 +1,88 @@
+{
+ "args": {
+  "data": [
+   "hagrid:data/hagrid_v1/train_500.txt:9000",
+   "ep_train:data/easyportrait_train/ids_4000.txt"
+  ],
+  "teacher": "teacher_e8zgg4k",
+  "val": 200,
+  "size": 256,
+  "width": 16,
+  "epochs": 8,
+  "batch": 16,
+  "lr": 0.001,
+  "seed": 1,
+  "schedule": "cosine",
+  "hard_targets": true,
+  "flip": true,
+  "init": "selfie_segmenter",
+  "save_every": 0,
+  "name": "sg_ft_e8_cos1e3_hard_s1"
+ },
+ "device": "mps",
+ "params": 106401,
+ "history": [
+  {
+   "epoch": 0,
+   "val_bce": 1.0887019610404969,
+   "val_bce_floor": 1.488930774939945e-05,
+   "val_majority_agreement": 0.6442088484764099
+  },
+  {
+   "epoch": 1,
+   "train_bce": 0.09391264751553535,
+   "val_bce": 0.0725711664557457,
+   "val_pixel_agreement": 0.9747126770019531,
+   "seconds": 25.72304916381836
+  },
+  {
+   "epoch": 2,
+   "train_bce": 0.06640012888005004,
+   "val_bce": 0.06544920593500138,
+   "val_pixel_agreement": 0.9777022552490234,
+   "seconds": 26.44836401939392
+  },
+  {
+   "epoch": 3,
+   "train_bce": 0.06145064141834155,
+   "val_bce": 0.06930409580469131,
+   "val_pixel_agreement": 0.9761741638183594,
+   "seconds": 26.325128316879272
+  },
+  {
+   "epoch": 4,
+   "train_bce": 0.05797467798460275,
+   "val_bce": 0.06624859601259231,
+   "val_pixel_agreement": 0.9767654418945313,
+   "seconds": 26.114880084991455
+  },
+  {
+   "epoch": 5,
+   "train_bce": 0.05486077950103208,
+   "val_bce": 0.06021242260932922,
+   "val_pixel_agreement": 0.9794419860839844,
+   "seconds": 25.575395822525024
+  },
+  {
+   "epoch": 6,
+   "train_bce": 0.05080417694989592,
+   "val_bce": 0.05906007707118988,
+   "val_pixel_agreement": 0.9796094512939453,
+   "seconds": 25.37901496887207
+  },
+  {
+   "epoch": 7,
+   "train_bce": 0.04799066919833422,
+   "val_bce": 0.0592579585313797,
+   "val_pixel_agreement": 0.9800318145751953,
+   "seconds": 25.374568939208984
+  },
+  {
+   "epoch": 8,
+   "train_bce": 0.046418176779989155,
+   "val_bce": 0.05843914955854416,
+   "val_pixel_agreement": 0.9800240325927735,
+   "seconds": 25.372164011001587
+  }
+ ]
+}
