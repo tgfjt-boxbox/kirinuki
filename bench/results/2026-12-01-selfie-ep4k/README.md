@@ -1,6 +1,6 @@
 # selfie_segmenter の生徒: EP の学習画像を 4,000枚に（#69、#104）
 
-#100 では、selfie の生徒の EP 先頭 1,500枚の IoU が、3つの種すべてで学習前より下がった。学習データの EP train を 1,000枚から 4,000枚（正解マスク、`gt_masks.py` で教師 `teacher_e8zgg4k` を作った。先頭 1,000枚は今までのものと同じ）に増やした。ほかは #100 と同じ（lr 3e-4、8エポック、種0〜2）。評価は float16 に丸めた重みで、PyTorch の経路。
+#100 では、selfie の生徒の EP 先頭 1,500枚の IoU が、3つの種すべてで学習前より下がった。学習データの EP train を 1,000枚から 4,000枚（正解マスク、`gt_masks.py` で教師 `teacher_e8zgg4k` を作った。先頭 1,000枚は今までのものと同じ）に増やした。ほかは #100 と同じ（lr 3e-4、8エポック、種0〜2）。評価は float16 に丸めた重みで、PyTorch の経路。表の ± は標準誤差（指は画像ごとにまとめた対の SE）。
 
 ## 背景（EP 先頭 1,500枚、`ep_errors.txt`）
 
@@ -23,16 +23,17 @@
 | 平均 | 0.9159 → 0.8972 | 0.8206 → 0.7965 |
 
 - **指は種で向きが割れる。** 種0は大きく落ち、種1は上がり、種2は変わらない。平均の低下はほぼ種0の1本による
-- 種0の落ち方は、同じ種の EP 1,000枚の種どうしの幅（peace 0.892〜0.935）より大きい。学習が種によって指を失う方向へ外れることがある（推測）
+- 種0の落ち方は、EP 1,000枚のレシピの種どうしの幅（peace 0.892〜0.935）より大きい。学習が種によって指を失う方向へ外れることがある（推測）
 
 ## 判断
 
-- EP 4,000枚は EP の IoU を確実に上げる。指は種0で崩れたので、既定のレシピはまだ替えない
+- EP 4,000枚で、EP の IoU は3つの種すべてで上がった。指は種0で崩れたので、既定のレシピはまだ替えない
 - 指の揺れの大きさは、どの変更を評価するときにも判定を邪魔する。次は揺れそのものを減らす（学習率を後半で下げる、エポックの重みの平均など）
 
 ## 再現
 
 ```
+.venv/bin/python -I scripts/fetch_easyportrait_train.py 4000 --workers 24   # data/easyportrait_train/ids_4000.txt
 .venv/bin/python -I bench/results/2026-12-01-selfie-ep4k/gt_masks.py
 agent/train-mps --init selfie_segmenter --epochs 8 --batch 16 --lr 3e-4 --flip --teacher teacher_e8zgg4k --seed 0 --data hagrid:data/hagrid_v1/train_500.txt:9000 ep_train:data/easyportrait_train/ids_4000.txt --name sg_ft_e8_lr3e4_ep4k_s0
 # float16 に丸めた run dir を <名前>_f16 に作り、train/predict.py で EP 先頭 1,500枚（../.cache/zsg/ep_<名前>_f16）と select_*_300 のマスクを出す
