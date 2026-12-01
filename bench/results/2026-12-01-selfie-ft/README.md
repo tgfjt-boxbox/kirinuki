@@ -6,7 +6,7 @@
 
 - PyTorch で動かした selfie_segmenter と MediaPipe の confidence mask の差は、7枚で最大 5.4e-5、0.5 で二値化した一致率は 1.0000。入力は [0, 1]（[−1, 1] では一致率 0.948〜0.997）
 - 学習0エポックで書き出した tflite は、元の `selfie_segmenter.tflite` とバイト単位で同じ。multiclass の既存の重み（mc_ft_e8zgg_s1 ほか2つ）の書き出しも、前と同じバイト列
-- 学習は float32、書き出しで float16 に丸める。評価は丸めた重みで行う（下の値はすべて丸めた重み）。書き出した `sg_ft_e8_s0.tflite` を MediaPipe で動かした出力と、丸めた重みの PyTorch の出力の一致率は 0.9997 以上
+- 学習は float32、書き出しで float16 に丸める。評価は丸めた重みで行う（下の値はすべて丸めた重み）。書き出した `sg_ft_e8_s0.tflite` を MediaPipe で動かした出力と、丸める前の重みの PyTorch の出力は、3枚で最大差 1.6e-2、一致率 0.9997 以上（`tflite_export.py` の照合）。丸めた重みの run dir（`sg_ft_e8_s0_f16`）を書き出すと、同じ tflite になる
 
 ## 指（HaGRID peace_300、1,422本、`paired.txt`）
 
