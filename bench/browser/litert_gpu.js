@@ -1,7 +1,7 @@
 import { Tensor } from "./vendor/litertjs/core/dist/index.js";
-import { SIZE } from "./litert_core.js";
+import { SIZE, modelKind } from "./litert_core.js";
 
-const PREPROCESS = /* wgsl */ `
+const preprocessShader = (kind) => /* wgsl */ `
 @group(0) @binding(0) var frame: texture_2d<f32>;
 @group(0) @binding(1) var smp: sampler;
 @group(0) @binding(2) var<storage, read_write> rgb: array<f32>;
@@ -10,41 +10,36 @@ const PREPROCESS = /* wgsl */ `
 fn main(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= ${SIZE}u || id.y >= ${SIZE}u) { return; }
   let uv = box.xy + (vec2f(id.xy) + 0.5) / ${SIZE}.0 * box.zw;
-  let c = textureSampleLevel(frame, smp, uv, 0.0).rgb * 2.0 - 1.0;
+  let c = textureSampleLevel(frame, smp, uv, 0.0).rgb * ${kind.scale.toFixed(1)} + ${kind.offset.toFixed(1)};
   let o = (id.y * ${SIZE}u + id.x) * 3u;
   rgb[o] = c.r;
   rgb[o + 1u] = c.g;
   rgb[o + 2u] = c.b;
 }`;
 
-// The model outputs logits for 6 classes; MediaPipe's confidence mask is the softmax of channel 0 (background).
-const SOFTMAX = /* wgsl */ `
-@group(0) @binding(0) var<storage, read> logits: array<f32>;
+const backgroundShader = (kind) => /* wgsl */ `
+@group(0) @binding(0) var<storage, read> out: array<f32>;
 @group(0) @binding(1) var<storage, read_write> bg: array<f32>;
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
   if (i >= ${SIZE * SIZE}u) { return; }
-  let o = i * 6u;
-  var m = logits[o];
-  for (var c = 1u; c < 6u; c++) { m = max(m, logits[o + c]); }
-  var t = 0.0;
-  for (var c = 0u; c < 6u; c++) { t += exp(logits[o + c] - m); }
-  bg[i] = exp(logits[o] - m) / t;
+  ${kind.wgsl}
 }`;
 
 export const FULL_FRAME = [0, 0, 1, 1];
 
-// Runs resize to SIZE×SIZE, the [-1, 1] mapping, inference and the softmax on the GPU, and reads back only the background channel.
+// Runs resize to SIZE×SIZE, the input mapping, inference and the background probability (modelKind) on the GPU, and reads back only the background channel.
 // box = [x, y, width, height] in normalized frame coordinates selects the region that is resized to the model input.
 // The result is written into `out` (default: one array that every call overwrites).
 export function gpuSegmenter(device, model, environment) {
+  const kind = modelKind(model);
   const rgb = device.createBuffer({ size: SIZE * SIZE * 3 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
   const bg = device.createBuffer({ size: SIZE * SIZE * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
   const readback = device.createBuffer({ size: SIZE * SIZE * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
   const boxBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
-  const prePipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: PREPROCESS }), entryPoint: "main" } });
+  const prePipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: preprocessShader(kind) }), entryPoint: "main" } });
   const sampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
   let frameTex, preGroup;
   const frameTexture = (width, height) => {
@@ -60,7 +55,7 @@ export function gpuSegmenter(device, model, environment) {
         { binding: 3, resource: { buffer: boxBuf } }],
     });
   };
-  const smPipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: SOFTMAX }), entryPoint: "main" } });
+  const smPipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: backgroundShader(kind) }), entryPoint: "main" } });
   const smGroups = new WeakMap();
   const smGroup = (logits) => {
     if (!smGroups.has(logits))

@@ -1,5 +1,5 @@
 import { loadLiteRt, loadAndCompile, Environment } from "./vendor/litertjs/core/dist/index.js";
-import { SIZE, preprocess, infer } from "./litert_core.js";
+import { SIZE, modelKind, preprocess, infer } from "./litert_core.js";
 import { gpuSegmenter, gpuZoomSegmenter, zoomedAt } from "./litert_gpu.js";
 
 const MASK_MAX = 1024;
@@ -30,6 +30,8 @@ async function main() {
     await loadLiteRt("./vendor/litertjs/core/wasm/");
     const environment = await Environment.create({ webGpuDevice: device });
     const model = await loadAndCompile(`../../models/${modelName}.tflite`, { accelerator: "webgpu", environment });
+    const kind = modelKind(model);
+    out.model_kind = kind.name;
     const lines = (await (await fetch(SOURCES[source].list)).text()).split("\n").map((l) => l.trim()).filter(Boolean);
     const frameCtx = Object.assign(document.createElement("canvas"), { width: 640, height: 480 }).getContext("2d", { willReadFrequently: true });
     const smallCtx = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE }).getContext("2d", { willReadFrequently: true });
@@ -37,8 +39,8 @@ async function main() {
     const maskCtx = maskCanvas.getContext("2d");
     const host = new Float32Array(SIZE * SIZE * 3);
     const segment = path === "gpu" ? gpuSegmenter(device, model, environment) : ["zoom", "first", "second"].includes(path) ? gpuZoomSegmenter(device, model, environment) : async (frame) => {
-      preprocess(smallCtx, frame, host);
-      return infer(model, environment, host);
+      preprocess(smallCtx, frame, host, kind);
+      return infer(model, environment, host, kind);
     };
     const fullCanvas = document.createElement("canvas");
     const boxes = {};

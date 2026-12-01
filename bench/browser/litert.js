@@ -1,5 +1,5 @@
 import { loadLiteRt, loadAndCompile, Environment } from "./vendor/litertjs/core/dist/index.js";
-import { SIZE, preprocess, infer } from "./litert_core.js";
+import { SIZE, modelKind, preprocess, infer } from "./litert_core.js";
 import { gpuSegmenter, gpuZoomSegmenter, zoomBox } from "./litert_gpu.js";
 import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
@@ -126,6 +126,8 @@ async function main() {
     await loadLiteRt("./vendor/litertjs/core/wasm/");
     const environment = await Environment.create({ webGpuDevice: device });
     const model = await loadAndCompile(`../../models/${MODEL}.tflite`, { accelerator: "webgpu", environment });
+    const kind = modelKind(model);
+    out.model_kind = kind.name;
     out.accelerator = model.options.accelerator;
 
     const img = new Image();
@@ -147,9 +149,10 @@ async function main() {
       runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false,
     });
     const mp = seg.segment(canvas).confidenceMasks[0].getAsFloat32Array().slice();
+    if (kind.mediapipeFirstMaskIsPerson) mp.forEach((v, i) => { mp[i] = 1 - v; });
     seg.close();
-    preprocess(smallCtx, canvas, host);
-    out.mask_agreement_vs_mediapipe = agreement(await infer(model, environment, host), mp, 640, 480);
+    preprocess(smallCtx, canvas, host, kind);
+    out.mask_agreement_vs_mediapipe = agreement(await infer(model, environment, host, kind), mp, 640, 480);
     const segmentOnGpu = gpuSegmenter(device, model, environment);
     const zoomOnGpu = gpuZoomSegmenter(device, model, environment);
     const zoomAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { maxArea: Infinity });
@@ -159,8 +162,8 @@ async function main() {
 
     const PATHS = {
       LITERT_WEBGPU_COMPOSITE: async () => {
-        preprocess(smallCtx, canvas, host);
-        return infer(model, environment, host);
+        preprocess(smallCtx, canvas, host, kind);
+        return infer(model, environment, host, kind);
       },
       LITERT_WEBGPU_GPUPRE_COMPOSITE: () => segmentOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_COMPOSITE: () => zoomOnGpu(canvas),

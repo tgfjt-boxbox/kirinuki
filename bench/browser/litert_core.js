@@ -2,18 +2,50 @@ import { Tensor } from "./vendor/litertjs/core/dist/index.js";
 
 export const SIZE = 256;
 
-// MediaPipe feeds this model RGB in [-1, 1]; [0, 1] drops the mask agreement with MediaPipe to person IoU 0.985.
-export function preprocess(smallCtx, frame, host) {
+// The two MediaPipe models differ in input range and output, and the graph's output channel count tells them apart, fine-tuned
+// exports included. MediaPipe feeds multiclass RGB in [-1, 1] ([0, 1] drops the mask agreement to person IoU 0.985) and takes
+// the background as the softmax of channel 0 of its 6 logits. selfie_segmenter takes [0, 1] and ends in a LOGISTIC, so its one
+// channel is already the person probability; MediaPipe's first confidence mask follows the output, so for it that is the person too.
+const KINDS = {
+  6: {
+    name: "multiclass", scale: 2, offset: -1, mediapipeFirstMaskIsPerson: false,
+    background: (out, i) => {
+      const o = i * 6;
+      let m = out[o];
+      for (let c = 1; c < 6; c++) m = Math.max(m, out[o + c]);
+      let t = 0;
+      for (let c = 0; c < 6; c++) t += Math.exp(out[o + c] - m);
+      return Math.exp(out[o] - m) / t;
+    },
+    wgsl: `let o = i * 6u;
+  var m = out[o];
+  for (var c = 1u; c < 6u; c++) { m = max(m, out[o + c]); }
+  var t = 0.0;
+  for (var c = 0u; c < 6u; c++) { t += exp(out[o + c] - m); }
+  bg[i] = exp(out[o] - m) / t;`,
+  },
+  1: { name: "selfie_segmenter", scale: 1, offset: 0, mediapipeFirstMaskIsPerson: true, background: (out, i) => 1 - out[i], wgsl: "bg[i] = 1.0 - out[i];" },
+};
+
+export function modelKind(model) {
+  const channels = model.getOutputDetails()[0].shape.at(-1);
+  const kind = KINDS[channels];
+  if (!kind) throw new Error(`no model kind with ${channels} output channels`);
+  return kind;
+}
+
+export function preprocess(smallCtx, frame, host, kind) {
   smallCtx.drawImage(frame, 0, 0, SIZE, SIZE);
   const px = smallCtx.getImageData(0, 0, SIZE, SIZE).data;
+  const a = kind.scale / 255;
   for (let i = 0, j = 0; i < px.length; i += 4, j += 3) {
-    host[j] = px[i] / 127.5 - 1;
-    host[j + 1] = px[i + 1] / 127.5 - 1;
-    host[j + 2] = px[i + 2] / 127.5 - 1;
+    host[j] = px[i] * a + kind.offset;
+    host[j + 1] = px[i + 1] * a + kind.offset;
+    host[j + 2] = px[i + 2] * a + kind.offset;
   }
 }
 
-export async function infer(model, environment, host) {
+export async function infer(model, environment, host, kind) {
   const input = new Tensor(host, [1, SIZE, SIZE, 3], environment);
   const gpuIn = await input.moveTo("webgpu");
   const [res] = await model.run(gpuIn);
@@ -21,15 +53,7 @@ export async function infer(model, environment, host) {
   const cpu = await res.moveTo("wasm");
   const all = cpu.toTypedArray();
   cpu.delete();
-  // The model outputs logits for 6 classes; MediaPipe's confidence mask is the softmax of channel 0 (background).
   const bg = new Float32Array(SIZE * SIZE);
-  for (let i = 0; i < bg.length; i++) {
-    const o = i * 6;
-    let m = all[o];
-    for (let c = 1; c < 6; c++) m = Math.max(m, all[o + c]);
-    let t = 0;
-    for (let c = 0; c < 6; c++) t += Math.exp(all[o + c] - m);
-    bg[i] = Math.exp(all[o] - m) / t;
-  }
+  for (let i = 0; i < bg.length; i++) bg[i] = kind.background(all, i);
   return bg;
 }

@@ -1,0 +1,12 @@
+select_peace_300: 300 images, 25 with no hand, 1462 fingers
+  multiclass 0.9090  selfie_segmenter 0.6635  lr3e4_s0 0.9172  lr3e4_s1 0.8858  lr3e4_s2 0.9343
+  selfie_segmenter-multiclass -0.2456 se 0.0233 gained 31 lost 390
+  lr3e4_s0-multiclass +0.0082 se 0.0165 gained 96 lost 84
+  lr3e4_s1-multiclass -0.0233 se 0.0153 gained 73 lost 107
+  lr3e4_s2-multiclass +0.0253 se 0.0149 gained 98 lost 61
+  lr3e4_s0-selfie_segmenter +0.2538 se 0.0210 gained 380 lost 9
+  lr3e4_s1-selfie_segmenter +0.2223 se 0.0204 gained 342 lost 17
+  lr3e4_s2-selfie_segmenter +0.2709 se 0.0211 gained 401 lost 5
+  lr3e4_s1-lr3e4_s0 -0.0315 se 0.0080 gained 16 lost 62
+  lr3e4_s2-lr3e4_s0 +0.0171 se 0.0067 gained 41 lost 16
+  lr3e4_s2-lr3e4_s1 +0.0486 se 0.0083 gained 75 lost 4
