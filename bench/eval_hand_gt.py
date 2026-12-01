@@ -73,9 +73,14 @@ def table(title, summary, ref):
 
 def main():
     gt_dir, out_path = Path(sys.argv[1]), Path(sys.argv[2])
-    models = dict(a.split("=", 1) for a in sys.argv[3:])
+    pairs = [a.split("=", 1) for a in sys.argv[3:]]
+    models = dict(pairs)
+    if len(models) != len(pairs):
+        raise SystemExit("each NAME must appear once")
     names, ref = list(models), next(iter(models))
     entries = json.loads((gt_dir / "index.json").read_text())["masks"]
+    if not entries:
+        raise SystemExit(f"{gt_dir / 'index.json'} lists no masks")
     keys, lists, rows, missing = [], [], {n: [] for n in names}, []
     for e in entries:
         stem = Path(e["image"]).stem
