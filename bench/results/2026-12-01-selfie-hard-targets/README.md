@@ -13,7 +13,7 @@
 | 2 | 0.5656 → 0.5608（−0.0049 ± 0.0052） | 0.3031 → 0.3288（**+0.0257 ± 0.0063**） | 0.3609 → 0.3349（**−0.0260 ± 0.0022**） |
 
 - 3つの種すべてで、boundary_f は SE の3倍以上上がり、soft_error は SE の10倍以上下がる。iou はどの種も SE の範囲
-- 元の selfie_segmenter との差（`hand_shape_oi.txt`）: boundary_f は +0.0011、−0.0081、−0.0156 でどれも SE の2倍未満。0/1 なしでは −0.029〜−0.041 だった。soft_error はまだ +0.013〜+0.019 悪い。multiclass との差（boundary_f 約 0.16〜0.17）は残る
+- 元の selfie_segmenter との差（`hand_shape_oi.txt`）: iou は −0.0190、−0.0251、−0.0382 でまだ低い（0/1 なしとほぼ同じ）。boundary_f は +0.0011、−0.0081、−0.0156 でどれも SE の2倍未満。0/1 なしでは −0.029〜−0.041 だった。soft_error はまだ +0.013〜+0.019 悪い。multiclass との差（boundary_f 約 0.16〜0.17）は残る
 - 中間の確率の画素（`mid_probability.txt`）: 0.488 → 0.308〜0.327。selfie_segmenter の 0.172 よりはまだ多い
 
 ## 指（`fingers_*_300.txt`）
@@ -40,6 +40,6 @@
 
 ## 判断
 
-- **採る。** selfie の生徒のレシピに `--hard-targets` を加える。手の形の行が元の selfie_segmenter とほぼ同じ所まで戻り、指は下がらない
+- **採る。** selfie の生徒のレシピに `--hard-targets` を加える。boundary_f は元の selfie_segmenter とほぼ同じ所まで戻り、指は下がらない。ただし iou は selfie_segmenter より −0.019〜−0.038（SE の2.5〜4.7倍）、soft_error は +0.013〜+0.019 まだ悪い
 - 引き換え: EP の FP が約 0.05 ポイント増える。IoU は変わらないので受け入れる。次の一手で FP を見続ける
 - 残る差: soft_error と中間の確率は、まだ selfie_segmenter より悪い。教師そのもの（周回しの e8zgg）のにじみを学んでいる可能性がある（推測）。次は教師を multiclass の1回の経路にする案を試す
