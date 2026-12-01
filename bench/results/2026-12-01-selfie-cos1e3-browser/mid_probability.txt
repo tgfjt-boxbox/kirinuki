@@ -1,0 +1,4 @@
+selfie_segmenter mid(0.1-0.9) 0.172  FP 0.192  FN 0.080
+cos1e3_s0 mid(0.1-0.9) 0.488  FP 0.175  FN 0.069
+multiclass mid(0.1-0.9) 0.208  FP 0.162  FN 0.033
+e8zgg_s0_zoom mid(0.1-0.9) 0.289  FP 0.168  FN 0.022

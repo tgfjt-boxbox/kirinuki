@@ -1,0 +1,12 @@
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  multiclass 0.8172  selfie_segmenter 0.6017  cos1e3_s0 0.8423  cos1e3_s1 0.8674  cos1e3_s2 0.8275
+  selfie_segmenter-multiclass -0.2156 se 0.0225 gained 79 lost 414
+  cos1e3_s0-multiclass +0.0251 se 0.0170 gained 168 lost 129
+  cos1e3_s1-multiclass +0.0502 se 0.0171 gained 186 lost 108
+  cos1e3_s2-multiclass +0.0103 se 0.0175 gained 161 lost 145
+  cos1e3_s0-selfie_segmenter +0.2407 se 0.0192 gained 396 lost 22
+  cos1e3_s1-selfie_segmenter +0.2658 se 0.0203 gained 432 lost 19
+  cos1e3_s2-selfie_segmenter +0.2259 se 0.0201 gained 381 lost 30
+  cos1e3_s1-cos1e3_s0 +0.0251 se 0.0080 gained 65 lost 26
+  cos1e3_s2-cos1e3_s0 -0.0148 se 0.0080 gained 35 lost 58
+  cos1e3_s2-cos1e3_s1 -0.0399 se 0.0081 gained 15 lost 77
