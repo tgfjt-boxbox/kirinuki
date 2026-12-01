@@ -102,9 +102,10 @@ def main():
     ap.add_argument("--margin", type=float, default=0.1)
     ap.add_argument("--max-area", type=float, default=0.95)
     ap.add_argument("--box-ema", type=float, default=1.0, help="weight of the new box; 1 keeps no history")
+    ap.add_argument("--model", default=MODEL, help="models/<name>.tflite with the multiclass graph, e.g. a fine-tune")
     args = ap.parse_args()
 
-    seg = segmenter(MODEL)
+    seg = segmenter(args.model)
     pan = [(i * args.step, i * args.step) for i in range(args.frames)]
     static = [(0, 0)] * 3
     rows = []
