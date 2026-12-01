@@ -15,7 +15,11 @@ does not grade a model with its own output. A person accepts or rejects every ma
   A_*  Lab colour distance to the crop border (the border is taken as background; k-means of its colours), cut at
        Otsu's threshold times a factor. Keeps only connected regions that touch a finger core or the palm, and fills
        holes that do not reach the border.
-  B_*  GrabCut seeded with the finger cores and palm polygon as hand, the crop border as background.
+  B_*  GrabCut seeded with the finger cores and palm polygon as hand, the crop border as background. B_*_gaps also
+       seeds background between spread, extended fingers.
+
+Every candidate starts from the same OpenCV random seed (k-means and GrabCut draw from it), so adding or removing a
+candidate leaves the other masks byte-identical and earlier choices stay valid.
 
 finalize: replaces the masks in GT_DIR with each picked mask as GT_DIR/<id>.png and writes GT_DIR/index.json with the crop box (640x480 frame),
 the landmarks, and the picked candidate. The border of a crop is background by construction, so a hand in front of
@@ -41,6 +45,7 @@ LISTS = ["peace_300", "palm_300"]
 CROP_SCALE = 1.6
 BORDER = 3
 PALM = (0, 1, 5, 9, 13, 17)
+GAP_FINGERS = (6, 10, 14, 18)
 
 
 def crop_square(points):
@@ -68,7 +73,7 @@ def seeds(hand, landmarks, box, radius_scale):
     return fg[y0:y1, x0:x1].astype(bool)
 
 
-def color_otsu(crop, sure, hull, factor):
+def color_otsu(crop, sure, hull, gaps, factor):
     lab = cv2.cvtColor(crop, cv2.COLOR_RGB2LAB).astype(np.float32)
     border = lab[border_band(lab.shape[:2])]
     k = min(3, len(border))
@@ -90,11 +95,13 @@ def fill_holes(mask):
     return mask | ~np.isin(labels, outside)
 
 
-def grabcut(crop, sure, hull, hull_probable):
+def grabcut(crop, sure, hull, gaps, hull_probable, gap_seeds=False):
     m = np.full(crop.shape[:2], cv2.GC_PR_BGD, np.uint8)
     if hull_probable:
         m[hull] = cv2.GC_PR_FGD
     m[border_band(m.shape)] = cv2.GC_BGD
+    if gap_seeds:
+        m[gaps] = cv2.GC_BGD
     m[sure] = cv2.GC_FGD
     bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     cv2.grabCut(cv2.cvtColor(crop, cv2.COLOR_RGB2BGR), m, None, bgd, fgd, 5, cv2.GC_INIT_WITH_MASK)
@@ -108,7 +115,25 @@ CANDIDATES = {
     "B_core0.03": (0.03, partial(grabcut, hull_probable=False)),
     "B_core0.06": (0.06, partial(grabcut, hull_probable=False)),
     "B_core0.06_hull": (0.06, partial(grabcut, hull_probable=True)),
+    "B_core0.06_gaps": (0.06, partial(grabcut, hull_probable=False, gap_seeds=True)),
 }
+
+
+def finger_gaps(landmarks, box, scale_px):
+    """Background seeds between two extended, spread neighbouring fingers: from the midpoint of the tips to the midpoint
+    of the DIP joints. A finger is extended when its tip lies farther from the wrist than its PIP joint."""
+    x0, y0, x1, y1 = box
+    m = np.zeros(SIZE[::-1], np.uint8)
+    wrist = landmarks[0]
+    extended = {f: np.linalg.norm(landmarks[f + 2] - wrist) > np.linalg.norm(landmarks[f] - wrist) for f in GAP_FINGERS}
+    for a, b in zip(GAP_FINGERS, GAP_FINGERS[1:]):
+        tip_a, tip_b = landmarks[a + 2], landmarks[b + 2]
+        if not (extended[a] and extended[b]) or np.linalg.norm(tip_a - tip_b) < 4 * CORE_RADIUS * scale_px:
+            continue
+        start = tuple(np.round((tip_a + tip_b) / 2).astype(int))
+        end = tuple(np.round((landmarks[a + 1] + landmarks[b + 1]) / 2).astype(int))
+        cv2.line(m, start, end, 1, max(1, round(0.03 * scale_px)))
+    return m[y0:y1, x0:x1].astype(bool)
 
 
 def hand_hull(landmarks, box, scale_px):
@@ -122,7 +147,12 @@ def hand_hull(landmarks, box, scale_px):
 
 def masks_for(crop, hand, landmarks, box):
     hull = hand_hull(landmarks, box, hand.scale_px)
-    return {key: fn(crop, seeds(hand, landmarks, box, radius), hull) for key, (radius, fn) in CANDIDATES.items()}
+    gaps = finger_gaps(landmarks, box, hand.scale_px)
+    out = {}
+    for key, (radius, fn) in CANDIDATES.items():
+        cv2.setRNGSeed(0)
+        out[key] = fn(crop, seeds(hand, landmarks, box, radius), hull, gaps)
+    return out
 
 
 def preview(crop, mask):
