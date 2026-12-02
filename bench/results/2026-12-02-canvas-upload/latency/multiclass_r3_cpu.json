@@ -1,0 +1,203 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "model": "selfie_multiclass_256x256",
+ "f16": true,
+ "box_ema": 0.3,
+ "cpu_canvas": true,
+ "results": [
+  {
+   "mode": "LITERT_WEBGPU_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 5,
+    "p95": 5.2
+   },
+   "with_readback_ms": {
+    "p50": 5.9,
+    "p95": 6.1
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_GPUPRE_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 3.1,
+    "p95": 3.2
+   },
+   "with_readback_ms": {
+    "p50": 4,
+    "p95": 4.1
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 100,
+   "segment_ms": {
+    "p50": 5.6,
+    "p95": 5.8
+   },
+   "with_readback_ms": {
+    "p50": 6.8,
+    "p95": 7
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 5,
+    "p95": 5.1
+   },
+   "with_readback_ms": {
+    "p50": 5.9,
+    "p95": 6.1
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_GPUPRE_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 3.1,
+    "p95": 3.2
+   },
+   "with_readback_ms": {
+    "p50": 4,
+    "p95": 4.1
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 100,
+   "segment_ms": {
+    "p50": 5.6,
+    "p95": 5.7
+   },
+   "with_readback_ms": {
+    "p50": 6.8,
+    "p95": 7
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_COMPOSITE",
+   "input": "static1080",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 8.3,
+    "p95": 8.7
+   },
+   "with_readback_ms": {
+    "p50": 11.9,
+    "p95": 12.1
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_GPUPRE_COMPOSITE",
+   "input": "static1080",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 6.8,
+    "p95": 7.1
+   },
+   "with_readback_ms": {
+    "p50": 9.6,
+    "p95": 9.9
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE",
+   "input": "static1080",
+   "frames": 100,
+   "zoomed_frames": 100,
+   "segment_ms": {
+    "p50": 9.3,
+    "p95": 9.5
+   },
+   "with_readback_ms": {
+    "p50": 12.3,
+    "p95": 12.6
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_COMPOSITE",
+   "input": "static1080",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 8.3,
+    "p95": 8.7
+   },
+   "with_readback_ms": {
+    "p50": 11.8,
+    "p95": 12.2
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_GPUPRE_COMPOSITE",
+   "input": "static1080",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 6.8,
+    "p95": 7.1
+   },
+   "with_readback_ms": {
+    "p50": 9.5,
+    "p95": 9.9
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE",
+   "input": "static1080",
+   "frames": 100,
+   "zoomed_frames": 100,
+   "segment_ms": {
+    "p50": 9.3,
+    "p95": 9.5
+   },
+   "with_readback_ms": {
+    "p50": 12.3,
+    "p95": 12.5
+   }
+  }
+ ],
+ "ema_boxes": {},
+ "area_vs_point_max_abs_diff": {
+  "static": 0,
+  "static1080": 0
+ },
+ "gpu": "apple metal-3",
+ "device_features": [
+  "core-features-and-limits",
+  "shader-f16"
+ ],
+ "model_kind": "multiclass",
+ "accelerator": "webgpu",
+ "wasm_threads": 1,
+ "wasm_runtime_threads": 1,
+ "mask_agreement_vs_mediapipe": {
+  "pixel": 0.9997,
+  "person_iou": 0.9993
+ },
+ "gpu_mask_agreement_vs_mediapipe": {
+  "pixel": 0.9999,
+  "person_iou": 0.9998
+ },
+ "wasm_mask_agreement_vs_mediapipe": {
+  "pixel": 0.9997,
+  "person_iou": 0.9993
+ }
+}

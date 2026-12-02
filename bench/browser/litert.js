@@ -3,12 +3,13 @@ import { SIZE, areaResize, modelKind, preprocess, infer } from "./litert_core.js
 import { gpuSegmenter, gpuZoomSegmenter, zoomBox } from "./litert_gpu.js";
 import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
-const [hashInput, hashRepeat, hashF16, hashModel, hashModes] = location.hash.slice(1).split("/");
+const [hashInput, hashRepeat, hashF16, hashModel, hashModes, hashCanvas] = location.hash.slice(1).split("/");
 const MODEL = hashModel || "selfie_multiclass_256x256";
 const INPUTS = hashInput ? hashInput.split(",") : ["static", "moving", "small"];
 const REPEAT = Number(hashRepeat) || 1;
 const F16 = hashF16 !== "nof16";
 const MODES = hashModes ? hashModes.split(",") : null;
+const CPU_CANVAS = hashCanvas === "cpucanvas";
 const BACKGROUND = [0, 1, 0];
 const WARMUP = 20;
 const FRAMES = 100;
@@ -124,7 +125,7 @@ function agreement(bg, mpMask, w, h) {
 }
 
 async function main() {
-  const out = { userAgent: navigator.userAgent, model: MODEL, f16: F16, box_ema: BOX_EMA, results: [], ema_boxes: {}, area_vs_point_max_abs_diff: {} };
+  const out = { userAgent: navigator.userAgent, model: MODEL, f16: F16, box_ema: BOX_EMA, cpu_canvas: CPU_CANVAS, results: [], ema_boxes: {}, area_vs_point_max_abs_diff: {} };
   try {
     const adapter = await navigator.gpu.requestAdapter();
     out.gpu = `${adapter.info.vendor} ${adapter.info.architecture}`;
@@ -145,7 +146,7 @@ async function main() {
     img.src = "../materials/public/office-peace.png";
     await img.decode();
     const canvas = Object.assign(document.createElement("canvas"), { width: 640, height: 480 });
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const ctx = canvas.getContext("2d", { willReadFrequently: CPU_CANVAS });
     const smallCtx = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE }).getContext("2d", { willReadFrequently: true });
     const glCanvas = Object.assign(document.createElement("canvas"), { width: 640, height: 480 });
     const gl = glCanvas.getContext("webgl2");
@@ -181,6 +182,7 @@ async function main() {
         return infer(model, environment, host, kind);
       },
       LITERT_WEBGPU_GPUPRE_COMPOSITE: () => segmentOnGpu(canvas),
+      LITERT_WEBGPU_GPUPRE_NOUPLOAD_COMPOSITE: () => segmentOnGpu(canvas, undefined, undefined, false),
       LITERT_WEBGPU_ZOOM_COMPOSITE: () => zoomOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE: () => zoomAlwaysOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_EMA_COMPOSITE: () => zoomEmaOnGpu(canvas),

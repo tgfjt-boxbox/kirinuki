@@ -480,6 +480,21 @@ python3 -I bench/browser/serve_latency.py OUT.json --mask-dir MASKS &
 - 3モデルを交互に5巡。p95 の範囲はどれも 0.4 ms 以内。マスクは MediaPipe と person IoU 0.9989 以上で一致
 - 生徒は selfie_segmenter と同じ構造なので、速さも同じ。速さの合格線は実機の数字が来てから決める（#69）。この物差しでは、生徒は selfie_segmenter と同じ軽さにある
 
+### 計測用の canvas を GPU 側に置いた（#138、2026-12-02 17:00 の実行）
+
+ここまでの `litert.html` の時間は、フレームを CPU に置いた canvas（`willReadFrequently: true`）から送って測っていた。実際のカメラの映像は GPU 側にあるので、既定を GPU の canvas に変えた。前の条件はハッシュの6番目の欄 `cpucanvas` で再現できる。結果は `bench/results/2026-12-02-canvas-upload/`。
+
+| モデル | 経路（640×480） | CPU の canvas の p95（合成なし、`segment_ms`） | GPU の canvas の p95（合成なし） |
+| --- | --- | --- | --- |
+| selfie_multiclass_256x256 | 1回 | 3.2 ms | 2.7 ms |
+| selfie_multiclass_256x256 | ズーム毎回 | 5.7 ms | 5.2 ms |
+| sg_ft_e8_cos1e3_hard_s0 | 1回 | 1.6 ms | 0.9 ms |
+| sg_ft_e8_cos1e3_hard_s0 | ズーム毎回 | 2.25 ms | 1.5 ms |
+
+- 1080p では差がもっと大きい（生徒の1回で 5.9 → 0.9 ms）。GPU の canvas では、時間がフレームの大きさに依存しない
+- この節より上の時間の表は、CPU の canvas の数字のまま残す
+- WASM 1スレッドの物差し（上の節）も動く。生徒の合成込み p95 は CPU の canvas で 5.2 ms、GPU の canvas で 4.0 ms（1回の測定、PR #139 の検証）。前の比と比べるときは `cpucanvas` を付ける
+
 ## multiclass の 8エポック fine-tune（#47、2026-11-29 13:00 の実行）
 
 目標1の候補。`selfie_multiclass_256x256` を2段のズームの教師マスクで8エポック追加学習した `mc_ft_e8`。グラフは multiclass と同じ。ブラウザ（LiteRT.js、1回の経路）の値で、詳細は `bench/results/2026-11-29-mc-ft-e8/`。
