@@ -25,12 +25,12 @@ function cropBox(w, h) {
 async function main() {
   const out = { userAgent: navigator.userAgent, source, list, framing, path, model: modelName, images: 0, errors: [] };
   try {
-    if (!SOURCES[source] || !["crop43", "whole"].includes(framing) || !["cpu", "gpu", "zoom", "first", "second"].includes(path)) throw new Error(`bad hash: ${location.hash}`);
+    if (!SOURCES[source] || !["crop43", "whole"].includes(framing) || !["cpu", "wasm", "gpu", "zoom", "first", "second"].includes(path)) throw new Error(`bad hash: ${location.hash}`);
     const adapter = await navigator.gpu.requestAdapter();
     const device = await adapter.requestDevice({ requiredFeatures: [...adapter.features].filter((f) => f === "shader-f16") });
     await loadLiteRt("./vendor/litertjs/core/wasm/");
     const environment = await Environment.create({ webGpuDevice: device });
-    const model = await loadAndCompile(`../../models/${modelName}.tflite`, { accelerator: "webgpu", environment });
+    const model = await loadAndCompile(`../../models/${modelName}.tflite`, { accelerator: path === "wasm" ? "wasm" : "webgpu", environment });
     const kind = modelKind(model);
     out.model_kind = kind.name;
     const lines = (await (await fetch(SOURCES[source].list)).text()).split("\n").map((l) => l.trim()).filter(Boolean);
