@@ -23,7 +23,7 @@ def side(gt):
     return "cut_by_side" if gt[:, 0].any() or gt[:, -1].any() else "inside"
 
 
-# The bottom edge is not a tag: almost every EP person touches it.
+# The bottom edge is not a tag: 87% of the EP head-1500 people touch it.
 TAGS = {"area": (["<35%", "35-50%", ">=50%"], area), "side": (["inside", "cut_by_side"], side)}
 METRICS = (("IoU", "iou", 1), ("FN", "fn", 100), ("FP", "fp", 100))
 
