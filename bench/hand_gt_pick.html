@@ -18,7 +18,7 @@
 <header>
   <span id="progress"></span>
   ・ <kbd>1</kbd>〜<kbd>9</kbd> その候補が正しい ・ <kbd>0</kbd> どれも違う ・ <kbd>j</kbd>/<kbd>k</kbd> 次/前 ・
-  指の輪郭と指の間が合っているかで選ぶ（枠の端の体や腕は見ない。手のすぐ後ろの体や顔が黒なら 0）
+  指の輪郭・指の間・手首から先（腕や袖）まで、ぴったり切り抜けている候補を選ぶ。手首で切れていたら 0。手のすぐ後ろの体や顔が残っていたら 0。枠の端に離れて写る体は見ない。迷ったら 0
   ・ <button id="save">選んだ結果を保存</button>
   <label>読み込む <input type="file" id="load" accept=".json"></label>
 </header>
