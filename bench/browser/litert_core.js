@@ -27,6 +27,12 @@ const KINDS = {
   1: { name: "selfie_segmenter", scale: 1, offset: 0, mediapipeFirstMaskIsPerson: true, background: (out, i) => 1 - out[i], wgsl: "bg[i] = 1.0 - out[i];" },
 };
 
+// MediaPipe resizes the frame for Google's models with one bilinear tap per output pixel; our exports were trained on PIL's
+// BILINEAR resize (train/run.py), which averages the whole footprint. Each model's GPU path resizes the way it was fed: the
+// other way costs a student 0.0077 and multiclass 0.0049 of HaGRID peace_300 fingers (#132).
+const MEDIAPIPE_MODELS = ["selfie_multiclass_256x256", "selfie_segmenter"];
+export const areaResize = (modelName) => !MEDIAPIPE_MODELS.includes(modelName);
+
 export function modelKind(model) {
   const channels = model.getOutputDetails()[0].shape.at(-1);
   const kind = KINDS[channels];

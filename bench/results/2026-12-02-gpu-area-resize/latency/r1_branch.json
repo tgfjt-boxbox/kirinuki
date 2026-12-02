@@ -1,0 +1,58 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "model": "sg_ft_e8_cos1e3_hard_s0",
+ "f16": true,
+ "box_ema": 0.3,
+ "results": [
+  {
+   "mode": "LITERT_WEBGPU_GPUPRE_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 0,
+   "segment_ms": {
+    "p50": 1.4,
+    "p95": 1.6
+   },
+   "with_readback_ms": {
+    "p50": 2.3,
+    "p95": 2.5
+   }
+  },
+  {
+   "mode": "LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE",
+   "input": "static",
+   "frames": 100,
+   "zoomed_frames": 100,
+   "segment_ms": {
+    "p50": 2.1,
+    "p95": 2.5
+   },
+   "with_readback_ms": {
+    "p50": 3.3,
+    "p95": 3.8
+   }
+  }
+ ],
+ "ema_boxes": {},
+ "gpu": "apple metal-3",
+ "device_features": [
+  "core-features-and-limits",
+  "shader-f16"
+ ],
+ "model_kind": "selfie_segmenter",
+ "accelerator": "webgpu",
+ "wasm_threads": 1,
+ "wasm_runtime_threads": 1,
+ "mask_agreement_vs_mediapipe": {
+  "pixel": 0.9995,
+  "person_iou": 0.999
+ },
+ "gpu_mask_agreement_vs_mediapipe": {
+  "pixel": 0.9962,
+  "person_iou": 0.9922
+ },
+ "wasm_mask_agreement_vs_mediapipe": {
+  "pixel": 0.9995,
+  "person_iou": 0.9989
+ }
+}

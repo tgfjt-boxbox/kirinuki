@@ -1,7 +1,7 @@
 import { Tensor } from "./vendor/litertjs/core/dist/index.js";
 import { SIZE, modelKind } from "./litert_core.js";
 
-const preprocessShader = (kind) => /* wgsl */ `
+const preprocessShader = (kind, area) => /* wgsl */ `
 @group(0) @binding(0) var frame: texture_2d<f32>;
 @group(0) @binding(1) var smp: sampler;
 @group(0) @binding(2) var<storage, read_write> rgb: array<f32>;
@@ -9,8 +9,16 @@ const preprocessShader = (kind) => /* wgsl */ `
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= ${SIZE}u || id.y >= ${SIZE}u) { return; }
-  let uv = box.xy + (vec2f(id.xy) + 0.5) / ${SIZE}.0 * box.zw;
-  let c = textureSampleLevel(frame, smp, uv, 0.0).rgb * ${kind.scale.toFixed(1)} + ${kind.offset.toFixed(1)};
+  let cell = box.zw / ${SIZE}.0;
+  let n = ${area ? "max(vec2u(1u), vec2u(ceil(cell * vec2f(textureDimensions(frame)))))" : "vec2u(1u)"};
+  var sum = vec3f(0.0);
+  for (var j = 0u; j < n.y; j++) {
+    for (var i = 0u; i < n.x; i++) {
+      let uv = box.xy + (vec2f(id.xy) + (vec2f(f32(i), f32(j)) + 0.5) / vec2f(n)) * cell;
+      sum += textureSampleLevel(frame, smp, uv, 0.0).rgb;
+    }
+  }
+  let c = sum / f32(n.x * n.y) * ${kind.scale.toFixed(1)} + ${kind.offset.toFixed(1)};
   let o = (id.y * ${SIZE}u + id.x) * 3u;
   rgb[o] = c.r;
   rgb[o + 1u] = c.g;
@@ -31,15 +39,17 @@ export const FULL_FRAME = [0, 0, 1, 1];
 
 // Runs resize to SIZE×SIZE, the input mapping, inference and the background probability (modelKind) on the GPU, and reads back only the background channel.
 // box = [x, y, width, height] in normalized frame coordinates selects the region that is resized to the model input.
+// area averages an n×n grid of bilinear taps over each output pixel's footprint (areaResize in litert_core.js); otherwise
+// each output pixel is one bilinear tap.
 // The result is written into `out` (default: one array that every call overwrites).
-export function gpuSegmenter(device, model, environment) {
+export function gpuSegmenter(device, model, environment, { area = false } = {}) {
   const kind = modelKind(model);
   const rgb = device.createBuffer({ size: SIZE * SIZE * 3 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
   const bg = device.createBuffer({ size: SIZE * SIZE * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
   const readback = device.createBuffer({ size: SIZE * SIZE * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
   const boxBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
-  const prePipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: preprocessShader(kind) }), entryPoint: "main" } });
+  const prePipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: preprocessShader(kind, area) }), entryPoint: "main" } });
   const sampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
   let frameTex, preGroup;
   const frameTexture = (width, height) => {
@@ -128,8 +138,8 @@ export function zoomBox(bg, { margin = 0.1, maxArea = 0.95 } = {}) {
 // min(first, second) inside the box (max of the person probability), the first pass outside it; see zoomedAt.
 // boxEma < 1 blends each box with the previous frame's (weight boxEma on the new one) so a jumping box does not flicker on
 // video; a frame without a box drops the history. The default keeps no history, so stills are independent.
-export function gpuZoomSegmenter(device, model, environment, { boxEma = 1, ...options } = {}) {
-  const segment = gpuSegmenter(device, model, environment);
+export function gpuZoomSegmenter(device, model, environment, { boxEma = 1, area = false, ...options } = {}) {
+  const segment = gpuSegmenter(device, model, environment, { area });
   const first = new Float32Array(SIZE * SIZE), second = new Float32Array(SIZE * SIZE);
   let prev = null;
   return async (source) => {
