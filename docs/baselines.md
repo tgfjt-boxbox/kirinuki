@@ -493,7 +493,7 @@ python3 -I bench/browser/serve_latency.py OUT.json --mask-dir MASKS &
 
 - 1080p では差がもっと大きい（生徒の1回で 5.9 → 0.9 ms）。GPU の canvas では、時間がフレームの大きさに依存しない
 - この節より上の時間の表は、CPU の canvas の数字のまま残す
-- WASM 1スレッドの物差し（上の節）も動く。生徒の合成込み p95 は CPU の canvas で 5.2 ms、GPU の canvas で 4.0 ms（1回の測定、PR #139 の検証）。前の比と比べるときは `cpucanvas` を付ける
+- WASM 1スレッドの物差し（上の節）も動く。GPU の canvas で3巡測り直すと、合成込み p95 は multiclass 116.9 ms、selfie_segmenter 4.3 ms（比 0.037）、生徒 4.4 ms（比 0.038）。CPU の canvas では 0.044 だった（#140、`bench/results/2026-12-02-wasm-gpu-canvas/`）
 
 ## multiclass の 8エポック fine-tune（#47、2026-11-29 13:00 の実行）
 
