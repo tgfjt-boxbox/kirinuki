@@ -1,0 +1,9 @@
+model	mode	field	main p95 median (runs)	branch p95 median (runs)
+selfie_multiclass_256x256	LITERT_WEBGPU_GPUPRE_COMPOSITE	segment_ms	3.2 [3.2, 3.2]	3.2 [3.2, 3.2]
+selfie_multiclass_256x256	LITERT_WEBGPU_GPUPRE_COMPOSITE	with_readback_ms	4.1 [4.1, 4.1]	4.1 [4.1, 4.1]
+selfie_multiclass_256x256	LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE	segment_ms	5.75 [5.8, 5.7]	5.8 [5.8, 5.8]
+selfie_multiclass_256x256	LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE	with_readback_ms	7.0 [7, 7]	7.05 [7, 7.1]
+sg_ft_e8_cos1e3_hard_s0	LITERT_WEBGPU_GPUPRE_COMPOSITE	segment_ms	1.55 [1.6, 1.5, 1.5, 1.6]	1.6 [1.6, 1.6, 1.6, 1.6]
+sg_ft_e8_cos1e3_hard_s0	LITERT_WEBGPU_GPUPRE_COMPOSITE	with_readback_ms	2.5 [2.5, 2.5, 2.4, 2.5]	2.5 [2.5, 2.5, 2.6, 2.5]
+sg_ft_e8_cos1e3_hard_s0	LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE	segment_ms	2.4 [2.5, 2.4, 2.4, 2.3]	2.5 [2.5, 2.5, 2.9, 2.5]
+sg_ft_e8_cos1e3_hard_s0	LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE	with_readback_ms	3.6 [3.7, 3.6, 3.6, 3.6]	3.75 [3.8, 3.7, 4.2, 3.7]

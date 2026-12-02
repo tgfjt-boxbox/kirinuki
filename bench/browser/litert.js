@@ -1,5 +1,5 @@
 import { loadLiteRt, loadAndCompile, Environment, getGlobalLiteRt } from "./vendor/litertjs/core/dist/index.js";
-import { SIZE, modelKind, preprocess, infer } from "./litert_core.js";
+import { SIZE, areaResize, modelKind, preprocess, infer } from "./litert_core.js";
 import { gpuSegmenter, gpuZoomSegmenter, zoomBox } from "./litert_gpu.js";
 import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
@@ -158,11 +158,12 @@ async function main() {
     seg.close();
     preprocess(smallCtx, canvas, host, kind);
     out.mask_agreement_vs_mediapipe = agreement(await infer(model, environment, host, kind), mp, 640, 480);
-    const segmentOnGpu = gpuSegmenter(device, model, environment);
-    const zoomOnGpu = gpuZoomSegmenter(device, model, environment);
-    const zoomAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { maxArea: Infinity });
-    const zoomEmaOnGpu = gpuZoomSegmenter(device, model, environment, { boxEma: BOX_EMA });
-    const zoomEmaAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { boxEma: BOX_EMA, maxArea: Infinity });
+    const area = areaResize(MODEL);
+    const segmentOnGpu = gpuSegmenter(device, model, environment, { area });
+    const zoomOnGpu = gpuZoomSegmenter(device, model, environment, { area });
+    const zoomAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { area, maxArea: Infinity });
+    const zoomEmaOnGpu = gpuZoomSegmenter(device, model, environment, { area, boxEma: BOX_EMA });
+    const zoomEmaAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { area, boxEma: BOX_EMA, maxArea: Infinity });
     out.gpu_mask_agreement_vs_mediapipe = agreement(await segmentOnGpu(canvas), mp, 640, 480);
     out.wasm_mask_agreement_vs_mediapipe = agreement(await infer(wasmModel, environment, host, kind), mp, 640, 480);
 

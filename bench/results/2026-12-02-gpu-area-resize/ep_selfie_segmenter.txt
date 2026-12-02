@@ -1,0 +1,70 @@
+1500 images
+sg_cpu	FP 1.110%	FN 0.279%	mean image IoU 0.97084
+sg_gpu_old	FP 1.129%	FN 0.281%	mean image IoU 0.97045
+sg_gpu_new	FP 1.114%	FN 0.273%	mean image IoU 0.97085
+sg_gpu_old - sg_cpu: IoU -0.00038 se 0.00020
+sg_gpu_old - sg_cpu: FN +0.00266 se 0.00309
+sg_gpu_old - sg_cpu: FP +0.01861 se 0.00967
+sg_gpu_new - sg_cpu: IoU +0.00001 se 0.00007
+sg_gpu_new - sg_cpu: FN -0.00545 se 0.00175
+sg_gpu_new - sg_cpu: FP +0.00366 se 0.00385
+
+## area = <35%
+228 images
+sg_cpu	FP 1.311%	FN 0.238%	mean image IoU 0.95463
+sg_gpu_old	FP 1.301%	FN 0.225%	mean image IoU 0.95505
+sg_gpu_new	FP 1.310%	FN 0.235%	mean image IoU 0.95469
+sg_gpu_old - sg_cpu: IoU +0.00042 se 0.00090
+sg_gpu_old - sg_cpu: FN -0.01336 se 0.00788
+sg_gpu_old - sg_cpu: FP -0.01008 se 0.03429
+sg_gpu_new - sg_cpu: IoU +0.00006 se 0.00024
+sg_gpu_new - sg_cpu: FN -0.00314 se 0.00302
+sg_gpu_new - sg_cpu: FP -0.00165 se 0.00873
+
+## area = 35-50%
+730 images
+sg_cpu	FP 1.051%	FN 0.258%	mean image IoU 0.97166
+sg_gpu_old	FP 1.063%	FN 0.263%	mean image IoU 0.97129
+sg_gpu_new	FP 1.051%	FN 0.251%	mean image IoU 0.97175
+sg_gpu_old - sg_cpu: IoU -0.00036 se 0.00023
+sg_gpu_old - sg_cpu: FN +0.00416 se 0.00430
+sg_gpu_old - sg_cpu: FP +0.01198 se 0.01139
+sg_gpu_new - sg_cpu: IoU +0.00009 se 0.00012
+sg_gpu_new - sg_cpu: FN -0.00760 se 0.00327
+sg_gpu_new - sg_cpu: FP -0.00017 se 0.00688
+
+## area = >=50%
+542 images
+sg_cpu	FP 1.105%	FN 0.322%	mean image IoU 0.97655
+sg_gpu_old	FP 1.144%	FN 0.330%	mean image IoU 0.97580
+sg_gpu_new	FP 1.116%	FN 0.319%	mean image IoU 0.97643
+sg_gpu_old - sg_cpu: IoU -0.00075 se 0.00026
+sg_gpu_old - sg_cpu: FN +0.00737 se 0.00533
+sg_gpu_old - sg_cpu: FP +0.03961 se 0.01651
+sg_gpu_new - sg_cpu: IoU -0.00012 se 0.00006
+sg_gpu_new - sg_cpu: FN -0.00352 se 0.00159
+sg_gpu_new - sg_cpu: FP +0.01104 se 0.00375
+
+## side = inside
+238 images
+sg_cpu	FP 1.630%	FN 0.275%	mean image IoU 0.95283
+sg_gpu_old	FP 1.637%	FN 0.269%	mean image IoU 0.95263
+sg_gpu_new	FP 1.605%	FN 0.265%	mean image IoU 0.95337
+sg_gpu_old - sg_cpu: IoU -0.00021 se 0.00038
+sg_gpu_old - sg_cpu: FN -0.00578 se 0.00807
+sg_gpu_old - sg_cpu: FP +0.00782 se 0.01761
+sg_gpu_new - sg_cpu: IoU +0.00053 se 0.00032
+sg_gpu_new - sg_cpu: FN -0.00967 se 0.00876
+sg_gpu_new - sg_cpu: FP -0.02477 se 0.01902
+
+## side = cut_by_side
+1262 images
+sg_cpu	FP 1.012%	FN 0.279%	mean image IoU 0.97423
+sg_gpu_old	FP 1.033%	FN 0.283%	mean image IoU 0.97381
+sg_gpu_new	FP 1.021%	FN 0.274%	mean image IoU 0.97414
+sg_gpu_old - sg_cpu: IoU -0.00042 se 0.00023
+sg_gpu_old - sg_cpu: FN +0.00425 se 0.00334
+sg_gpu_old - sg_cpu: FP +0.02065 se 0.01101
+sg_gpu_new - sg_cpu: IoU -0.00009 se 0.00006
+sg_gpu_new - sg_cpu: FN -0.00465 se 0.00127
+sg_gpu_new - sg_cpu: FP +0.00902 se 0.00282

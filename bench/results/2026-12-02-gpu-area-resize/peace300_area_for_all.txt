@@ -1,0 +1,29 @@
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7afe422820, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1022] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7afdca0780, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:1022] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1796184526.340801 44752428 landmark_projection_calculator.cc:81] Using NORM_RECT without IMAGE_DIMENSIONS is only supported for the square ROI. Provide IMAGE_DIMENSIONS or use PROJECTION_MATRIX.
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7afe422820, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7afdca0780, name=CpuAccelerator
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  mc_gpu_old 0.9093  mc_gpu_new 0.9044  mc_zoom_old 0.9388  mc_zoom_new 0.9332  st_gpu_old 0.9248  st_gpu_new 0.9325
+  mc_gpu_new-mc_gpu_old -0.0049 se 0.0027 gained 3 lost 10
+  mc_zoom_old-mc_gpu_old +0.0295 se 0.0057 gained 42 lost 0
+  mc_zoom_new-mc_gpu_old +0.0239 se 0.0055 gained 39 lost 5
+  st_gpu_old-mc_gpu_old +0.0155 se 0.0111 gained 78 lost 56
+  st_gpu_new-mc_gpu_old +0.0232 se 0.0114 gained 85 lost 52
+  mc_zoom_old-mc_gpu_new +0.0345 se 0.0064 gained 51 lost 2
+  mc_zoom_new-mc_gpu_new +0.0288 se 0.0055 gained 41 lost 0
+  st_gpu_old-mc_gpu_new +0.0204 se 0.0113 gained 84 lost 55
+  st_gpu_new-mc_gpu_new +0.0281 se 0.0116 gained 90 lost 50
+  mc_zoom_new-mc_zoom_old -0.0056 se 0.0028 gained 2 lost 10
+  st_gpu_old-mc_zoom_old -0.0141 se 0.0103 gained 47 lost 67
+  st_gpu_new-mc_zoom_old -0.0063 se 0.0102 gained 51 lost 60
+  st_gpu_old-mc_zoom_new -0.0084 se 0.0103 gained 54 lost 66
+  st_gpu_new-mc_zoom_new -0.0007 se 0.0103 gained 58 lost 59
+  st_gpu_new-st_gpu_old +0.0077 se 0.0029 gained 12 lost 1

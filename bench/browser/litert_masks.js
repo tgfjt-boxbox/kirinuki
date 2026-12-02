@@ -1,5 +1,5 @@
 import { loadLiteRt, loadAndCompile, Environment } from "./vendor/litertjs/core/dist/index.js";
-import { SIZE, modelKind, preprocess, infer } from "./litert_core.js";
+import { SIZE, areaResize, modelKind, preprocess, infer } from "./litert_core.js";
 import { gpuSegmenter, gpuZoomSegmenter, zoomedAt } from "./litert_gpu.js";
 
 const MASK_MAX = 1024;
@@ -39,7 +39,8 @@ async function main() {
     const maskCanvas = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE });
     const maskCtx = maskCanvas.getContext("2d");
     const host = new Float32Array(SIZE * SIZE * 3);
-    const segment = path === "gpu" ? gpuSegmenter(device, model, environment) : ["zoom", "first", "second"].includes(path) ? gpuZoomSegmenter(device, model, environment) : async (frame) => {
+    const area = areaResize(modelName);
+    const segment = path === "gpu" ? gpuSegmenter(device, model, environment, { area }) : ["zoom", "first", "second"].includes(path) ? gpuZoomSegmenter(device, model, environment, { area }) : async (frame) => {
       preprocess(smallCtx, frame, host, kind);
       return infer(model, environment, host, kind);
     };
