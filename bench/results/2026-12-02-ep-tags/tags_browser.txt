@@ -1,0 +1,94 @@
+1500 images
+multiclass	FP 0.755%	FN 0.203%	mean image IoU 0.98007
+selfie_segmenter	FP 1.129%	FN 0.281%	mean image IoU 0.97045
+student	FP 0.910%	FN 0.359%	mean image IoU 0.97298
+student_torch	FP 0.874%	FN 0.352%	mean image IoU 0.97389
+selfie_segmenter - multiclass: IoU -0.00962 se 0.00085
+selfie_segmenter - multiclass: FN +0.07820 se 0.02035
+selfie_segmenter - multiclass: FP +0.37393 se 0.04112
+student - multiclass: IoU -0.00709 se 0.00068
+student - multiclass: FN +0.15593 se 0.02171
+student - multiclass: FP +0.15479 se 0.02561
+student_torch - multiclass: IoU -0.00618 se 0.00066
+student_torch - multiclass: FN +0.14872 se 0.02175
+student_torch - multiclass: FP +0.11923 se 0.02517
+
+## area = <35%
+228 images
+multiclass	FP 0.705%	FN 0.094%	mean image IoU 0.97540
+selfie_segmenter	FP 1.301%	FN 0.225%	mean image IoU 0.95505
+student	FP 1.054%	FN 0.217%	mean image IoU 0.96023
+student_torch	FP 1.036%	FN 0.200%	mean image IoU 0.96154
+selfie_segmenter - multiclass: IoU -0.02035 se 0.00376
+selfie_segmenter - multiclass: FN +0.13030 se 0.03747
+selfie_segmenter - multiclass: FP +0.59586 se 0.16141
+student - multiclass: IoU -0.01516 se 0.00288
+student - multiclass: FN +0.12299 se 0.01830
+student - multiclass: FP +0.34900 se 0.09906
+student_torch - multiclass: IoU -0.01386 se 0.00277
+student_torch - multiclass: FN +0.10521 se 0.01860
+student_torch - multiclass: FP +0.33115 se 0.09709
+
+## area = 35-50%
+730 images
+multiclass	FP 0.726%	FN 0.172%	mean image IoU 0.98033
+selfie_segmenter	FP 1.063%	FN 0.263%	mean image IoU 0.97129
+student	FP 0.830%	FN 0.316%	mean image IoU 0.97447
+student_torch	FP 0.809%	FN 0.306%	mean image IoU 0.97518
+selfie_segmenter - multiclass: IoU -0.00904 se 0.00101
+selfie_segmenter - multiclass: FN +0.09067 se 0.02551
+selfie_segmenter - multiclass: FP +0.33774 se 0.04993
+student - multiclass: IoU -0.00587 se 0.00075
+student - multiclass: FN +0.14442 se 0.02329
+student - multiclass: FP +0.10420 se 0.02836
+student_torch - multiclass: IoU -0.00515 se 0.00075
+student_torch - multiclass: FN +0.13426 se 0.02375
+student_torch - multiclass: FP +0.08296 se 0.02794
+
+## area = >=50%
+542 images
+multiclass	FP 0.815%	FN 0.290%	mean image IoU 0.98169
+selfie_segmenter	FP 1.144%	FN 0.330%	mean image IoU 0.97580
+student	FP 0.956%	FN 0.476%	mean image IoU 0.97634
+student_torch	FP 0.894%	FN 0.477%	mean image IoU 0.97734
+selfie_segmenter - multiclass: IoU -0.00589 se 0.00101
+selfie_segmenter - multiclass: FN +0.03949 se 0.04172
+selfie_segmenter - multiclass: FP +0.32933 se 0.06161
+student - multiclass: IoU -0.00535 se 0.00099
+student - multiclass: FN +0.18529 se 0.05066
+student - multiclass: FP +0.14124 se 0.04246
+student_torch - multiclass: IoU -0.00435 se 0.00097
+student_torch - multiclass: FN +0.18651 se 0.05039
+student_torch - multiclass: FP +0.07894 se 0.04166
+
+## side = inside
+238 images
+multiclass	FP 1.099%	FN 0.123%	mean image IoU 0.96983
+selfie_segmenter	FP 1.637%	FN 0.269%	mean image IoU 0.95263
+student	FP 1.371%	FN 0.262%	mean image IoU 0.95817
+student_torch	FP 1.344%	FN 0.249%	mean image IoU 0.95928
+selfie_segmenter - multiclass: IoU -0.01720 se 0.00329
+selfie_segmenter - multiclass: FN +0.14671 se 0.03828
+selfie_segmenter - multiclass: FP +0.53873 se 0.14415
+student - multiclass: IoU -0.01166 se 0.00238
+student - multiclass: FN +0.13929 se 0.01839
+student - multiclass: FP +0.27220 se 0.08188
+student_torch - multiclass: IoU -0.01055 se 0.00231
+student_torch - multiclass: FN +0.12600 se 0.01706
+student_torch - multiclass: FP +0.24544 se 0.08154
+
+## side = cut_by_side
+1262 images
+multiclass	FP 0.690%	FN 0.218%	mean image IoU 0.98200
+selfie_segmenter	FP 1.033%	FN 0.283%	mean image IoU 0.97381
+student	FP 0.823%	FN 0.377%	mean image IoU 0.97577
+student_torch	FP 0.785%	FN 0.371%	mean image IoU 0.97664
+selfie_segmenter - multiclass: IoU -0.00819 se 0.00079
+selfie_segmenter - multiclass: FN +0.06528 se 0.02307
+selfie_segmenter - multiclass: FP +0.34286 se 0.04059
+student - multiclass: IoU -0.00623 se 0.00067
+student - multiclass: FN +0.15907 se 0.02557
+student - multiclass: FP +0.13265 se 0.02621
+student_torch - multiclass: IoU -0.00536 se 0.00065
+student_torch - multiclass: FN +0.15301 se 0.02565
+student_torch - multiclass: FP +0.09543 se 0.02562

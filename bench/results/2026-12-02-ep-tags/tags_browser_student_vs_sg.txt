@@ -1,0 +1,70 @@
+1500 images
+sg	FP 1.129%	FN 0.281%	mean image IoU 0.97045
+student	FP 0.910%	FN 0.359%	mean image IoU 0.97298
+sg_torch	FP 1.120%	FN 0.276%	mean image IoU 0.97065
+student - sg: IoU +0.00253 se 0.00059
+student - sg: FN +0.07773 se 0.01601
+student - sg: FP -0.21914 se 0.03212
+sg_torch - sg: IoU +0.00020 se 0.00024
+sg_torch - sg: FN -0.00556 se 0.00398
+sg_torch - sg: FP -0.00900 se 0.01098
+
+## area = <35%
+228 images
+sg	FP 1.301%	FN 0.225%	mean image IoU 0.95505
+student	FP 1.054%	FN 0.217%	mean image IoU 0.96023
+sg_torch	FP 1.322%	FN 0.240%	mean image IoU 0.95418
+student - sg: IoU +0.00519 se 0.00230
+student - sg: FN -0.00730 se 0.03424
+student - sg: FP -0.24686 se 0.09763
+sg_torch - sg: IoU -0.00087 se 0.00113
+sg_torch - sg: FN +0.01490 se 0.00857
+sg_torch - sg: FP +0.02133 se 0.04291
+
+## area = 35-50%
+730 images
+sg	FP 1.063%	FN 0.263%	mean image IoU 0.97129
+student	FP 0.830%	FN 0.316%	mean image IoU 0.97447
+sg_torch	FP 1.061%	FN 0.253%	mean image IoU 0.97152
+student - sg: IoU +0.00317 se 0.00081
+student - sg: FN +0.05375 se 0.01755
+student - sg: FP -0.23354 se 0.04736
+sg_torch - sg: IoU +0.00023 se 0.00026
+sg_torch - sg: FN -0.00940 se 0.00628
+sg_torch - sg: FP -0.00253 se 0.01141
+
+## area = >=50%
+542 images
+sg	FP 1.144%	FN 0.330%	mean image IoU 0.97580
+student	FP 0.956%	FN 0.476%	mean image IoU 0.97634
+sg_torch	FP 1.114%	FN 0.321%	mean image IoU 0.97641
+student - sg: IoU +0.00054 se 0.00072
+student - sg: FN +0.14580 se 0.03439
+student - sg: FP -0.18809 se 0.04645
+sg_torch - sg: IoU +0.00062 se 0.00030
+sg_torch - sg: FN -0.00900 se 0.00607
+sg_torch - sg: FP -0.03047 se 0.01903
+
+## side = inside
+238 images
+sg	FP 1.637%	FN 0.269%	mean image IoU 0.95263
+student	FP 1.371%	FN 0.262%	mean image IoU 0.95817
+sg_torch	FP 1.600%	FN 0.273%	mean image IoU 0.95323
+student - sg: IoU +0.00554 se 0.00203
+student - sg: FN -0.00742 se 0.03503
+student - sg: FP -0.26652 se 0.09503
+sg_torch - sg: IoU +0.00060 se 0.00057
+sg_torch - sg: FN +0.00323 se 0.01368
+sg_torch - sg: FP -0.03708 se 0.01898
+
+## side = cut_by_side
+1262 images
+sg	FP 1.033%	FN 0.283%	mean image IoU 0.97381
+student	FP 0.823%	FN 0.377%	mean image IoU 0.97577
+sg_torch	FP 1.029%	FN 0.276%	mean image IoU 0.97394
+student - sg: IoU +0.00196 se 0.00058
+student - sg: FN +0.09379 se 0.01781
+student - sg: FP -0.21021 se 0.03373
+sg_torch - sg: IoU +0.00013 se 0.00026
+sg_torch - sg: FN -0.00722 se 0.00397
+sg_torch - sg: FP -0.00370 se 0.01255
