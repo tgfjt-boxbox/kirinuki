@@ -12,7 +12,7 @@
 
 `litert.html#static,static1080/2/f16/<モデル>/<経路>/<cpucanvas か無指定>`。ハッシュの6番目の欄 `cpucanvas` で前の CPU の canvas に戻る。読み込みを CPU、GPU、CPU… と交互に、生徒は各3回、multiclass は各2回。1回の読み込みで各経路を2回、1回100フレーム。errors 0。生徒の6回は既定を変える前に測った（そのときは6番目の欄に `gpucanvas` を書いて GPU の canvas にした）。どちらの canvas だったかは各 JSON の `cpu_canvas` にあり、`summarize.py` がファイル名と合うかを確かめる。集計は `python3 summarize.py`（`summary.tsv`）。
 
-| モデル | 入力 | 経路 | CPU の canvas の p95 | GPU の canvas の p95 |
+| モデル | 入力 | 経路 | CPU の canvas の p95（合成なし、`segment_ms`） | GPU の canvas の p95（合成なし） |
 | --- | --- | --- | --- | --- |
 | 生徒 | 640×480 | 1回 | 1.6 ms | 0.9 ms |
 | 生徒 | 1920×1080 | 1回 | 5.9 ms | 0.9 ms |
@@ -36,4 +36,6 @@
 
 #138 より前の `litert.html` の時間は、すべて CPU の canvas で測っている。生徒と multiclass の比も変わる。640×480 の1回の経路で、前は 1.6 / 3.2 ms（0.50）、GPU の canvas では 0.9 / 2.7 ms（0.33）。前の結果のファイルは書き換えない。
 
-`litert_masks.html` も CPU の canvas を使うが、時間は測らずマスクを書き出すだけなので変えていない。MediaPipe の `ImageSegmenter` の経路（#4 のページ）は確かめていない。
+WASM 1スレッドの物差し（#124）も動く。生徒の合成込み p95 は CPU の canvas で 5.2 ms、GPU の canvas で 4.0 ms（1回の測定、PR #139 の検証）。
+
+`litert_masks.html` も CPU の canvas を使うが、時間は測らずマスクを書き出すだけなので変えていない。MediaPipe の `ImageSegmenter` の計測ページ `latency.html` は、もとから `willReadFrequently` なしの canvas を使っている。#45 で MediaPipe と LiteRT.js を比べたときは、LiteRT.js の側だけが CPU の canvas の負担を数えていた（推論、`latency.html` は2つの canvas で測り比べていない）。

@@ -484,7 +484,7 @@ python3 -I bench/browser/serve_latency.py OUT.json --mask-dir MASKS &
 
 ここまでの `litert.html` の時間は、フレームを CPU に置いた canvas（`willReadFrequently: true`）から送って測っていた。実際のカメラの映像は GPU 側にあるので、既定を GPU の canvas に変えた。前の条件はハッシュの6番目の欄 `cpucanvas` で再現できる。結果は `bench/results/2026-12-02-canvas-upload/`。
 
-| モデル | 経路（640×480） | CPU の canvas の p95 | GPU の canvas の p95 |
+| モデル | 経路（640×480） | CPU の canvas の p95（合成なし、`segment_ms`） | GPU の canvas の p95（合成なし） |
 | --- | --- | --- | --- |
 | selfie_multiclass_256x256 | 1回 | 3.2 ms | 2.7 ms |
 | selfie_multiclass_256x256 | ズーム毎回 | 5.7 ms | 5.2 ms |
@@ -493,6 +493,7 @@ python3 -I bench/browser/serve_latency.py OUT.json --mask-dir MASKS &
 
 - 1080p では差がもっと大きい（生徒の1回で 5.9 → 0.9 ms）。GPU の canvas では、時間がフレームの大きさに依存しない
 - この節より上の時間の表は、CPU の canvas の数字のまま残す
+- WASM 1スレッドの物差し（上の節）も動く。生徒の合成込み p95 は CPU の canvas で 5.2 ms、GPU の canvas で 4.0 ms（1回の測定、PR #139 の検証）。前の比と比べるときは `cpucanvas` を付ける
 
 ## multiclass の 8エポック fine-tune（#47、2026-11-29 13:00 の実行）
 
