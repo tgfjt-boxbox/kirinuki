@@ -1,0 +1,94 @@
+1500 images
+multiclass	FP 0.755%	FN 0.203%	mean image IoU 0.98007
+multiclass_zoom	FP 0.765%	FN 0.198%	mean image IoU 0.97991
+sg_e0	FP 1.120%	FN 0.276%	mean image IoU 0.97065
+student	FP 0.874%	FN 0.352%	mean image IoU 0.97389
+multiclass_zoom - multiclass: IoU -0.00016 se 0.00010
+multiclass_zoom - multiclass: FN -0.00526 se 0.00196
+multiclass_zoom - multiclass: FP +0.00974 se 0.00283
+sg_e0 - multiclass: IoU -0.00942 se 0.00085
+sg_e0 - multiclass: FN +0.07264 se 0.02062
+sg_e0 - multiclass: FP +0.36494 se 0.04065
+student - multiclass: IoU -0.00618 se 0.00066
+student - multiclass: FN +0.14872 se 0.02175
+student - multiclass: FP +0.11923 se 0.02517
+
+## area = <35%
+228 images
+multiclass	FP 0.705%	FN 0.094%	mean image IoU 0.97540
+multiclass_zoom	FP 0.758%	FN 0.079%	mean image IoU 0.97416
+sg_e0	FP 1.322%	FN 0.240%	mean image IoU 0.95418
+student	FP 1.036%	FN 0.200%	mean image IoU 0.96154
+multiclass_zoom - multiclass: IoU -0.00124 se 0.00059
+multiclass_zoom - multiclass: FN -0.01562 se 0.00289
+multiclass_zoom - multiclass: FP +0.05318 se 0.01829
+sg_e0 - multiclass: IoU -0.02122 se 0.00385
+sg_e0 - multiclass: FN +0.14520 se 0.04391
+sg_e0 - multiclass: FP +0.61719 se 0.16436
+student - multiclass: IoU -0.01386 se 0.00277
+student - multiclass: FN +0.10521 se 0.01860
+student - multiclass: FP +0.33115 se 0.09709
+
+## area = 35-50%
+730 images
+multiclass	FP 0.726%	FN 0.172%	mean image IoU 0.98033
+multiclass_zoom	FP 0.728%	FN 0.166%	mean image IoU 0.98039
+sg_e0	FP 1.061%	FN 0.253%	mean image IoU 0.97152
+student	FP 0.809%	FN 0.306%	mean image IoU 0.97518
+multiclass_zoom - multiclass: IoU +0.00006 se 0.00009
+multiclass_zoom - multiclass: FN -0.00545 se 0.00391
+multiclass_zoom - multiclass: FP +0.00280 se 0.00048
+sg_e0 - multiclass: IoU -0.00881 se 0.00101
+sg_e0 - multiclass: FN +0.08127 se 0.02591
+sg_e0 - multiclass: FP +0.33521 se 0.04951
+student - multiclass: IoU -0.00515 se 0.00075
+student - multiclass: FN +0.13426 se 0.02375
+student - multiclass: FP +0.08296 se 0.02794
+
+## area = >=50%
+542 images
+multiclass	FP 0.815%	FN 0.290%	mean image IoU 0.98169
+multiclass_zoom	FP 0.816%	FN 0.290%	mean image IoU 0.98168
+sg_e0	FP 1.114%	FN 0.321%	mean image IoU 0.97641
+student	FP 0.894%	FN 0.477%	mean image IoU 0.97734
+multiclass_zoom - multiclass: IoU -0.00000 se 0.00000
+multiclass_zoom - multiclass: FN -0.00064 se 0.00027
+multiclass_zoom - multiclass: FP +0.00082 se 0.00030
+sg_e0 - multiclass: IoU -0.00527 se 0.00096
+sg_e0 - multiclass: FN +0.03049 se 0.04117
+sg_e0 - multiclass: FP +0.29886 se 0.05825
+student - multiclass: IoU -0.00435 se 0.00097
+student - multiclass: FN +0.18651 se 0.05039
+student - multiclass: FP +0.07894 se 0.04166
+
+## side = inside
+238 images
+multiclass	FP 1.099%	FN 0.123%	mean image IoU 0.96983
+multiclass_zoom	FP 1.144%	FN 0.112%	mean image IoU 0.96871
+sg_e0	FP 1.600%	FN 0.273%	mean image IoU 0.95323
+student	FP 1.344%	FN 0.249%	mean image IoU 0.95928
+multiclass_zoom - multiclass: IoU -0.00111 se 0.00055
+multiclass_zoom - multiclass: FN -0.01094 se 0.00178
+multiclass_zoom - multiclass: FP +0.04518 se 0.01714
+sg_e0 - multiclass: IoU -0.01660 se 0.00327
+sg_e0 - multiclass: FN +0.14994 se 0.04196
+sg_e0 - multiclass: FP +0.50165 se 0.14144
+student - multiclass: IoU -0.01055 se 0.00231
+student - multiclass: FN +0.12600 se 0.01706
+student - multiclass: FP +0.24544 se 0.08154
+
+## side = cut_by_side
+1262 images
+multiclass	FP 0.690%	FN 0.218%	mean image IoU 0.98200
+multiclass_zoom	FP 0.693%	FN 0.214%	mean image IoU 0.98202
+sg_e0	FP 1.029%	FN 0.276%	mean image IoU 0.97394
+student	FP 0.785%	FN 0.371%	mean image IoU 0.97664
+multiclass_zoom - multiclass: IoU +0.00002 se 0.00006
+multiclass_zoom - multiclass: FN -0.00418 se 0.00230
+multiclass_zoom - multiclass: FP +0.00306 se 0.00081
+sg_e0 - multiclass: IoU -0.00807 se 0.00080
+sg_e0 - multiclass: FN +0.05806 se 0.02318
+sg_e0 - multiclass: FP +0.33915 se 0.04027
+student - multiclass: IoU -0.00536 se 0.00065
+student - multiclass: FN +0.15301 se 0.02565
+student - multiclass: FP +0.09543 se 0.02562
