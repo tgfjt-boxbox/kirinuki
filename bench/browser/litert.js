@@ -199,6 +199,8 @@ async function main() {
     for (const input of INPUTS) {
       [canvas.width, canvas.height] = INPUT_FRAMES[input];
       [glCanvas.width, glCanvas.height] = INPUT_FRAMES[input];
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       drawFrame(ctx, img, input, 0);
       const areaBg = await segmentOnGpu(canvas), pointBg = await pointOnGpu(canvas);
       out.area_vs_point_max_abs_diff[input] = +areaBg.reduce((m, v, i) => Math.max(m, Math.abs(v - pointBg[i])), 0).toFixed(4);

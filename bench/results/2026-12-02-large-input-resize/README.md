@@ -7,7 +7,7 @@
 `litert.html#static,static720,static1080/2/f16/sg_ft_e8_cos1e3_hard_s0/<4つの経路>`。4巡（読み込み4回）、1回の読み込みで各経路を2回、1回100フレーム。errors 0。
 
 - `static720`・`static1080` は `static` と同じ画像を 1280×720・1920×1080 のフレームに描いた入力
-- 1点の縮小は、同じページの `LITERT_WEBGPU_GPUPRE_POINT_COMPOSITE`・`LITERT_WEBGPU_ZOOM_ALWAYS_POINT_COMPOSITE` で測った。範囲の平均と同じ読み込みの中で交互に動く
+- 1点の縮小は、同じページの `LITERT_WEBGPU_GPUPRE_POINT_COMPOSITE`・`LITERT_WEBGPU_ZOOM_ALWAYS_POINT_COMPOSITE` で測った。範囲の平均と同じ読み込みの中で動く。順は1回の範囲の平均、ズーム毎回の範囲の平均、1回の1点、ズーム毎回の1点で、これを2回繰り返す
 - 範囲の平均が本当に働いたかは、結果の `area_vs_point_max_abs_diff`（2つの縮小の背景の確率の差の最大）で確かめた。640×480 で 0.77、720p で 0.96、1080p で 0.97。2つの縮小は違うマスクを出している
 
 集計は `python3 summarize.py`（`summary.tsv`）。
