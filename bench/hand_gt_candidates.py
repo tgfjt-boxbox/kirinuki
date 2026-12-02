@@ -1,7 +1,7 @@
 """Hand-outline ground truth that a person picks instead of draws (#112, #118).
 
 usage:
-  .venv/bin/python bench/hand_gt_candidates.py build OUT_DIR [--per-list N] [LIST...]
+  .venv/bin/python bench/hand_gt_candidates.py build OUT_DIR [--per-list N] [--previous DIR CHOICES.json] [LIST...]
   .venv/bin/python bench/hand_gt_candidates.py finalize OUT_DIR CHOICES.json GT_DIR
 
 build: for the first N images of each LIST (data/hagrid_v1/<LIST>.txt) where HandLandmarker finds a hand, crops a
@@ -9,20 +9,27 @@ square around the largest hand in the 640x480 frame (cutout.to_640x480, the fram
 writes one binary mask per entry of CANDIDATES, plus OUT_DIR/pick.html. Open pick.html in a browser, press a number
 for the right candidate (0 when none is right), and save the choices as JSON.
 
+build skips an image when a Haar face box (OpenCV's bundled cascades, not a segmentation network) overlaps the
+landmark box of the hand: the face skin behind the hand ends up in every candidate. With --previous, build skips the
+crops already picked in that earlier batch, and keeps a crop rejected there only when one of its candidates now
+differs from the same candidate there by CHANGED_MIN of the crop area. Unchanged candidates would get the same 0.
+
 No segmentation network makes a candidate. HandLandmarker only places the crop and the seeds, so the ground truth
 does not grade a model with its own output. A person accepts or rejects every mask.
 
-  A_*  Lab colour distance to the crop border (the border is taken as background; k-means of its colours), cut at
-       Otsu's threshold times a factor. Keeps only connected regions that touch a finger core or the palm, and fills
-       holes that do not reach the border.
-  B_*  GrabCut seeded with the finger cores and palm polygon as hand, the crop border as background. B_*_gaps also
-       seeds background between spread, extended fingers.
+  B_*  GrabCut seeded with the finger cores, the palm polygon, and the forearm as hand, the crop border as
+       background. The forearm seed runs from the wrist, away from the middle-finger base, to the crop edge, so a
+       candidate does not stop at the wrist. B_*_gaps also seeds background between spread, extended fingers.
+
+Batch 1 (#112) also had A_* candidates (Lab colour distance to the border, cut at Otsu's threshold) and no forearm
+seed. A person accepted none of the A_* masks, and rejected many B_* masks for stopping at the wrist.
 
 Every candidate starts from the same OpenCV random seed (k-means and GrabCut draw from it), so adding or removing a
 candidate leaves the other masks byte-identical and earlier choices stay valid.
 
-finalize: replaces the masks in GT_DIR with each picked mask as GT_DIR/<id>.png and writes GT_DIR/index.json with the crop box (640x480 frame),
-the landmarks, and the picked candidate. The border of a crop is background by construction, so a hand in front of
+finalize: writes each picked mask as GT_DIR/<id>.png and records in GT_DIR/index.json the crop box (640x480 frame),
+the landmarks, and the picked candidate. Crops that CHOICES.json does not name keep their masks and entries, so each
+batch adds to the ground truth of earlier batches. The border of a crop is background by construction, so a hand in front of
 the body gets a black body; score the ground truth only near the hand (the landmarks give that region).
 """
 import argparse
@@ -46,6 +53,8 @@ CROP_SCALE = 1.6
 BORDER = 3
 PALM = (0, 1, 5, 9, 13, 17)
 GAP_FINGERS = (6, 10, 14, 18)
+CHANGED_MIN = 0.02
+FACE_CASCADES = ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml")
 
 
 def crop_square(points):
@@ -70,29 +79,12 @@ def seeds(hand, landmarks, box, radius_scale):
     for _, _, _, core in cores(replace(hand, scale_px=hand.scale_px * radius_scale / CORE_RADIUS)):
         fg[core] = 1
     cv2.fillConvexPoly(fg, cv2.convexHull(landmarks[list(PALM)].round().astype(np.int32)), 1)
+    wrist = landmarks[0]
+    away = (wrist - landmarks[9]) / max(np.linalg.norm(wrist - landmarks[9]), 1e-6)
+    edge = wrist + away * 2 * (x1 - x0)
+    cv2.line(fg, tuple(np.round(wrist).astype(int)), tuple(np.round(edge).astype(int)), 1,
+             max(1, 2 * round(radius_scale * hand.scale_px)))
     return fg[y0:y1, x0:x1].astype(bool)
-
-
-def color_otsu(crop, sure, hull, gaps, factor):
-    lab = cv2.cvtColor(crop, cv2.COLOR_RGB2LAB).astype(np.float32)
-    border = lab[border_band(lab.shape[:2])]
-    k = min(3, len(border))
-    _, _, centers = cv2.kmeans(border, k, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 0.5), 3,
-                               cv2.KMEANS_PP_CENTERS)
-    dist = np.linalg.norm(lab[:, :, None, :] - centers[None, None], axis=-1).min(-1)
-    scaled = np.uint8(np.clip(dist / max(dist.max(), 1e-6) * 255, 0, 255))
-    otsu, _ = cv2.threshold(scaled, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    mask = scaled > otsu * factor
-    _, labels = cv2.connectedComponents(mask.astype(np.uint8), connectivity=8)
-    keep = np.unique(labels[mask & sure])
-    return fill_holes(np.isin(labels, keep[keep > 0]))
-
-
-def fill_holes(mask):
-    """Background not connected to the crop border is a hole in the hand. A gap between fingers opens to the border."""
-    _, labels = cv2.connectedComponents((~mask).astype(np.uint8), connectivity=4)
-    outside = np.unique(labels[border_band(mask.shape) & ~mask])
-    return mask | ~np.isin(labels, outside)
 
 
 def grabcut(crop, sure, hull, gaps, hull_probable, gap_seeds=False):
@@ -109,13 +101,10 @@ def grabcut(crop, sure, hull, gaps, hull_probable, gap_seeds=False):
 
 
 CANDIDATES = {
-    "A_otsu_x0.7": (0.06, partial(color_otsu, factor=0.7)),
-    "A_otsu": (0.06, partial(color_otsu, factor=1.0)),
-    "A_otsu_x1.4": (0.06, partial(color_otsu, factor=1.4)),
-    "B_core0.03": (0.03, partial(grabcut, hull_probable=False)),
-    "B_core0.06": (0.06, partial(grabcut, hull_probable=False)),
-    "B_core0.06_hull": (0.06, partial(grabcut, hull_probable=True)),
-    "B_core0.06_gaps": (0.06, partial(grabcut, hull_probable=False, gap_seeds=True)),
+    "B_core0.03_arm": (0.03, partial(grabcut, hull_probable=False)),
+    "B_core0.06_arm": (0.06, partial(grabcut, hull_probable=False)),
+    "B_core0.06_hull_arm": (0.06, partial(grabcut, hull_probable=True)),
+    "B_core0.06_gaps_arm": (0.06, partial(grabcut, hull_probable=False, gap_seeds=True)),
 }
 
 
@@ -164,9 +153,42 @@ def preview(crop, mask):
     return shown
 
 
-def build(out_dir, lists, per_list):
+def faces(frame):
+    gray = cv2.equalizeHist(cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY))
+    found = []
+    for name in FACE_CASCADES:
+        cascade = cv2.CascadeClassifier(cv2.data.haarcascades + name)
+        for flipped in (False, True):
+            img = gray[:, ::-1] if flipped else gray
+            for x, y, w, h in cascade.detectMultiScale(np.ascontiguousarray(img), 1.1, 5, minSize=(24, 24)):
+                x = SIZE[0] - x - w if flipped else x
+                found.append((x, y, x + w, y + h))
+    return found
+
+
+def overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def previous_batch(prev_dir, choices_path):
+    """Crop id -> the previous batch's mask directory for crops rejected there, and the set of crops picked there."""
+    choices = json.loads(choices_path.read_text())
+    return ({cid: prev_dir / "crops" / cid for cid, key in choices.items() if key is None},
+            {cid for cid, key in choices.items() if key is not None})
+
+
+def changed(prev_crop_dir, masks):
+    """Largest share of the crop where a candidate differs from the same candidate in the previous batch."""
+    diffs = [np.mean((np.array(Image.open(old)) > 127) != masks[key])
+             for key in masks if (old := prev_crop_dir / f"{key.removesuffix('_arm')}.png").exists()]
+    return max(diffs, default=1.0)
+
+
+def build(out_dir, lists, per_list, previous=None):
     detector = landmarker()
+    rejected, picked = previous_batch(*previous) if previous else ({}, set())
     crops = []
+    skipped = {"picked before": 0, "face over hand": 0, "unchanged since rejected": 0}
     for name in lists:
         taken = 0
         for rel in (DATA / f"{name}.txt").read_text().split():
@@ -182,16 +204,28 @@ def build(out_dir, lists, per_list):
             x0, y0, x1, y1 = box
             crop = np.ascontiguousarray(frame[y0:y1, x0:x1])
             cid = Path(rel).stem
+            if cid in picked:
+                skipped["picked before"] += 1
+                continue
+            hand_box = (*landmarks.min(0), *landmarks.max(0))
+            if any(overlaps(hand_box, f) for f in faces(frame)):
+                skipped["face over hand"] += 1
+                continue
+            masks = masks_for(crop, hand, landmarks, box)
+            if cid in rejected and changed(rejected[cid], masks) < CHANGED_MIN:
+                skipped["unchanged since rejected"] += 1
+                continue
             d = out_dir / "crops" / cid
             d.mkdir(parents=True, exist_ok=True)
             Image.fromarray(crop).save(d / "image.png")
-            for key, mask in masks_for(crop, hand, landmarks, box).items():
+            for key, mask in masks.items():
                 Image.fromarray(np.uint8(mask) * 255).save(d / f"{key}.png")
                 Image.fromarray(preview(crop, mask)).save(d / f"{key}.preview.png")
             crops.append({"id": cid, "list": name, "image": rel, "box": list(box),
                           "landmarks": landmarks.round(2).tolist(), "candidates": list(CANDIDATES)})
             taken += 1
         print(f"{name}: {taken} crops")
+    print(f"skipped: {skipped}")
     (out_dir / "candidates.json").write_text(json.dumps({"frame": list(SIZE), "crops": crops}, indent=1))
     page = (Path(__file__).parent / "hand_gt_pick.html").read_text()
     (out_dir / "pick.html").write_text(page.replace("/*CROPS*/[]", json.dumps(crops).replace("</", "<\\/")))
@@ -206,9 +240,11 @@ def finalize(out_dir, choices_path, gt_dir):
     if unknown:
         raise SystemExit(f"choices name crops or candidates that candidates.json lacks: {unknown[:5]}")
     gt_dir.mkdir(parents=True, exist_ok=True)
-    for old in gt_dir.glob("*.png"):
-        old.unlink()
-    index = []
+    index_path = gt_dir / "index.json"
+    earlier = json.loads(index_path.read_text())["masks"] if index_path.exists() else []
+    index = [m for m in earlier if m["id"] not in choices]
+    for cid in choices:
+        (gt_dir / f"{cid}.png").unlink(missing_ok=True)
     for cid, key in sorted(choices.items()):
         if key is None:
             continue
@@ -216,9 +252,12 @@ def finalize(out_dir, choices_path, gt_dir):
         c = crops[cid]
         index.append({"id": cid, "list": c["list"], "image": c["image"], "box": c["box"],
                       "landmarks": c["landmarks"], "picked": key})
-    (gt_dir / "index.json").write_text(json.dumps({"frame": list(SIZE), "masks": index}, indent=1))
+    index.sort(key=lambda m: m["id"])
+    index_path.write_text(json.dumps({"frame": list(SIZE), "masks": index}, indent=1))
+    accepted = sum(v is not None for v in choices.values())
     rejected = sum(v is None for v in choices.values())
-    print(f"{len(index)} accepted, {rejected} rejected, {len(crops) - len(choices)} not reviewed -> {gt_dir}")
+    print(f"{accepted} accepted, {rejected} rejected, {len(crops) - len(choices)} not reviewed; "
+          f"{len(index)} masks in {gt_dir}")
 
 
 def main():
@@ -227,14 +266,15 @@ def main():
     b = sub.add_parser("build")
     b.add_argument("out_dir", type=Path)
     b.add_argument("lists", nargs="*", default=LISTS)
-    b.add_argument("--per-list", type=int, default=50)
+    b.add_argument("--per-list", type=int, default=25)
+    b.add_argument("--previous", nargs=2, type=Path, metavar=("DIR", "CHOICES"))
     f = sub.add_parser("finalize")
     f.add_argument("out_dir", type=Path)
     f.add_argument("choices", type=Path)
     f.add_argument("gt_dir", type=Path)
     args = p.parse_args()
     if args.cmd == "build":
-        build(args.out_dir, args.lists, args.per_list)
+        build(args.out_dir, args.lists, args.per_list, args.previous)
     else:
         finalize(args.out_dir, args.choices, args.gt_dir)
 
