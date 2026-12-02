@@ -1,0 +1,14 @@
+rounds 4, area_vs_point_max_abs_diff {'static': 0.769, 'static720': 0.9622, 'static1080': 0.9655}
+input	path	field	point p95 median (range)	area p95 median (range)	area − point per round, median (rounds)
+static	1 pass	segment_ms	1.6 (1.6–1.7)	1.5 (1.5–1.7)	-0.05 [-0.05, -0.05, -0.05, -0.2]
+static	1 pass	with_readback_ms	2.6 (2.5–2.7)	2.4 (2.4–2.6)	-0.15 [-0.1, -0.15, -0.15, -0.2]
+static	zoom every frame	segment_ms	2.2 (2.2–2.3)	2.35 (2.2–2.6)	+0.15 [0.15, 0.15, 0.15, 0.15]
+static	zoom every frame	with_readback_ms	3.4 (3.3–3.5)	3.55 (3.4–3.8)	+0.15 [0.1, 0.2, 0.15, 0.15]
+static720	1 pass	segment_ms	2.9 (2.9–3)	2.95 (2.9–3)	+0.05 [0.05, 0.05, 0.0, 0.05]
+static720	1 pass	with_readback_ms	4.55 (4.5–4.7)	4.6 (4.5–4.8)	+0.05 [0.05, 0.1, 0.0, 0.05]
+static720	zoom every frame	segment_ms	3.7 (3.6–3.9)	3.7 (3.6–3.7)	-0.03 [0.0, -0.1, -0.05, 0.05]
+static720	zoom every frame	with_readback_ms	5.6 (5.5–5.8)	5.55 (5.5–5.6)	-0.05 [0.0, -0.1, -0.15, 0.05]
+static1080	1 pass	segment_ms	5.85 (5.7–6.1)	5.9 (5.8–6)	-0.03 [-0.1, 0.0, 0.2, -0.05]
+static1080	1 pass	with_readback_ms	9.05 (8.7–9.3)	9.05 (8.9–9.4)	+0.03 [-0.05, -0.1, 0.15, 0.1]
+static1080	zoom every frame	segment_ms	6.7 (6.6–7.4)	6.9 (6.7–8.2)	+0.00 [0.8, 0.15, -0.15, -0.15]
+static1080	zoom every frame	with_readback_ms	10.05 (9.7–11)	10.1 (10–11.8)	-0.10 [0.95, 0.1, -0.3, -0.3]

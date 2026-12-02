@@ -5,7 +5,7 @@ import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.
 
 const [hashInput, hashRepeat, hashF16, hashModel, hashModes] = location.hash.slice(1).split("/");
 const MODEL = hashModel || "selfie_multiclass_256x256";
-const INPUTS = hashInput ? [hashInput] : ["static", "moving", "small"];
+const INPUTS = hashInput ? hashInput.split(",") : ["static", "moving", "small"];
 const REPEAT = Number(hashRepeat) || 1;
 const F16 = hashF16 !== "nof16";
 const MODES = hashModes ? hashModes.split(",") : null;
@@ -13,15 +13,21 @@ const BACKGROUND = [0, 1, 0];
 const WARMUP = 20;
 const FRAMES = 100;
 const BOX_EMA = 0.3;
+// Frame width, height and the image's scale relative to covering the frame. static720 and static1080 are static at common camera sizes.
+const INPUT_FRAMES = {
+  static: [640, 480, 1], moving: [640, 480, 1.15], small: [640, 480, 0.5], static720: [1280, 720, 1], static1080: [1920, 1080, 1],
+};
 
 const pct = (xs, p) => xs.slice().sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))];
 const stat = (xs) => ({ p50: +pct(xs, 0.5).toFixed(2), p95: +pct(xs, 0.95).toFixed(2) });
 
 function drawFrame(ctx, img, input, i) {
-  const s = Math.max(640 / img.width, 480 / img.height) * { static: 1, moving: 1.15, small: 0.5 }[input];
-  const dx = input === "static" ? 0 : 40 * Math.sin(i / 7);
-  const dy = input === "static" ? 0 : 20 * Math.cos(i / 11);
-  ctx.drawImage(img, (640 - img.width * s) / 2 + dx, (480 - img.height * s) / 2 + dy, img.width * s, img.height * s);
+  const [w, h, scale] = INPUT_FRAMES[input];
+  const s = Math.max(w / img.width, h / img.height) * scale;
+  const still = input.startsWith("static");
+  const dx = still ? 0 : 40 * Math.sin(i / 7);
+  const dy = still ? 0 : 20 * Math.cos(i / 11);
+  ctx.drawImage(img, (w - img.width * s) / 2 + dx, (h - img.height * s) / 2 + dy, img.width * s, img.height * s);
 }
 
 function compositor(gl) {
@@ -118,7 +124,7 @@ function agreement(bg, mpMask, w, h) {
 }
 
 async function main() {
-  const out = { userAgent: navigator.userAgent, model: MODEL, f16: F16, box_ema: BOX_EMA, results: [], ema_boxes: {} };
+  const out = { userAgent: navigator.userAgent, model: MODEL, f16: F16, box_ema: BOX_EMA, results: [], ema_boxes: {}, area_vs_point_max_abs_diff: {} };
   try {
     const adapter = await navigator.gpu.requestAdapter();
     out.gpu = `${adapter.info.vendor} ${adapter.info.architecture}`;
@@ -164,6 +170,8 @@ async function main() {
     const zoomAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { area, maxArea: Infinity });
     const zoomEmaOnGpu = gpuZoomSegmenter(device, model, environment, { area, boxEma: BOX_EMA });
     const zoomEmaAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { area, boxEma: BOX_EMA, maxArea: Infinity });
+    const pointOnGpu = gpuSegmenter(device, model, environment);
+    const zoomAlwaysPointOnGpu = gpuZoomSegmenter(device, model, environment, { maxArea: Infinity });
     out.gpu_mask_agreement_vs_mediapipe = agreement(await segmentOnGpu(canvas), mp, 640, 480);
     out.wasm_mask_agreement_vs_mediapipe = agreement(await infer(wasmModel, environment, host, kind), mp, 640, 480);
 
@@ -177,6 +185,8 @@ async function main() {
       LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE: () => zoomAlwaysOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_EMA_COMPOSITE: () => zoomEmaOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_EMA_ALWAYS_COMPOSITE: () => zoomEmaAlwaysOnGpu(canvas),
+      LITERT_WEBGPU_GPUPRE_POINT_COMPOSITE: () => pointOnGpu(canvas),
+      LITERT_WEBGPU_ZOOM_ALWAYS_POINT_COMPOSITE: () => zoomAlwaysPointOnGpu(canvas),
       LITERT_WASM_COMPOSITE: async () => {
         preprocess(smallCtx, canvas, host, kind);
         return infer(wasmModel, environment, host, kind);
@@ -184,14 +194,23 @@ async function main() {
     };
     const unknown = (MODES ?? []).filter((m) => !(m in PATHS));
     if (unknown.length) throw new Error(`unknown modes: ${unknown.join(",")}`);
-    for (const input of INPUTS)
+    const unknownInputs = INPUTS.filter((i) => !(i in INPUT_FRAMES));
+    if (unknownInputs.length) throw new Error(`unknown inputs: ${unknownInputs.join(",")}`);
+    for (const input of INPUTS) {
+      [canvas.width, canvas.height] = INPUT_FRAMES[input];
+      [glCanvas.width, glCanvas.height] = INPUT_FRAMES[input];
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawFrame(ctx, img, input, 0);
+      const areaBg = await segmentOnGpu(canvas), pointBg = await pointOnGpu(canvas);
+      out.area_vs_point_max_abs_diff[input] = +areaBg.reduce((m, v, i) => Math.max(m, Math.abs(v - pointBg[i])), 0).toFixed(4);
       for (let k = 0; k < REPEAT; k++)
         for (const [mode, segment] of Object.entries(PATHS).filter(([m]) => !MODES || MODES.includes(m))) {
           const seg = [], total = [];
           let zoomed = 0;
           for (let i = 0; i < WARMUP + FRAMES; i++) {
             ctx.fillStyle = "#000";
-            ctx.fillRect(0, 0, 640, 480);
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
             drawFrame(ctx, img, input, i);
             const t0 = performance.now();
             const bg = await segment();
@@ -205,6 +224,7 @@ async function main() {
           }
           out.results.push({ mode, input, frames: FRAMES, zoomed_frames: zoomed, segment_ms: stat(seg), with_readback_ms: stat(total) });
         }
+    }
     model.delete();
     wasmModel.delete();
   } catch (e) {
