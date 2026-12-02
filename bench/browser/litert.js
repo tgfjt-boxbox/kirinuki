@@ -1,13 +1,14 @@
-import { loadLiteRt, loadAndCompile, Environment } from "./vendor/litertjs/core/dist/index.js";
+import { loadLiteRt, loadAndCompile, Environment, getGlobalLiteRt } from "./vendor/litertjs/core/dist/index.js";
 import { SIZE, modelKind, preprocess, infer } from "./litert_core.js";
 import { gpuSegmenter, gpuZoomSegmenter, zoomBox } from "./litert_gpu.js";
 import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
-const [hashInput, hashRepeat, hashF16, hashModel] = location.hash.slice(1).split("/");
+const [hashInput, hashRepeat, hashF16, hashModel, hashModes] = location.hash.slice(1).split("/");
 const MODEL = hashModel || "selfie_multiclass_256x256";
 const INPUTS = hashInput ? [hashInput] : ["static", "moving", "small"];
 const REPEAT = Number(hashRepeat) || 1;
 const F16 = hashF16 !== "nof16";
+const MODES = hashModes ? hashModes.split(",") : null;
 const BACKGROUND = [0, 1, 0];
 const WARMUP = 20;
 const FRAMES = 100;
@@ -129,6 +130,10 @@ async function main() {
     const kind = modelKind(model);
     out.model_kind = kind.name;
     out.accelerator = model.options.accelerator;
+    const wasmModel = await loadAndCompile(`../../models/${MODEL}.tflite`, { accelerator: "wasm", cpuOptions: { numThreads: 1 }, environment });
+    out.wasm_threads = wasmModel.options.cpuOptions.numThreads;
+    // loadLiteRt without `threads` loads the non-threaded wasm build; its own count shows numThreads was not exceeded.
+    out.wasm_runtime_threads = getGlobalLiteRt().liteRtWasm.getThreadCount();
 
     const img = new Image();
     img.src = "../materials/public/office-peace.png";
@@ -159,6 +164,7 @@ async function main() {
     const zoomEmaOnGpu = gpuZoomSegmenter(device, model, environment, { boxEma: BOX_EMA });
     const zoomEmaAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { boxEma: BOX_EMA, maxArea: Infinity });
     out.gpu_mask_agreement_vs_mediapipe = agreement(await segmentOnGpu(canvas), mp, 640, 480);
+    out.wasm_mask_agreement_vs_mediapipe = agreement(await infer(wasmModel, environment, host, kind), mp, 640, 480);
 
     const PATHS = {
       LITERT_WEBGPU_COMPOSITE: async () => {
@@ -170,10 +176,16 @@ async function main() {
       LITERT_WEBGPU_ZOOM_ALWAYS_COMPOSITE: () => zoomAlwaysOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_EMA_COMPOSITE: () => zoomEmaOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_EMA_ALWAYS_COMPOSITE: () => zoomEmaAlwaysOnGpu(canvas),
+      LITERT_WASM_COMPOSITE: async () => {
+        preprocess(smallCtx, canvas, host, kind);
+        return infer(wasmModel, environment, host, kind);
+      },
     };
+    const unknown = (MODES ?? []).filter((m) => !(m in PATHS));
+    if (unknown.length) throw new Error(`unknown modes: ${unknown.join(",")}`);
     for (const input of INPUTS)
       for (let k = 0; k < REPEAT; k++)
-        for (const [mode, segment] of Object.entries(PATHS)) {
+        for (const [mode, segment] of Object.entries(PATHS).filter(([m]) => !MODES || MODES.includes(m))) {
           const seg = [], total = [];
           let zoomed = 0;
           for (let i = 0; i < WARMUP + FRAMES; i++) {
@@ -193,6 +205,7 @@ async function main() {
           out.results.push({ mode, input, frames: FRAMES, zoomed_frames: zoomed, segment_ms: stat(seg), with_readback_ms: stat(total) });
         }
     model.delete();
+    wasmModel.delete();
   } catch (e) {
     out.error = String(e && e.stack || e);
   }

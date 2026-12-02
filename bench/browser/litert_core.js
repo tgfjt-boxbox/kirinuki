@@ -46,11 +46,12 @@ export function preprocess(smallCtx, frame, host, kind) {
 }
 
 export async function infer(model, environment, host, kind) {
+  const onWasm = model.options.accelerator === "wasm";
   const input = new Tensor(host, [1, SIZE, SIZE, 3], environment);
-  const gpuIn = await input.moveTo("webgpu");
-  const [res] = await model.run(gpuIn);
-  gpuIn.delete();
-  const cpu = await res.moveTo("wasm");
+  const modelIn = onWasm ? input : await input.moveTo("webgpu");
+  const [res] = await model.run(modelIn);
+  modelIn.delete();
+  const cpu = onWasm ? res : await res.moveTo("wasm");
   const all = cpu.toTypedArray();
   cpu.delete();
   const bg = new Float32Array(SIZE * SIZE);

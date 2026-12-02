@@ -1,0 +1,4 @@
+model	p50 median	p95 median [min, max]	p95 / multiclass	min person_iou vs MediaPipe
+selfie_multiclass_256x256	116.1	117.1 [117, 117.4]	1.000	0.9993
+selfie_segmenter	5.0	5.2 [5.2, 5.3]	0.044	0.9989
+sg_ft_e8_cos1e3_hard_s0	5.0	5.2 [5.2, 5.3]	0.044	0.9989
