@@ -1,0 +1,94 @@
+1500 images
+st_torch	FP 0.874%	FN 0.352%	mean image IoU 0.97389
+st_gpu	FP 0.910%	FN 0.359%	mean image IoU 0.97298
+st_cpu	FP 0.876%	FN 0.352%	mean image IoU 0.97385
+st_wasm	FP 0.876%	FN 0.352%	mean image IoU 0.97385
+st_gpu - st_torch: IoU -0.00091 se 0.00018
+st_gpu - st_torch: FN +0.00721 se 0.00494
+st_gpu - st_torch: FP +0.03556 se 0.00718
+st_cpu - st_torch: IoU -0.00004 se 0.00008
+st_cpu - st_torch: FN +0.00028 se 0.00252
+st_cpu - st_torch: FP +0.00167 se 0.00341
+st_wasm - st_torch: IoU -0.00004 se 0.00008
+st_wasm - st_torch: FN +0.00019 se 0.00253
+st_wasm - st_torch: FP +0.00165 se 0.00334
+
+## area = <35%
+228 images
+st_torch	FP 1.036%	FN 0.200%	mean image IoU 0.96154
+st_gpu	FP 1.054%	FN 0.217%	mean image IoU 0.96023
+st_cpu	FP 1.047%	FN 0.206%	mean image IoU 0.96113
+st_wasm	FP 1.046%	FN 0.206%	mean image IoU 0.96114
+st_gpu - st_torch: IoU -0.00130 se 0.00087
+st_gpu - st_torch: FN +0.01778 se 0.00699
+st_gpu - st_torch: FP +0.01785 se 0.02936
+st_cpu - st_torch: IoU -0.00041 se 0.00038
+st_cpu - st_torch: FN +0.00635 se 0.00276
+st_cpu - st_torch: FP +0.01008 se 0.01315
+st_wasm - st_torch: IoU -0.00040 se 0.00037
+st_wasm - st_torch: FN +0.00633 se 0.00280
+st_wasm - st_torch: FP +0.00984 se 0.01301
+
+## area = 35-50%
+730 images
+st_torch	FP 0.809%	FN 0.306%	mean image IoU 0.97518
+st_gpu	FP 0.830%	FN 0.316%	mean image IoU 0.97447
+st_cpu	FP 0.800%	FN 0.308%	mean image IoU 0.97532
+st_wasm	FP 0.801%	FN 0.308%	mean image IoU 0.97531
+st_gpu - st_torch: IoU -0.00072 se 0.00018
+st_gpu - st_torch: FN +0.01016 se 0.00670
+st_gpu - st_torch: FP +0.02123 se 0.00558
+st_cpu - st_torch: IoU +0.00013 se 0.00006
+st_cpu - st_torch: FN +0.00206 se 0.00229
+st_cpu - st_torch: FP -0.00816 se 0.00236
+st_wasm - st_torch: IoU +0.00013 se 0.00006
+st_wasm - st_torch: FN +0.00197 se 0.00229
+st_wasm - st_torch: FP -0.00795 se 0.00235
+
+## area = >=50%
+542 images
+st_torch	FP 0.894%	FN 0.477%	mean image IoU 0.97734
+st_gpu	FP 0.956%	FN 0.476%	mean image IoU 0.97634
+st_cpu	FP 0.905%	FN 0.472%	mean image IoU 0.97722
+st_wasm	FP 0.905%	FN 0.472%	mean image IoU 0.97722
+st_gpu - st_torch: IoU -0.00100 se 0.00026
+st_gpu - st_torch: FN -0.00122 se 0.00982
+st_gpu - st_torch: FP +0.06230 se 0.01359
+st_cpu - st_torch: IoU -0.00012 se 0.00014
+st_cpu - st_torch: FN -0.00469 se 0.00616
+st_cpu - st_torch: FP +0.01137 se 0.00692
+st_wasm - st_torch: IoU -0.00011 se 0.00014
+st_wasm - st_torch: FN -0.00480 se 0.00616
+st_wasm - st_torch: FP +0.01114 se 0.00673
+
+## side = inside
+238 images
+st_torch	FP 1.344%	FN 0.249%	mean image IoU 0.95928
+st_gpu	FP 1.371%	FN 0.262%	mean image IoU 0.95817
+st_cpu	FP 1.348%	FN 0.254%	mean image IoU 0.95910
+st_wasm	FP 1.348%	FN 0.254%	mean image IoU 0.95910
+st_gpu - st_torch: IoU -0.00111 se 0.00063
+st_gpu - st_torch: FN +0.01329 se 0.00614
+st_gpu - st_torch: FP +0.02677 se 0.02339
+st_cpu - st_torch: IoU -0.00018 se 0.00025
+st_cpu - st_torch: FN +0.00510 se 0.00277
+st_cpu - st_torch: FP +0.00397 se 0.00940
+st_wasm - st_torch: IoU -0.00018 se 0.00025
+st_wasm - st_torch: FN +0.00515 se 0.00281
+st_wasm - st_torch: FP +0.00391 se 0.00937
+
+## side = cut_by_side
+1262 images
+st_torch	FP 0.785%	FN 0.371%	mean image IoU 0.97664
+st_gpu	FP 0.823%	FN 0.377%	mean image IoU 0.97577
+st_cpu	FP 0.787%	FN 0.370%	mean image IoU 0.97663
+st_wasm	FP 0.787%	FN 0.370%	mean image IoU 0.97663
+st_gpu - st_torch: IoU -0.00087 se 0.00018
+st_gpu - st_torch: FN +0.00606 se 0.00575
+st_gpu - st_torch: FP +0.03722 se 0.00731
+st_cpu - st_torch: IoU -0.00001 se 0.00009
+st_cpu - st_torch: FN -0.00063 se 0.00295
+st_cpu - st_torch: FP +0.00123 se 0.00364
+st_wasm - st_torch: IoU -0.00001 se 0.00009
+st_wasm - st_torch: FN -0.00075 se 0.00296
+st_wasm - st_torch: FP +0.00123 se 0.00356

@@ -1,0 +1,6 @@
+st_cpu cpu sg_ft_e8_cos1e3_hard_s0 1500 0
+st_wasm wasm sg_ft_e8_cos1e3_hard_s0 1500 0
+sg_cpu cpu selfie_segmenter 1500 0
+sg_wasm wasm selfie_segmenter 1500 0
+st_gpu gpu sg_ft_e8_cos1e3_hard_s0 1500 0
+sg_gpu gpu selfie_segmenter 1500 0
