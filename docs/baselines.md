@@ -467,6 +467,19 @@ python3 -I bench/browser/serve_latency.py OUT.json --mask-dir MASKS &
 - ページは EMA の矩形の列を記録し、`bench/browser/check_box_ema.py` が `flicker.py` と同じ漸化式に従うかを確かめる。`small` の 119 フレームで差は 0
 - 計測中に、Chrome の永続プロファイルが編集前の `litert.js` をキャッシュから読む事故があった。`serve_latency.py` は `Cache-Control: no-store` を返すようにした。これより前の計測が古いスクリプトで行われたかどうかは確かめていない
 
+### WASM 1スレッド: モバイルの代わりの物差し（#124、2026-12-02 09:05 の実行）
+
+#69 で、モバイルの速さは実機で判定し、手元では「LiteRT.js の WASM を1スレッドで動かした1フレームの p95 の、multiclass に対する比」で候補を絞ると決めた。`litert.html` に経路 `LITERT_WASM_COMPOSITE` を足し、ハッシュの5番目の欄でモードを絞れるようにした（`litert.html#static/1/f16/selfie_segmenter/LITERT_WASM_COMPOSITE`、カンマ区切り）。結果は `bench/results/2026-12-02-wasm-1thread/`。
+
+| モデル | 合成込みの p95（5回の中央値） | multiclass に対する比 |
+| --- | --- | --- |
+| selfie_multiclass_256x256 | 117.1 ms | 1.000 |
+| selfie_segmenter | 5.2 ms | 0.044 |
+| sg_ft_e8_cos1e3_hard_s0 | 5.2 ms | 0.044 |
+
+- 3モデルを交互に5巡。p95 の範囲はどれも 0.4 ms 以内。マスクは MediaPipe と person IoU 0.9989 以上で一致
+- 生徒は selfie_segmenter と同じ構造なので、速さも同じ。目標2の速さの側は、この物差しでは満たしている。残りは指と手の形
+
 ## multiclass の 8エポック fine-tune（#47、2026-11-29 13:00 の実行）
 
 目標1の候補。`selfie_multiclass_256x256` を2段のズームの教師マスクで8エポック追加学習した `mc_ft_e8`。グラフは multiclass と同じ。ブラウザ（LiteRT.js、1回の経路）の値で、詳細は `bench/results/2026-11-29-mc-ft-e8/`。
