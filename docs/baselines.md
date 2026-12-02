@@ -478,7 +478,7 @@ python3 -I bench/browser/serve_latency.py OUT.json --mask-dir MASKS &
 | sg_ft_e8_cos1e3_hard_s0 | 5.2 ms | 0.044 |
 
 - 3モデルを交互に5巡。p95 の範囲はどれも 0.4 ms 以内。マスクは MediaPipe と person IoU 0.9989 以上で一致
-- 生徒は selfie_segmenter と同じ構造なので、速さも同じ。目標2の速さの側は、この物差しでは満たしている。残りは指と手の形
+- 生徒は selfie_segmenter と同じ構造なので、速さも同じ。速さの合格線は実機の数字が来てから決める（#69）。この物差しでは、生徒は selfie_segmenter と同じ軽さにある
 
 ## multiclass の 8エポック fine-tune（#47、2026-11-29 13:00 の実行）
 

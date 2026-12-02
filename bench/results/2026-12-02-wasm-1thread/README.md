@@ -13,5 +13,5 @@
 - 15回ともエラーなし。`wasm_threads`（コンパイルの設定）と `wasm_runtime_threads`（読み込んだ wasm の実際のスレッド数）はどちらも 1。読み込まれたのは非スレッド版の `litert_wasm_internal.js`
 - WASM の経路のマスクは MediaPipe（GPU）と person IoU 0.9989 以上で一致する。推論は確かに行われている
 - 生徒は selfie_segmenter と同じ構造で重みだけが違うので、速さが同じなのは期待どおり
-- multiclass が約23倍遅いのは、モデルの重さの差と見ている（tflite は 16.4 MB 対 250 KB）。プロファイルはとっていないので推論。合成と読み出しは `segment_ms` との差で約 1.5 ms で、どのモデルでも同じ
+- multiclass が約23倍遅いのは、モデルの重さの差と見ている（tflite は 16.4 MB 対 250 KB）。プロファイルはとっていないので推論。合成と読み出しは `segment_ms` との差で selfie の2つが 1.5 ms、multiclass が 1.7 ms（p50）
 - 別の実行系との突き合わせ: MediaPipe tasks-vision の CPU（WASM、1スレッド、#4）では multiclass 131 ms、selfie_segmenter 10.4 ms（比 0.079）。向きと桁は同じ。LiteRT.js の方が selfie で約2倍速い（理由は調べていない）
