@@ -1,0 +1,70 @@
+62 images
+k0	FP 1.318%	FN 0.618%	mean image IoU 0.96179
+k5	FP 1.446%	FN 0.491%	mean image IoU 0.96204
+k6	FP 1.376%	FN 0.451%	mean image IoU 0.96315
+k5 - k0: IoU +0.00025 se 0.00347
+k5 - k0: FN -0.12663 se 0.13911
+k5 - k0: FP +0.12739 se 0.23021
+k6 - k0: IoU +0.00136 se 0.00311
+k6 - k0: FN -0.16673 se 0.11308
+k6 - k0: FP +0.05823 se 0.19929
+
+## area = <35%
+9 images
+k0	FP 0.487%	FN 0.942%	mean image IoU 0.95112
+k5	FP 1.747%	FN 0.446%	mean image IoU 0.93842
+k6	FP 1.676%	FN 0.540%	mean image IoU 0.93461
+k5 - k0: IoU -0.01269 se 0.01247
+k5 - k0: FN -0.49591 se 0.58832
+k5 - k0: FP +1.25951 se 1.34048
+k6 - k0: IoU -0.01650 se 0.01185
+k6 - k0: FN -0.40216 se 0.51494
+k6 - k0: FP +1.18908 se 1.13890
+
+## area = 35-50%
+29 images
+k0	FP 1.144%	FN 0.359%	mean image IoU 0.96711
+k5	FP 0.896%	FN 0.405%	mean image IoU 0.97133
+k6	FP 0.986%	FN 0.316%	mean image IoU 0.97110
+k5 - k0: IoU +0.00421 se 0.00493
+k5 - k0: FN +0.04630 se 0.10215
+k5 - k0: FP -0.24875 se 0.21067
+k6 - k0: IoU +0.00399 se 0.00424
+k6 - k0: FN -0.04308 se 0.01792
+k6 - k0: FP -0.15781 se 0.21125
+
+## area = >=50%
+24 images
+k0	FP 1.840%	FN 0.808%	mean image IoU 0.95936
+k5	FP 1.997%	FN 0.611%	mean image IoU 0.95968
+k6	FP 1.735%	FN 0.581%	mean image IoU 0.96424
+k5 - k0: IoU +0.00032 se 0.00478
+k5 - k0: FN -0.19711 se 0.26092
+k5 - k0: FP +0.15734 se 0.18729
+k6 - k0: IoU +0.00489 se 0.00393
+k6 - k0: FN -0.22784 se 0.22511
+k6 - k0: FP -0.10478 se 0.11327
+
+## side = inside
+19 images
+k0	FP 0.685%	FN 0.606%	mean image IoU 0.96372
+k5	FP 1.280%	FN 0.527%	mean image IoU 0.95410
+k6	FP 1.288%	FN 0.389%	mean image IoU 0.95557
+k5 - k0: IoU -0.00962 se 0.00638
+k5 - k0: FN -0.07879 se 0.30151
+k5 - k0: FP +0.59465 se 0.63456
+k6 - k0: IoU -0.00815 se 0.00591
+k6 - k0: FN -0.21690 se 0.24065
+k6 - k0: FP +0.60300 se 0.54197
+
+## side = cut_by_side
+43 images
+k0	FP 1.598%	FN 0.623%	mean image IoU 0.96093
+k5	FP 1.519%	FN 0.475%	mean image IoU 0.96555
+k6	FP 1.415%	FN 0.478%	mean image IoU 0.96650
+k5 - k0: IoU +0.00462 se 0.00400
+k5 - k0: FN -0.14777 se 0.15256
+k5 - k0: FP -0.07908 se 0.17726
+k6 - k0: IoU +0.00556 se 0.00350
+k6 - k0: FN -0.14456 se 0.12558
+k6 - k0: FP -0.18248 se 0.15182
