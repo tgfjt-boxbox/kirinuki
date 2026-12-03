@@ -1,0 +1,28 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  base 0.9093  mc_zoom 0.9388  k0 0.9093  k5 0.9613  k6 0.9501
+  mc_zoom-base +0.0295 se 0.0057 gained 42 lost 0
+  k0-base +0.0000 se 0.0043 gained 15 lost 15
+  k5-base +0.0520 se 0.0104 gained 87 lost 13
+  k6-base +0.0408 se 0.0103 gained 79 lost 21
+  k0-mc_zoom -0.0295 se 0.0061 gained 6 lost 48
+  k5-mc_zoom +0.0225 se 0.0090 gained 51 lost 19
+  k6-mc_zoom +0.0113 se 0.0091 gained 43 lost 27
+  k5-k0 +0.0520 se 0.0103 gained 85 lost 11
+  k6-k0 +0.0408 se 0.0104 gained 77 lost 19
+  k6-k5 -0.0113 se 0.0044 gained 6 lost 22
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  base 0.8172  mc_zoom 0.8565  k0 0.8211  k5 0.8694  k6 0.8636
+  mc_zoom-base +0.0393 se 0.0070 gained 61 lost 0
+  k0-base +0.0039 se 0.0058 gained 30 lost 24
+  k5-base +0.0521 se 0.0122 gained 128 lost 47
+  k6-base +0.0463 se 0.0100 gained 100 lost 28
+  k0-mc_zoom -0.0354 se 0.0071 gained 14 lost 69
+  k5-mc_zoom +0.0129 se 0.0112 gained 83 lost 63
+  k6-mc_zoom +0.0071 se 0.0088 gained 60 lost 49
+  k5-k0 +0.0483 se 0.0117 gained 122 lost 47
+  k6-k0 +0.0425 se 0.0097 gained 98 lost 32
+  k6-k5 -0.0058 se 0.0089 gained 41 lost 50
+| list | fingers | base | mc_zoom | k0 | k5 | k6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| peace_300 | 1422 | 0.9093 | 0.9388 (+0.0295 ± 0.0057) | 0.9093 (+0.0000 ± 0.0043) | 0.9613 (+0.0520 ± 0.0104) | 0.9501 (+0.0408 ± 0.0103) |
+| palm_300 | 1554 | 0.8172 | 0.8565 (+0.0393 ± 0.0070) | 0.8211 (+0.0039 ± 0.0058) | 0.8694 (+0.0521 ± 0.0122) | 0.8636 (+0.0463 ± 0.0100) |
