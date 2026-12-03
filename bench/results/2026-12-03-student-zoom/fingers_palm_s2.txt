@@ -1,0 +1,3 @@
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  gpu_s2 0.8063  zoom_s2 0.8552
+  zoom_s2-gpu_s2 +0.0489 se 0.0087 gained 76 lost 0

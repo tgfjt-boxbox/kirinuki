@@ -1,0 +1,3 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  gpu_s2 0.9114  zoom_s2 0.9402
+  zoom_s2-gpu_s2 +0.0288 se 0.0054 gained 41 lost 0
