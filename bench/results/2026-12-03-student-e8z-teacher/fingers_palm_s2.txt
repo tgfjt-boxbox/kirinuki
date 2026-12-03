@@ -1,0 +1,3 @@
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  old_s2 0.8668  new_s2 0.8063
+  new_s2-old_s2 -0.0605 se 0.0097 gained 19 lost 113
