@@ -1,0 +1,118 @@
+1500 images
+base	FP 0.755%	FN 0.203%	mean image IoU 0.98007
+r8_e1e-3	FP 0.727%	FN 0.203%	mean image IoU 0.98071
+r8_e1e-3_max	FP 0.814%	FN 0.174%	mean image IoU 0.97945
+r16_e1e-3	FP 0.741%	FN 0.209%	mean image IoU 0.98023
+r16_e1e-3_max	FP 0.851%	FN 0.164%	mean image IoU 0.97886
+r8_e1e-3 - base: IoU +0.00064 se 0.00002
+r8_e1e-3 - base: FN -0.00041 se 0.00058
+r8_e1e-3 - base: FP -0.02772 se 0.00093
+r8_e1e-3_max - base: IoU -0.00063 se 0.00002
+r8_e1e-3_max - base: FN -0.02884 se 0.00080
+r8_e1e-3_max - base: FP +0.05884 se 0.00082
+r16_e1e-3 - base: IoU +0.00016 se 0.00004
+r16_e1e-3 - base: FN +0.00563 se 0.00119
+r16_e1e-3 - base: FP -0.01338 se 0.00172
+r16_e1e-3_max - base: IoU -0.00121 se 0.00004
+r16_e1e-3_max - base: FN -0.03943 se 0.00141
+r16_e1e-3_max - base: FP +0.09626 se 0.00159
+
+## area = <35%
+228 images
+base	FP 0.705%	FN 0.094%	mean image IoU 0.97540
+r8_e1e-3	FP 0.673%	FN 0.095%	mean image IoU 0.97652
+r8_e1e-3_max	FP 0.759%	FN 0.070%	mean image IoU 0.97454
+r16_e1e-3	FP 0.688%	FN 0.106%	mean image IoU 0.97560
+r16_e1e-3_max	FP 0.796%	FN 0.063%	mean image IoU 0.97357
+r8_e1e-3 - base: IoU +0.00112 se 0.00010
+r8_e1e-3 - base: FN +0.00011 se 0.00127
+r8_e1e-3 - base: FP -0.03251 se 0.00282
+r8_e1e-3_max - base: IoU -0.00085 se 0.00008
+r8_e1e-3_max - base: FN -0.02480 se 0.00140
+r8_e1e-3_max - base: FP +0.05329 se 0.00275
+r16_e1e-3 - base: IoU +0.00020 se 0.00017
+r16_e1e-3 - base: FN +0.01182 se 0.00263
+r16_e1e-3 - base: FP -0.01703 se 0.00520
+r16_e1e-3_max - base: IoU -0.00183 se 0.00014
+r16_e1e-3_max - base: FN -0.03122 se 0.00211
+r16_e1e-3_max - base: FP +0.09082 se 0.00546
+
+## area = 35-50%
+730 images
+base	FP 0.726%	FN 0.172%	mean image IoU 0.98033
+r8_e1e-3	FP 0.700%	FN 0.171%	mean image IoU 0.98093
+r8_e1e-3_max	FP 0.783%	FN 0.145%	mean image IoU 0.97966
+r16_e1e-3	FP 0.716%	FN 0.178%	mean image IoU 0.98041
+r16_e1e-3_max	FP 0.820%	FN 0.137%	mean image IoU 0.97904
+r8_e1e-3 - base: IoU +0.00060 se 0.00003
+r8_e1e-3 - base: FN -0.00102 se 0.00072
+r8_e1e-3 - base: FP -0.02542 se 0.00126
+r8_e1e-3_max - base: IoU -0.00067 se 0.00003
+r8_e1e-3_max - base: FN -0.02648 se 0.00098
+r8_e1e-3_max - base: FP +0.05746 se 0.00112
+r16_e1e-3 - base: IoU +0.00008 se 0.00006
+r16_e1e-3 - base: FN +0.00603 se 0.00128
+r16_e1e-3 - base: FP -0.00949 se 0.00237
+r16_e1e-3_max - base: IoU -0.00130 se 0.00006
+r16_e1e-3_max - base: FN -0.03480 se 0.00164
+r16_e1e-3_max - base: FP +0.09431 se 0.00217
+
+## area = >=50%
+542 images
+base	FP 0.815%	FN 0.290%	mean image IoU 0.98169
+r8_e1e-3	FP 0.786%	FN 0.291%	mean image IoU 0.98217
+r8_e1e-3_max	FP 0.878%	FN 0.257%	mean image IoU 0.98121
+r16_e1e-3	FP 0.798%	FN 0.293%	mean image IoU 0.98193
+r16_e1e-3_max	FP 0.916%	FN 0.241%	mean image IoU 0.98084
+r8_e1e-3 - base: IoU +0.00049 se 0.00003
+r8_e1e-3 - base: FN +0.00018 se 0.00115
+r8_e1e-3 - base: FP -0.02879 se 0.00151
+r8_e1e-3_max - base: IoU -0.00047 se 0.00003
+r8_e1e-3_max - base: FN -0.03373 se 0.00166
+r8_e1e-3_max - base: FP +0.06302 se 0.00122
+r16_e1e-3 - base: IoU +0.00024 se 0.00005
+r16_e1e-3 - base: FN +0.00248 se 0.00259
+r16_e1e-3 - base: FP -0.01710 se 0.00274
+r16_e1e-3_max - base: IoU -0.00085 se 0.00006
+r16_e1e-3_max - base: FN -0.04913 se 0.00306
+r16_e1e-3_max - base: FP +0.10118 se 0.00233
+
+## side = inside
+238 images
+base	FP 1.099%	FN 0.123%	mean image IoU 0.96983
+r8_e1e-3	FP 1.072%	FN 0.123%	mean image IoU 0.97063
+r8_e1e-3_max	FP 1.163%	FN 0.097%	mean image IoU 0.96888
+r16_e1e-3	FP 1.090%	FN 0.137%	mean image IoU 0.96972
+r16_e1e-3_max	FP 1.207%	FN 0.091%	mean image IoU 0.96788
+r8_e1e-3 - base: IoU +0.00080 se 0.00009
+r8_e1e-3 - base: FN +0.00046 se 0.00132
+r8_e1e-3 - base: FP -0.02640 se 0.00276
+r8_e1e-3_max - base: IoU -0.00095 se 0.00006
+r8_e1e-3_max - base: FN -0.02589 se 0.00133
+r8_e1e-3_max - base: FP +0.06448 se 0.00237
+r16_e1e-3 - base: IoU -0.00011 se 0.00015
+r16_e1e-3 - base: FN +0.01393 se 0.00264
+r16_e1e-3 - base: FP -0.00822 se 0.00502
+r16_e1e-3_max - base: IoU -0.00195 se 0.00011
+r16_e1e-3_max - base: FN -0.03189 se 0.00197
+r16_e1e-3_max - base: FP +0.10831 se 0.00446
+
+## side = cut_by_side
+1262 images
+base	FP 0.690%	FN 0.218%	mean image IoU 0.98200
+r8_e1e-3	FP 0.662%	FN 0.218%	mean image IoU 0.98261
+r8_e1e-3_max	FP 0.748%	FN 0.189%	mean image IoU 0.98144
+r16_e1e-3	FP 0.676%	FN 0.222%	mean image IoU 0.98221
+r16_e1e-3_max	FP 0.784%	FN 0.177%	mean image IoU 0.98093
+r8_e1e-3 - base: IoU +0.00061 se 0.00002
+r8_e1e-3 - base: FN -0.00058 se 0.00064
+r8_e1e-3 - base: FP -0.02796 se 0.00097
+r8_e1e-3_max - base: IoU -0.00057 se 0.00002
+r8_e1e-3_max - base: FN -0.02940 se 0.00092
+r8_e1e-3_max - base: FP +0.05777 se 0.00087
+r16_e1e-3 - base: IoU +0.00021 se 0.00004
+r16_e1e-3 - base: FN +0.00406 se 0.00132
+r16_e1e-3 - base: FP -0.01436 se 0.00181
+r16_e1e-3_max - base: IoU -0.00107 se 0.00004
+r16_e1e-3_max - base: FN -0.04085 se 0.00164
+r16_e1e-3_max - base: FP +0.09399 se 0.00168
