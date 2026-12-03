@@ -1,0 +1,3 @@
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  e8_s1 0.8250  e16_s1 0.8385
+  e16_s1-e8_s1 +0.0135 se 0.0080 gained 58 lost 37

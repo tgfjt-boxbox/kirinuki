@@ -1,0 +1,3 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  e8_s0 0.9107  e16_s0 0.9248
+  e16_s0-e8_s0 +0.0141 se 0.0062 gained 35 lost 15
