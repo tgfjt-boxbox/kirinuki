@@ -1,18 +1,19 @@
 """Hand-outline ground truth that a person picks instead of draws (#112, #118).
 
 usage:
-  .venv/bin/python bench/hand_gt_candidates.py build OUT_DIR [--per-list N] [--previous DIR CHOICES.json] [LIST...]
+  .venv/bin/python bench/hand_gt_candidates.py build OUT_DIR [--per-list N] [--previous DIR CHOICES.json]... [LIST[:N]...]
   .venv/bin/python bench/hand_gt_candidates.py finalize OUT_DIR CHOICES.json GT_DIR
 
-build: for the first N images of each LIST (data/hagrid_v1/<LIST>.txt) where HandLandmarker finds a hand, crops a
-square around the largest hand in the 640x480 frame (cutout.to_640x480, the frame every model mask is read in) and
-writes one binary mask per entry of CANDIDATES, plus OUT_DIR/pick.html. Open pick.html in a browser, press a number
-for the right candidate (0 when none is right), and save the choices as JSON.
+build: for the first N images of each LIST (data/hagrid_v1/<LIST>.txt; N is --per-list, or the N of LIST:N) where
+HandLandmarker finds a hand, crops a square around the largest hand in the 640x480 frame (cutout.to_640x480, the
+frame every model mask is read in) and writes one binary mask per entry of CANDIDATES, plus OUT_DIR/pick.html. Open
+pick.html in a browser, press a number for the right candidate (0 when none is right), and save the choices as JSON.
 
 build skips an image when a Haar face box (OpenCV's bundled cascades, not a segmentation network) overlaps the
-landmark box of the hand: the face skin behind the hand ends up in every candidate. With --previous, build skips the
-crops already picked in that earlier batch, and keeps a crop rejected there only when one of its candidates now
-differs from the same candidate there by CHANGED_MIN of the crop area. Unchanged candidates would get the same 0.
+landmark box of the hand: the face skin behind the hand ends up in every candidate. --previous repeats, one per
+earlier batch. build skips the crops picked in any of them, and keeps a crop rejected there only when one of its
+candidates now differs by CHANGED_MIN of the crop area from the same candidate in the latest batch (in command-line
+order) that rejected it. Unchanged candidates would get the same 0.
 
 No segmentation network makes a candidate. HandLandmarker only places the crop and the seeds, so the ground truth
 does not grade a model with its own output. A person accepts or rejects every mask.
@@ -170,29 +171,39 @@ def overlaps(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def previous_batch(prev_dir, choices_path):
-    """Crop id -> the previous batch's mask directory for crops rejected there, and the set of crops picked there."""
-    choices = json.loads(choices_path.read_text())
-    return ({cid: prev_dir / "crops" / cid for cid, key in choices.items() if key is None},
-            {cid for cid, key in choices.items() if key is not None})
+def previous_batch(batches):
+    """Crop id -> the mask directory of the latest batch that rejected it, for crops no batch picked; and the set of
+    crops picked in any batch."""
+    rejected, picked = {}, set()
+    for prev_dir, choices_path in batches:
+        for cid, key in json.loads(choices_path.read_text()).items():
+            if key is None:
+                rejected[cid] = prev_dir / "crops" / cid
+            else:
+                picked.add(cid)
+    return {cid: d for cid, d in rejected.items() if cid not in picked}, picked
 
 
 def changed(prev_crop_dir, masks):
     """Largest share of the crop where a candidate differs from the same candidate in the previous batch."""
-    diffs = [np.mean((np.array(Image.open(old)) > 127) != masks[key])
-             for key in masks if (old := prev_crop_dir / f"{key.removesuffix('_arm')}.png").exists()]
+    diffs = []
+    for key in masks:
+        # Batch 1 named the candidates without the _arm suffix that batch 2 added.
+        olds = [p for name in (key, key.removesuffix("_arm")) if (p := prev_crop_dir / f"{name}.png").exists()]
+        if olds:
+            diffs.append(np.mean((np.array(Image.open(olds[0])) > 127) != masks[key]))
     return max(diffs, default=1.0)
 
 
-def build(out_dir, lists, per_list, previous=None):
+def build(out_dir, lists, previous):
     detector = landmarker()
-    rejected, picked = previous_batch(*previous) if previous else ({}, set())
+    rejected, picked = previous_batch(previous)
     crops = []
     skipped = {"picked before": 0, "face over hand": 0, "unchanged since rejected": 0}
-    for name in lists:
+    for name, count in lists:
         taken = 0
         for rel in (DATA / f"{name}.txt").read_text().split():
-            if taken == per_list:
+            if taken == count:
                 break
             frame = np.array(to_640x480(Image.open(DATA / rel).convert("RGB")))
             found = detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)).hand_landmarks
@@ -260,21 +271,27 @@ def finalize(out_dir, choices_path, gt_dir):
           f"{len(index)} masks in {gt_dir}")
 
 
+def list_count(arg):
+    name, _, count = arg.partition(":")
+    return name, int(count) if count else None
+
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("out_dir", type=Path)
-    b.add_argument("lists", nargs="*", default=LISTS)
+    b.add_argument("lists", nargs="*", type=list_count, default=[(name, None) for name in LISTS], metavar="LIST[:N]")
     b.add_argument("--per-list", type=int, default=25)
-    b.add_argument("--previous", nargs=2, type=Path, metavar=("DIR", "CHOICES"))
+    b.add_argument("--previous", nargs=2, type=Path, action="append", default=[], metavar=("DIR", "CHOICES"))
     f = sub.add_parser("finalize")
     f.add_argument("out_dir", type=Path)
     f.add_argument("choices", type=Path)
     f.add_argument("gt_dir", type=Path)
     args = p.parse_args()
     if args.cmd == "build":
-        build(args.out_dir, args.lists, args.per_list, args.previous)
+        lists = [(name, args.per_list if count is None else count) for name, count in args.lists]
+        build(args.out_dir, lists, args.previous)
     else:
         finalize(args.out_dir, args.choices, args.gt_dir)
 
