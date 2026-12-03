@@ -1,0 +1,118 @@
+1500 images
+base	FP 0.755%	FN 0.203%	mean image IoU 0.98007
+max_all	FP 0.851%	FN 0.164%	mean image IoU 0.97886
+max_k1.5	FP 0.755%	FN 0.203%	mean image IoU 0.98006
+max_k3	FP 0.756%	FN 0.202%	mean image IoU 0.98005
+r16	FP 0.741%	FN 0.209%	mean image IoU 0.98023
+max_all - base: IoU -0.00121 se 0.00004
+max_all - base: FN -0.03943 se 0.00141
+max_all - base: FP +0.09626 se 0.00159
+max_k1.5 - base: IoU -0.00001 se 0.00000
+max_k1.5 - base: FN -0.00020 se 0.00007
+max_k1.5 - base: FP +0.00061 se 0.00020
+max_k3 - base: IoU -0.00002 se 0.00001
+max_k3 - base: FN -0.00047 se 0.00014
+max_k3 - base: FP +0.00135 se 0.00034
+r16 - base: IoU +0.00016 se 0.00004
+r16 - base: FN +0.00563 se 0.00119
+r16 - base: FP -0.01338 se 0.00172
+
+## area = <35%
+228 images
+base	FP 0.705%	FN 0.094%	mean image IoU 0.97540
+max_all	FP 0.796%	FN 0.063%	mean image IoU 0.97357
+max_k1.5	FP 0.706%	FN 0.094%	mean image IoU 0.97539
+max_k3	FP 0.706%	FN 0.094%	mean image IoU 0.97538
+r16	FP 0.688%	FN 0.106%	mean image IoU 0.97560
+max_all - base: IoU -0.00183 se 0.00014
+max_all - base: FN -0.03122 se 0.00211
+max_all - base: FP +0.09082 se 0.00546
+max_k1.5 - base: IoU -0.00001 se 0.00000
+max_k1.5 - base: FN -0.00009 se 0.00007
+max_k1.5 - base: FP +0.00027 se 0.00022
+max_k3 - base: IoU -0.00002 se 0.00002
+max_k3 - base: FN -0.00058 se 0.00033
+max_k3 - base: FP +0.00106 se 0.00066
+r16 - base: IoU +0.00020 se 0.00017
+r16 - base: FN +0.01182 se 0.00263
+r16 - base: FP -0.01703 se 0.00520
+
+## area = 35-50%
+730 images
+base	FP 0.726%	FN 0.172%	mean image IoU 0.98033
+max_all	FP 0.820%	FN 0.137%	mean image IoU 0.97904
+max_k1.5	FP 0.727%	FN 0.172%	mean image IoU 0.98032
+max_k3	FP 0.727%	FN 0.172%	mean image IoU 0.98030
+r16	FP 0.716%	FN 0.178%	mean image IoU 0.98041
+max_all - base: IoU -0.00130 se 0.00006
+max_all - base: FN -0.03480 se 0.00164
+max_all - base: FP +0.09431 se 0.00217
+max_k1.5 - base: IoU -0.00002 se 0.00001
+max_k1.5 - base: FN -0.00015 se 0.00006
+max_k1.5 - base: FP +0.00098 se 0.00039
+max_k3 - base: IoU -0.00003 se 0.00001
+max_k3 - base: FN -0.00036 se 0.00012
+max_k3 - base: FP +0.00186 se 0.00060
+r16 - base: IoU +0.00008 se 0.00006
+r16 - base: FN +0.00603 se 0.00128
+r16 - base: FP -0.00949 se 0.00237
+
+## area = >=50%
+542 images
+base	FP 0.815%	FN 0.290%	mean image IoU 0.98169
+max_all	FP 0.916%	FN 0.241%	mean image IoU 0.98084
+max_k1.5	FP 0.815%	FN 0.290%	mean image IoU 0.98169
+max_k3	FP 0.816%	FN 0.290%	mean image IoU 0.98168
+r16	FP 0.798%	FN 0.293%	mean image IoU 0.98193
+max_all - base: IoU -0.00085 se 0.00006
+max_all - base: FN -0.04913 se 0.00306
+max_all - base: FP +0.10118 se 0.00233
+max_k1.5 - base: IoU +0.00000 se 0.00000
+max_k1.5 - base: FN -0.00032 se 0.00017
+max_k1.5 - base: FP +0.00025 se 0.00018
+max_k3 - base: IoU -0.00000 se 0.00001
+max_k3 - base: FN -0.00057 se 0.00033
+max_k3 - base: FP +0.00079 se 0.00042
+r16 - base: IoU +0.00024 se 0.00005
+r16 - base: FN +0.00248 se 0.00259
+r16 - base: FP -0.01710 se 0.00274
+
+## side = inside
+238 images
+base	FP 1.099%	FN 0.123%	mean image IoU 0.96983
+max_all	FP 1.207%	FN 0.091%	mean image IoU 0.96788
+max_k1.5	FP 1.100%	FN 0.122%	mean image IoU 0.96980
+max_k3	FP 1.101%	FN 0.122%	mean image IoU 0.96978
+r16	FP 1.090%	FN 0.137%	mean image IoU 0.96972
+max_all - base: IoU -0.00195 se 0.00011
+max_all - base: FN -0.03189 se 0.00197
+max_all - base: FP +0.10831 se 0.00446
+max_k1.5 - base: IoU -0.00002 se 0.00001
+max_k1.5 - base: FN -0.00015 se 0.00008
+max_k1.5 - base: FP +0.00118 se 0.00062
+max_k3 - base: IoU -0.00005 se 0.00002
+max_k3 - base: FN -0.00065 se 0.00032
+max_k3 - base: FP +0.00249 se 0.00103
+r16 - base: IoU -0.00011 se 0.00015
+r16 - base: FN +0.01393 se 0.00264
+r16 - base: FP -0.00822 se 0.00502
+
+## side = cut_by_side
+1262 images
+base	FP 0.690%	FN 0.218%	mean image IoU 0.98200
+max_all	FP 0.784%	FN 0.177%	mean image IoU 0.98093
+max_k1.5	FP 0.690%	FN 0.218%	mean image IoU 0.98200
+max_k3	FP 0.691%	FN 0.218%	mean image IoU 0.98199
+r16	FP 0.676%	FN 0.222%	mean image IoU 0.98221
+max_all - base: IoU -0.00107 se 0.00004
+max_all - base: FN -0.04085 se 0.00164
+max_all - base: FP +0.09399 se 0.00168
+max_k1.5 - base: IoU -0.00001 se 0.00000
+max_k1.5 - base: FN -0.00021 se 0.00008
+max_k1.5 - base: FP +0.00050 se 0.00021
+max_k3 - base: IoU -0.00001 se 0.00001
+max_k3 - base: FN -0.00043 se 0.00016
+max_k3 - base: FP +0.00114 se 0.00036
+r16 - base: IoU +0.00021 se 0.00004
+r16 - base: FN +0.00406 se 0.00132
+r16 - base: FP -0.01436 se 0.00181

@@ -1,0 +1,20 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  base 0.9093  max_all 0.9198  max_k1.5 0.9198  max_k3 0.9198
+  max_all-base +0.0105 se 0.0034 gained 15 lost 0
+  max_k1.5-base +0.0105 se 0.0034 gained 15 lost 0
+  max_k3-base +0.0105 se 0.0034 gained 15 lost 0
+  max_k1.5-max_all +0.0000 se 0.0000 gained 0 lost 0
+  max_k3-max_all +0.0000 se 0.0000 gained 0 lost 0
+  max_k3-max_k1.5 +0.0000 se 0.0000 gained 0 lost 0
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  base 0.8172  max_all 0.8398  max_k1.5 0.8398  max_k3 0.8398
+  max_all-base +0.0225 se 0.0042 gained 35 lost 0
+  max_k1.5-base +0.0225 se 0.0042 gained 35 lost 0
+  max_k3-base +0.0225 se 0.0042 gained 35 lost 0
+  max_k1.5-max_all +0.0000 se 0.0000 gained 0 lost 0
+  max_k3-max_all +0.0000 se 0.0000 gained 0 lost 0
+  max_k3-max_k1.5 +0.0000 se 0.0000 gained 0 lost 0
+| list | fingers | base | max_all | max_k1.5 | max_k3 |
+| --- | --- | --- | --- | --- | --- |
+| peace_300 | 1422 | 0.9093 | 0.9198 (+0.0105 ± 0.0034) | 0.9198 (+0.0105 ± 0.0034) | 0.9198 (+0.0105 ± 0.0034) |
+| palm_300 | 1554 | 0.8172 | 0.8398 (+0.0225 ± 0.0042) | 0.8398 (+0.0225 ± 0.0042) | 0.8398 (+0.0225 ± 0.0042) |
