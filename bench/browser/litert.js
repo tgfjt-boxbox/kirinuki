@@ -219,13 +219,20 @@ async function main() {
     // Only when asked for, so a worker that fails to load cannot stall the other modes.
     const worker = !MODES || MODES.includes("LITERT_WEBGPU_HAND_ZOOM_WORKER_COMPOSITE") ? new Worker("./hand_worker.js", { type: "module" }) : null;
     if (worker) await new Promise((resolve, reject) => { worker.onmessage = resolve; worker.onerror = (e) => reject(new Error(`hand_worker.js: ${e.message}`)); });
-    let workerBoxes = [], searching = false, workerFrame = 0;
+    // A failed search is thrown on the next frame, so the run reports it instead of measuring frozen boxes (#174).
+    let workerBoxes = [], searching = false, workerFrame = 0, workerError = null;
     const byWorker = (source) => {
+      if (workerError) throw new Error(`hand_worker.js: ${workerError}`);
       if (!searching && workerFrame++ % 3 === 0) {
         searching = true;
         const { width, height } = source;
-        worker.onmessage = ({ data }) => { workerBoxes = handBoxes(data.landmarks, width, height, HAND_K); searching = false; };
-        createImageBitmap(source).then((bitmap) => worker.postMessage({ bitmap, ts: performance.now() }, [bitmap]));
+        worker.onmessage = ({ data }) => {
+          if (data.error) workerError = data.error;
+          else workerBoxes = handBoxes(data.landmarks, width, height, HAND_K);
+          searching = false;
+        };
+        createImageBitmap(source).then((bitmap) => worker.postMessage({ bitmap, ts: performance.now() }, [bitmap]))
+          .catch((e) => { workerError = String(e); searching = false; });
       }
       return workerBoxes;
     };
