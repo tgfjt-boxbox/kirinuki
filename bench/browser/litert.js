@@ -216,8 +216,9 @@ async function main() {
     const [detect, detectCpu] = landmarkers.map((l) => (source) => l.detectForVideo(source, performance.now()).landmarks);
     // The latest boxes from hand_worker.js, so no frame waits for the search. A search starts on every third frame that finds
     // none running: searching back to back shares the GPU with every frame and pushed p50 to about 30 ms (#171).
-    const worker = new Worker("./hand_worker.js", { type: "module" });
-    await new Promise((resolve) => { worker.onmessage = resolve; });
+    // Only when asked for, so a worker that fails to load cannot stall the other modes.
+    const worker = !MODES || MODES.includes("LITERT_WEBGPU_HAND_ZOOM_WORKER_COMPOSITE") ? new Worker("./hand_worker.js", { type: "module" }) : null;
+    if (worker) await new Promise((resolve, reject) => { worker.onmessage = resolve; worker.onerror = (e) => reject(new Error(`hand_worker.js: ${e.message}`)); });
     let workerBoxes = [], searching = false, workerFrame = 0;
     const byWorker = (source) => {
       if (!searching && workerFrame++ % 3 === 0) {
