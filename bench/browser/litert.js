@@ -214,6 +214,20 @@ async function main() {
       baseOptions: { modelAssetPath: "../../models/hand_landmarker.task", delegate }, runningMode: "VIDEO", numHands: 2,
     })));
     const [detect, detectCpu] = landmarkers.map((l) => (source) => l.detectForVideo(source, performance.now()).landmarks);
+    // The latest boxes from hand_worker.js, so no frame waits for the search. A search starts on every third frame that finds
+    // none running: searching back to back shares the GPU with every frame and pushed p50 to about 30 ms (#171).
+    const worker = new Worker("./hand_worker.js", { type: "module" });
+    await new Promise((resolve) => { worker.onmessage = resolve; });
+    let workerBoxes = [], searching = false, workerFrame = 0;
+    const byWorker = (source) => {
+      if (!searching && workerFrame++ % 3 === 0) {
+        searching = true;
+        const { width, height } = source;
+        worker.onmessage = ({ data }) => { workerBoxes = handBoxes(data.landmarks, width, height, HAND_K); searching = false; };
+        createImageBitmap(source).then((bitmap) => worker.postMessage({ bitmap, ts: performance.now() }, [bitmap]));
+      }
+      return workerBoxes;
+    };
     const byLandmarks = (d) => (source) => handBoxes(d(source), source.width, source.height, HAND_K);
     const handZoom = (options, d = detect) => gpuHandZoomSegmenter(device, model, environment, byLandmarks(d), { area, ...options });
     const bySkin = (source, skin) => skinBoxes(skin, source.width, source.height, SKIN_K);
@@ -221,6 +235,7 @@ async function main() {
     const handZoomOnGpu = handZoom(), handZoomDetect3OnGpu = handZoom({ detectEvery: 3 });
     const handZoomDetect3Zoom2OnGpu = handZoom({ detectEvery: 3, zoomEvery: 2 });
     const handZoomCpuDetect = handZoom({}, detectCpu);
+    const handZoomWorker = gpuHandZoomSegmenter(device, model, environment, byWorker, { area });
     out.gpu_mask_agreement_vs_mediapipe = agreement(await segmentOnGpu(canvas), mp, 640, 480);
     out.wasm_mask_agreement_vs_mediapipe = agreement(await infer(wasmModel, environment, host, kind), mp, 640, 480);
 
@@ -250,6 +265,7 @@ async function main() {
       LITERT_WEBGPU_SKIN_ZOOM_COMPOSITE: () => skinZoomOnGpu(canvas),
       LITERT_WEBGPU_HAND_ZOOM_DETECT3_COMPOSITE: () => handZoomDetect3OnGpu(canvas),
       LITERT_WEBGPU_HAND_ZOOM_DETECT3_ZOOM2_COMPOSITE: () => handZoomDetect3Zoom2OnGpu(canvas),
+      LITERT_WEBGPU_HAND_ZOOM_WORKER_COMPOSITE: () => handZoomWorker(canvas),
       LITERT_WASM_COMPOSITE: async () => {
         preprocess(smallCtx, canvas, host, kind);
         return infer(wasmModel, environment, host, kind);

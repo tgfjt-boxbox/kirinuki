@@ -1,0 +1,11 @@
+| input | mode | repeats | p50 ms | p95 ms (median) | p95 range | hands/frame |
+| --- | --- | --- | --- | --- | --- | --- |
+| static | GPUPRE | 4 | 3.2 | 3.3 | 3.3–3.3 | 0.00 |
+| static | HAND_ZOOM_DETECT3 | 4 | 6.0 | 13.4 | 13.4–13.5 | 1.00 |
+| static | HAND_ZOOM_WORKER | 4 | 6.8 | 9.6 | 9.6–9.7 | 1.00 |
+| nohand | GPUPRE | 4 | 3.2 | 3.3 | 3.3–3.3 | 0.00 |
+| nohand | HAND_ZOOM_DETECT3 | 4 | 3.2 | 10.4 | 10.3–10.4 | 0.00 |
+| nohand | HAND_ZOOM_WORKER | 4 | 3.8 | 6.8 | 6.8–6.8 | 0.00 |
+| moving | GPUPRE | 4 | 3.2 | 3.3 | 3.3–3.3 | 0.00 |
+| moving | HAND_ZOOM_DETECT3 | 4 | 6.0 | 13.4 | 13.4–13.5 | 0.82 |
+| moving | HAND_ZOOM_WORKER | 4 | 6.6 | 9.6 | 9.6–9.9 | 0.83 |
