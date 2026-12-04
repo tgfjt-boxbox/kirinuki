@@ -1,0 +1,110 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  base 0.9093  k6f 0.9648  s3 0.9571  s3f 0.9606  s3m 0.9662  s3fm 0.9691
+  k6f-base +0.0556 se 0.0097 gained 93 lost 14
+  s3-base +0.0478 se 0.0094 gained 82 lost 14
+  s3f-base +0.0513 se 0.0093 gained 85 lost 12
+  s3m-base +0.0570 se 0.0082 gained 82 lost 1
+  s3fm-base +0.0598 se 0.0082 gained 86 lost 1
+  s3-k6f -0.0077 se 0.0077 gained 21 lost 32
+  s3f-k6f -0.0042 se 0.0062 gained 16 lost 22
+  s3m-k6f +0.0014 se 0.0069 gained 24 lost 22
+  s3fm-k6f +0.0042 se 0.0061 gained 21 lost 15
+  s3f-s3 +0.0035 se 0.0046 gained 14 lost 9
+  s3m-s3 +0.0091 se 0.0044 gained 13 lost 0
+  s3fm-s3 +0.0120 se 0.0055 gained 20 lost 3
+  s3m-s3f +0.0056 se 0.0049 gained 15 lost 7
+  s3fm-s3f +0.0084 se 0.0041 gained 12 lost 0
+  s3fm-s3m +0.0028 se 0.0026 gained 7 lost 3
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  base 0.8172  k6f 0.9028  s3 0.8816  s3f 0.8861  s3m 0.9118  s3fm 0.9080
+  k6f-base +0.0856 se 0.0114 gained 149 lost 16
+  s3-base +0.0644 se 0.0132 gained 149 lost 49
+  s3f-base +0.0689 se 0.0123 gained 141 lost 34
+  s3m-base +0.0946 se 0.0112 gained 152 lost 5
+  s3fm-base +0.0907 se 0.0107 gained 146 lost 5
+  s3-k6f -0.0212 se 0.0103 gained 41 lost 74
+  s3f-k6f -0.0167 se 0.0080 gained 23 lost 49
+  s3m-k6f +0.0090 se 0.0081 gained 47 lost 33
+  s3fm-k6f +0.0051 se 0.0066 gained 33 lost 25
+  s3f-s3 +0.0045 se 0.0078 gained 37 lost 30
+  s3m-s3 +0.0302 se 0.0065 gained 47 lost 0
+  s3fm-s3 +0.0264 se 0.0086 gained 61 lost 20
+  s3m-s3f +0.0257 se 0.0076 gained 54 lost 14
+  s3fm-s3f +0.0219 se 0.0053 gained 34 lost 0
+  s3fm-s3m -0.0039 se 0.0051 gained 14 lost 20
+ok_100: 100 images, 8 with no hand, 489 fingers
+  base 0.9141  k6f 0.9407  s3 0.9346  s3f 0.9223  s3m 0.9550  s3fm 0.9468
+  k6f-base +0.0266 se 0.0145 gained 22 lost 9
+  s3-base +0.0204 se 0.0129 gained 19 lost 9
+  s3f-base +0.0082 se 0.0140 gained 15 lost 11
+  s3m-base +0.0409 se 0.0111 gained 21 lost 1
+  s3fm-base +0.0327 se 0.0107 gained 17 lost 1
+  s3-k6f -0.0061 se 0.0107 gained 8 lost 11
+  s3f-k6f -0.0184 se 0.0092 gained 3 lost 12
+  s3m-k6f +0.0143 se 0.0113 gained 13 lost 6
+  s3fm-k6f +0.0061 se 0.0114 gained 11 lost 8
+  s3f-s3 -0.0123 se 0.0075 gained 2 lost 8
+  s3m-s3 +0.0204 se 0.0083 gained 10 lost 0
+  s3fm-s3 +0.0123 se 0.0095 gained 10 lost 4
+  s3m-s3f +0.0327 se 0.0104 gained 16 lost 0
+  s3fm-s3f +0.0245 se 0.0100 gained 12 lost 0
+  s3fm-s3m -0.0082 se 0.0040 gained 0 lost 4
+one_100: 100 images, 5 with no hand, 522 fingers
+  base 0.9425  k6f 0.9732  s3 0.9617  s3f 0.9617  s3m 0.9713  s3fm 0.9655
+  k6f-base +0.0307 se 0.0124 gained 17 lost 1
+  s3-base +0.0192 se 0.0130 gained 16 lost 6
+  s3f-base +0.0192 se 0.0100 gained 13 lost 3
+  s3m-base +0.0287 se 0.0099 gained 16 lost 1
+  s3fm-base +0.0230 se 0.0095 gained 13 lost 1
+  s3-k6f -0.0115 se 0.0133 gained 5 lost 11
+  s3f-k6f -0.0115 se 0.0105 gained 2 lost 8
+  s3m-k6f -0.0019 se 0.0107 gained 5 lost 6
+  s3fm-k6f -0.0077 se 0.0105 gained 3 lost 7
+  s3f-s3 +0.0000 se 0.0086 gained 4 lost 4
+  s3m-s3 +0.0096 se 0.0078 gained 5 lost 0
+  s3fm-s3 +0.0038 se 0.0086 gained 5 lost 3
+  s3m-s3f +0.0096 se 0.0041 gained 5 lost 0
+  s3fm-s3f +0.0038 se 0.0027 gained 2 lost 0
+  s3fm-s3m -0.0057 se 0.0033 gained 0 lost 3
+rock_100: 100 images, 5 with no hand, 480 fingers
+  base 0.8875  k6f 0.9542  s3 0.9250  s3f 0.9187  s3m 0.9583  s3fm 0.9542
+  k6f-base +0.0667 se 0.0160 gained 35 lost 3
+  s3-base +0.0375 se 0.0171 gained 31 lost 13
+  s3f-base +0.0312 se 0.0181 gained 30 lost 15
+  s3m-base +0.0708 se 0.0167 gained 34 lost 0
+  s3fm-base +0.0667 se 0.0167 gained 32 lost 0
+  s3-k6f -0.0292 se 0.0146 gained 2 lost 16
+  s3f-k6f -0.0354 se 0.0155 gained 1 lost 18
+  s3m-k6f +0.0042 se 0.0078 gained 6 lost 4
+  s3fm-k6f +0.0000 se 0.0073 gained 4 lost 4
+  s3f-s3 -0.0063 se 0.0075 gained 2 lost 5
+  s3m-s3 +0.0333 se 0.0151 gained 16 lost 0
+  s3fm-s3 +0.0292 se 0.0155 gained 16 lost 2
+  s3m-s3f +0.0396 se 0.0164 gained 20 lost 1
+  s3fm-s3f +0.0354 se 0.0160 gained 17 lost 0
+  s3fm-s3m -0.0042 se 0.0042 gained 1 lost 3
+two_up_100: 100 images, 9 with no hand, 520 fingers
+  base 0.9558  k6f 0.9885  s3 0.9827  s3f 0.9788  s3m 0.9865  s3fm 0.9865
+  k6f-base +0.0327 se 0.0117 gained 17 lost 0
+  s3-base +0.0269 se 0.0117 gained 16 lost 2
+  s3f-base +0.0231 se 0.0123 gained 16 lost 4
+  s3m-base +0.0308 se 0.0109 gained 16 lost 0
+  s3fm-base +0.0308 se 0.0109 gained 16 lost 0
+  s3-k6f -0.0058 se 0.0080 gained 2 lost 5
+  s3f-k6f -0.0096 se 0.0088 gained 2 lost 7
+  s3m-k6f -0.0019 se 0.0070 gained 2 lost 3
+  s3fm-k6f -0.0019 se 0.0070 gained 2 lost 3
+  s3f-s3 -0.0038 se 0.0039 gained 0 lost 2
+  s3m-s3 +0.0038 se 0.0039 gained 2 lost 0
+  s3fm-s3 +0.0038 se 0.0039 gained 2 lost 0
+  s3m-s3f +0.0077 se 0.0054 gained 4 lost 0
+  s3fm-s3f +0.0077 se 0.0054 gained 4 lost 0
+  s3fm-s3m +0.0000 se 0.0000 gained 0 lost 0
+| list | fingers | base | k6f | s3 | s3f | s3m | s3fm |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| peace_300 | 1422 | 0.9093 | 0.9648 (+0.0556 ± 0.0097) | 0.9571 (+0.0478 ± 0.0094) | 0.9606 (+0.0513 ± 0.0093) | 0.9662 (+0.0570 ± 0.0082) | 0.9691 (+0.0598 ± 0.0082) |
+| palm_300 | 1554 | 0.8172 | 0.9028 (+0.0856 ± 0.0114) | 0.8816 (+0.0644 ± 0.0132) | 0.8861 (+0.0689 ± 0.0123) | 0.9118 (+0.0946 ± 0.0112) | 0.9080 (+0.0907 ± 0.0107) |
+| ok_100 | 489 | 0.9141 | 0.9407 (+0.0266 ± 0.0145) | 0.9346 (+0.0204 ± 0.0129) | 0.9223 (+0.0082 ± 0.0140) | 0.9550 (+0.0409 ± 0.0111) | 0.9468 (+0.0327 ± 0.0107) |
+| one_100 | 522 | 0.9425 | 0.9732 (+0.0307 ± 0.0124) | 0.9617 (+0.0192 ± 0.0130) | 0.9617 (+0.0192 ± 0.0100) | 0.9713 (+0.0287 ± 0.0099) | 0.9655 (+0.0230 ± 0.0095) |
+| rock_100 | 480 | 0.8875 | 0.9542 (+0.0667 ± 0.0160) | 0.9250 (+0.0375 ± 0.0171) | 0.9187 (+0.0312 ± 0.0181) | 0.9583 (+0.0708 ± 0.0167) | 0.9542 (+0.0667 ± 0.0167) |
+| two_up_100 | 520 | 0.9558 | 0.9885 (+0.0327 ± 0.0117) | 0.9827 (+0.0269 ± 0.0117) | 0.9788 (+0.0231 ± 0.0123) | 0.9865 (+0.0308 ± 0.0109) | 0.9865 (+0.0308 ± 0.0109) |

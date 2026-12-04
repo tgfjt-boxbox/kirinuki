@@ -21,7 +21,9 @@ A K written sN takes the squares from the one-pass result instead of HandLandmar
 2 largest, each a square of N times its extent but no larger than the frame's shorter side. A blob touching the face is the
 neck or chest. Without the cap a big blob's square overflows the frame and is clipped to a rectangle, which the second pass
 stretches to a square: palm_300 fingers +0.031 instead of +0.064 (#161). bench/browser/litert_gpu.js
-skinBoxes does the same on the 256x256 output.
+skinBoxes does the same on the 256x256 output. After sN, f moves each square inside the frame as Nf does, and m keeps
+the larger person probability of the two passes inside the squares instead of replacing the first: s3fm cuts the
+EasyPortrait IoU loss of s3 from -0.0072 to -0.0008 (bench/results/2026-12-04-skin-keep). The browser has neither yet.
 """
 import json
 import sys
@@ -88,14 +90,14 @@ def skin_blobs(category):
     return sorted(blobs, key=len, reverse=True)[:2]
 
 
-def skin_boxes(masks, k):
+def skin_boxes(masks, k, fit=False):
     h, w = masks[0].shape
     category = np.argmax(np.stack(masks), 0)[::SKIN_GRID, ::SKIN_GRID]
     for cells in skin_blobs(category):
-        yield square(cells.min(0) * SKIN_GRID, (cells.max(0) + 1) * SKIN_GRID, k, w, h, min(w, h))
+        yield square(cells.min(0) * SKIN_GRID, (cells.max(0) + 1) * SKIN_GRID, k, w, h, min(w, h), fit)
 
 
-def zoomed(person, boxes, rgb, full):
+def zoomed(person, boxes, rgb, full, keep=False):
     num, den = np.zeros_like(full), np.zeros_like(full)
     feather = FEATHER * rgb.shape[1] / 640
     for x0, y0, x1, y1 in filter(None, boxes):
@@ -104,6 +106,8 @@ def zoomed(person, boxes, rgb, full):
         num[y0:y1, x0:x1] += wgt * person(rgb[y0:y1, x0:x1])
         den[y0:y1, x0:x1] += wgt
     zoom = np.divide(num, den, out=full.copy(), where=den > 0)
+    if keep:
+        zoom = np.maximum(zoom, full)
     alpha = np.minimum(den, 1)
     return alpha * zoom + (1 - alpha) * full
 
@@ -127,7 +131,8 @@ def run(jobs, out_dir, ks):
         full = 1.0 - first[0]
         for k in ks:
             if k.startswith("s"):
-                p = zoomed(person, skin_boxes(first, float(k[1:])), rgb, full)
+                n = float(k[1:].rstrip("fm"))
+                p = zoomed(person, skin_boxes(first, n, "f" in k), rgb, full, k.endswith("m"))
             else:
                 n = float(k.rstrip("f"))
                 p = full if n == 0 else zoomed(person, hand_boxes(detector, rgb, n, k.endswith("f")), rgb, full)
