@@ -4,6 +4,7 @@ usage (from kirinuki/):
   .venv/bin/python bench/hand_zoom.py hand GT_DIR OUT_DIR K[,K...]
   .venv/bin/python bench/hand_zoom.py hagrid LIST OUT_DIR K[,K...]
   .venv/bin/python bench/hand_zoom.py ep ROOT IDS OUT_DIR K[,K...]
+  any of the above with --first DIR
 
 The jobs are the frames bench/refine_guided.py reads: hand takes every image in GT_DIR/index.json, hagrid every image
 in data/hagrid_v1/LIST.txt (both framed 640x480 as bench/cutout.py does), ep ROOT/images/<id>.jpg whole. `{list}` in
@@ -24,6 +25,9 @@ stretches to a square: palm_300 fingers +0.031 instead of +0.064 (#161). bench/b
 skinBoxes does the same on the 256x256 output. After sN, f moves each square inside the frame as Nf does, and m keeps
 the larger person probability of the two passes inside the squares instead of replacing the first: s3fm cuts the
 EasyPortrait IoU loss of s3 from -0.0072 to -0.0008 (bench/results/2026-12-04-skin-keep). The browser has neither yet.
+The letters after sN or N may come in any order.
+--first DIR takes the one-pass person probability from DIR/<stem>.png (any size, bilinear to the frame) instead of
+the Python pass, so the second pass is pasted onto the browser's mask (#176). The squares still come from the Python pass.
 """
 import json
 import sys
@@ -112,7 +116,7 @@ def zoomed(person, boxes, rgb, full, keep=False):
     return alpha * zoom + (1 - alpha) * full
 
 
-def run(jobs, out_dir, ks):
+def run(jobs, out_dir, ks, first_dir=None):
     seg = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(
         base_options=BaseOptions(model_asset_path=str(KIRINUKI / "models" / "selfie_multiclass_256x256.tflite")),
         output_confidence_masks=True))
@@ -129,13 +133,16 @@ def run(jobs, out_dir, ks):
     for rgb, name, stem in jobs:
         first = masks(rgb)
         full = 1.0 - first[0]
+        if first_dir:
+            img = Image.open(Path(first_dir) / f"{stem}.png").convert("L").resize(full.shape[::-1], Image.BILINEAR)
+            full = np.asarray(img, np.float32) / 255.0
         for k in ks:
             if k.startswith("s"):
                 n = float(k[1:].rstrip("fm"))
-                p = zoomed(person, skin_boxes(first, n, "f" in k), rgb, full, k.endswith("m"))
+                p = zoomed(person, skin_boxes(first, n, "f" in k), rgb, full, "m" in k)
             else:
                 n = float(k.rstrip("f"))
-                p = full if n == 0 else zoomed(person, hand_boxes(detector, rgb, n, k.endswith("f")), rgb, full)
+                p = full if n == 0 else zoomed(person, hand_boxes(detector, rgb, n, "f" in k), rgb, full)
             d = Path(out_dir.replace("{list}", name).replace("{k}", k))
             d.mkdir(parents=True, exist_ok=True)
             Image.fromarray(np.round(np.clip(p, 0, 1) * 255).astype(np.uint8)).save(d / f"{stem}.png")
@@ -155,6 +162,11 @@ def ep_jobs(root, ids):
 
 def main():
     a = sys.argv[1:]
+    first_dir = None
+    if "--first" in a:
+        i = a.index("--first")
+        first_dir = a[i + 1]
+        del a[i:i + 2]
     if a[:1] == ["hand"] and len(a) == 4:
         entries = json.loads((Path(a[1]) / "index.json").read_text())["masks"]
         jobs = hagrid_jobs([(e["image"], e["list"]) for e in entries])
@@ -164,7 +176,7 @@ def main():
         jobs = ep_jobs(a[1], a[2])
     else:
         raise SystemExit(__doc__)
-    run(jobs, a[-2], a[-1].split(","))
+    run(jobs, a[-2], a[-1].split(","), first_dir)
 
 
 if __name__ == "__main__":
