@@ -13,6 +13,9 @@ landmark box and clipped to the frame, runs again; the result is pasted back wit
 FEATHER pixels (of a 640-wide frame). Where two squares overlap, their estimates are averaged by blend weight, so
 the result does not depend on the order of the hands. K = 0 writes the one-pass mask. Masks are <stem>.png person probabilities at
 frame size. A crop of only the hand is not a person to multiclass: K below 3 loses the hand (#156).
+A K written Nf keeps each square whole: the side shrinks to the frame's shorter side and the centre moves inward instead of
+the square being clipped to a rectangle that the second pass stretches. K = 6 overflowed in 863 of 1,000 HaGRID frames; 6f
+lifts palm_300 fingers from +0.046 to +0.086 over the one-pass mask (#165). bench/browser/litert_gpu.js handBoxes always fits.
 A K written sN takes the squares from the one-pass result instead of HandLandmarker (#161): the body-skin blobs (argmax channel 2,
 4-connected on every SKIN_GRID-th pixel) that cover at least SKIN_MIN_SHARE of the grid and touch no face skin (channel 3), the
 2 largest, each a square of N times its extent but no larger than the frame's shorter side. A blob touching the face is the
@@ -45,17 +48,20 @@ def image(rgb):
     return mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
 
 
-def square(lo, hi, k, w, h, cap=np.inf):
+def square(lo, hi, k, w, h, cap=np.inf, fit=False):
     c, r = (lo + hi) / 2, min((hi - lo).max() * k, cap) / 2
+    if fit:
+        r = min(r, w / 2, h / 2)
+        c = np.clip(c, r, np.array([w, h]) - r)
     x0, y0, x1, y1 = int(max(0, c[0] - r)), int(max(0, c[1] - r)), int(min(w, c[0] + r)), int(min(h, c[1] + r))
     return (x0, y0, x1, y1) if x1 - x0 >= MIN_SIDE and y1 - y0 >= MIN_SIDE else None
 
 
-def hand_boxes(detector, rgb, k):
+def hand_boxes(detector, rgb, k, fit=False):
     h, w, _ = rgb.shape
     for hand in detector.detect(image(rgb)).hand_landmarks:
         lm = np.array([(q.x * w, q.y * h) for q in hand])
-        yield square(lm.min(0), lm.max(0), k, w, h)
+        yield square(lm.min(0), lm.max(0), k, w, h, fit=fit)
 
 
 def skin_blobs(category):
@@ -123,7 +129,8 @@ def run(jobs, out_dir, ks):
             if k.startswith("s"):
                 p = zoomed(person, skin_boxes(first, float(k[1:])), rgb, full)
             else:
-                p = full if float(k) == 0 else zoomed(person, hand_boxes(detector, rgb, float(k)), rgb, full)
+                n = float(k.rstrip("f"))
+                p = full if n == 0 else zoomed(person, hand_boxes(detector, rgb, n, k.endswith("f")), rgb, full)
             d = Path(out_dir.replace("{list}", name).replace("{k}", k))
             d.mkdir(parents=True, exist_ok=True)
             Image.fromarray(np.round(np.clip(p, 0, 1) * 255).astype(np.uint8)).save(d / f"{stem}.png")

@@ -183,19 +183,26 @@ const SKIN_MIN_SHARE = 0.002;
 
 // Square of side k times max(extentX, extentY), at most cap, around (cx, cy), all in frame pixels, clipped to the frame, as
 // [x, y, width, height] in normalized frame coordinates (the square of bench/hand_zoom.py); null when a side is below MIN_SIDE.
-function square(cx, cy, extentX, extentY, width, height, k, cap = Infinity) {
-  const r = Math.min(Math.max(extentX, extentY) * k, cap) / 2;
+// fit shrinks the side to the frame's shorter side and moves the centre inward, so the square is never clipped (#165).
+function square(cx, cy, extentX, extentY, width, height, k, cap = Infinity, fit = false) {
+  let r = Math.min(Math.max(extentX, extentY) * k, cap) / 2;
+  if (fit) {
+    r = Math.min(r, width / 2, height / 2);
+    cx = Math.min(Math.max(cx, r), width - r);
+    cy = Math.min(Math.max(cy, r), height - r);
+  }
   const x0 = Math.trunc(Math.max(0, cx - r)), y0 = Math.trunc(Math.max(0, cy - r));
   const x1 = Math.trunc(Math.min(width, cx + r)), y1 = Math.trunc(Math.min(height, cy + r));
   return x1 - x0 >= MIN_SIDE && y1 - y0 >= MIN_SIDE ? [x0 / width, y0 / height, (x1 - x0) / width, (y1 - y0) / height] : null;
 }
 
-// One square per hand around its landmark box. `hands` are HandLandmarker landmarks.
+// One square per hand around its landmark box, kept inside the frame (K written 6f in bench/hand_zoom.py). `hands` are
+// HandLandmarker landmarks. A clipped square is a rectangle the second pass stretches; K = 6 overflowed in 86% of HaGRID frames.
 export function handBoxes(hands, width, height, k) {
   return hands.map((lm) => {
     const xs = lm.map((p) => p.x * width), ys = lm.map((p) => p.y * height);
     const [ax, bx, ay, by] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    return square((ax + bx) / 2, (ay + by) / 2, bx - ax, by - ay, width, height, k);
+    return square((ax + bx) / 2, (ay + by) / 2, bx - ax, by - ay, width, height, k, Infinity, true);
   }).filter(Boolean);
 }
 
