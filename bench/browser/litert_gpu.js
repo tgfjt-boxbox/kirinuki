@@ -177,6 +177,23 @@ export function zoomedAt({ first, second, box }, u, v) {
   return Math.min(a, bilinear(second, su, sv));
 }
 
+// Background probability at (u, v) of a gpuHandZoomSegmenter result, each hand mask blended in over feather = [fx, fy]
+// reciprocal widths in normalized coordinates; the compositor shader in litert.js does the same.
+export function handZoomedAt({ first, hands }, u, v, [fx, fy]) {
+  const bg = bilinear(first, u, v);
+  let num = 0, den = 0;
+  for (const { box: [x, y, w, h], mask } of hands) {
+    const su = (u - x) / w, sv = (v - y) / h;
+    if (su < 0 || su > 1 || sv < 0 || sv > 1) continue;
+    const wgt = Math.min(1, Math.max(0, Math.min((u - x) * fx, (x + w - u) * fx, (v - y) * fy, (y + h - v) * fy)));
+    num += wgt * bilinear(mask, su, sv);
+    den += wgt;
+  }
+  if (den === 0) return bg;
+  const a = Math.min(den, 1);
+  return a * num / den + (1 - a) * bg;
+}
+
 const MIN_SIDE = 8;
 const SKIN_GRID = 4;
 const SKIN_MIN_SHARE = 0.002;
