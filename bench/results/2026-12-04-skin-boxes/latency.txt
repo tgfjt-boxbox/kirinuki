@@ -1,0 +1,14 @@
+| input | mode | repeats | p50 ms | p95 ms (median) | p95 range | hands/frame |
+| --- | --- | --- | --- | --- | --- | --- |
+| static | GPUPRE | 4 | 3.2 | 3.4 | 3.4–3.5 | 0.00 |
+| static | ZOOM | 4 | 3.3 | 3.6 | 3.5–3.6 | 0.00 |
+| static | SKIN_ZOOM | 4 | 6.1 | 6.4 | 6.4–6.5 | 1.00 |
+| nohand | GPUPRE | 4 | 3.3 | 3.5 | 3.4–3.6 | 0.00 |
+| nohand | ZOOM | 4 | 3.3 | 3.7 | 3.5–3.7 | 0.00 |
+| nohand | SKIN_ZOOM | 4 | 3.4 | 3.7 | 3.5–3.7 | 0.00 |
+| moving | GPUPRE | 4 | 3.4 | 3.6 | 3.6–3.7 | 0.00 |
+| moving | ZOOM | 4 | 3.5 | 3.7 | 3.7–3.7 | 0.00 |
+| moving | SKIN_ZOOM | 4 | 6.5 | 9.5 | 9.4–9.5 | 1.22 |
+| static720 | GPUPRE | 4 | 3.5 | 3.7 | 3.7–3.7 | 0.00 |
+| static720 | ZOOM | 4 | 3.5 | 3.7 | 3.7–3.8 | 0.00 |
+| static720 | SKIN_ZOOM | 4 | 6.5 | 6.7 | 6.6–6.8 | 1.00 |

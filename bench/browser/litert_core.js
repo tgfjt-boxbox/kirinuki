@@ -23,6 +23,10 @@ const KINDS = {
   var t = 0.0;
   for (var c = 0u; c < 6u; c++) { t += exp(out[o + c] - m); }
   bg[i] = exp(out[o] - m) / t;`,
+    // 1 where body skin (channel 2) wins the argmax, 2 where face skin (channel 3) does; skinBoxes in litert_gpu.js reads it (#161).
+    skinWgsl: `var best = 0u;
+  for (var c = 1u; c < 6u; c++) { if (out[o + c] > out[o + best]) { best = c; } }
+  skin[i] = select(0.0, f32(best) - 1.0, best == 2u || best == 3u);`,
   },
   1: { name: "selfie_segmenter", scale: 1, offset: 0, mediapipeFirstMaskIsPerson: true, background: (out, i) => 1 - out[i], wgsl: "bg[i] = 1.0 - out[i];" },
 };
