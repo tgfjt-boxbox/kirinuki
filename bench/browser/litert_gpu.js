@@ -167,3 +167,39 @@ export function zoomedAt({ first, second, box }, u, v) {
   if (su < 0 || su > 1 || sv < 0 || sv > 1) return a;
   return Math.min(a, bilinear(second, su, sv));
 }
+
+const MIN_SIDE = 8;
+
+// Square of side k times the landmark extent around each hand, centred on the landmark box and clipped to the frame, as
+// [x, y, width, height] in normalized frame coordinates (the square of bench/hand_zoom.py). `hands` are HandLandmarker landmarks.
+export function handBoxes(hands, width, height, k) {
+  return hands.flatMap((lm) => {
+    const xs = lm.map((p) => p.x * width), ys = lm.map((p) => p.y * height);
+    const [ax, bx, ay, by] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const cx = (ax + bx) / 2, cy = (ay + by) / 2, r = Math.max(bx - ax, by - ay) * k / 2;
+    const x0 = Math.trunc(Math.max(0, cx - r)), y0 = Math.trunc(Math.max(0, cy - r));
+    const x1 = Math.trunc(Math.min(width, cx + r)), y1 = Math.trunc(Math.min(height, cy + r));
+    return x1 - x0 >= MIN_SIDE && y1 - y0 >= MIN_SIDE ? [[x0 / width, y0 / height, (x1 - x0) / width, (y1 - y0) / height]] : [];
+  });
+}
+
+// The whole frame, then one more pass on each hand's square (handBoxes); the compositor pastes each hand mask back with a
+// feathered edge. detect(source) returns HandLandmarker landmarks. detectEvery > 1 reuses the boxes of the last detection;
+// zoomEvery > 1 reuses the last hand masks with their own boxes, unless the number of hands changed.
+export function gpuHandZoomSegmenter(device, model, environment, detect, { k = 6, area = false, detectEvery = 1, zoomEvery = 1 } = {}) {
+  const segment = gpuSegmenter(device, model, environment, { area });
+  const first = new Float32Array(SIZE * SIZE);
+  const masks = [new Float32Array(SIZE * SIZE), new Float32Array(SIZE * SIZE)];
+  let frame = 0, boxes = [], hands = [];
+  return async (source) => {
+    await segment(source, FULL_FRAME, first);
+    if (frame % detectEvery === 0)
+      boxes = handBoxes(detect(source), source.width, source.height, k).slice(0, masks.length);
+    if (frame % zoomEvery === 0 || hands.length !== boxes.length) {
+      for (let i = 0; i < boxes.length; i++) await segment(source, boxes[i], masks[i], false);
+      hands = boxes.map((box, i) => ({ box, mask: masks[i] }));
+    }
+    frame++;
+    return { first, second: null, box: null, hands };
+  };
+}

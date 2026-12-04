@@ -1,7 +1,7 @@
 import { loadLiteRt, loadAndCompile, Environment, getGlobalLiteRt } from "./vendor/litertjs/core/dist/index.js";
 import { SIZE, areaResize, modelKind, preprocess, infer } from "./litert_core.js";
-import { gpuSegmenter, gpuZoomSegmenter, zoomBox } from "./litert_gpu.js";
-import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
+import { gpuSegmenter, gpuZoomSegmenter, gpuHandZoomSegmenter, zoomBox } from "./litert_gpu.js";
+import { FilesetResolver, HandLandmarker, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
 const [hashInput, hashRepeat, hashF16, hashModel, hashModes, hashCanvas] = location.hash.slice(1).split("/");
 const MODEL = hashModel || "selfie_multiclass_256x256";
@@ -14,19 +14,23 @@ const BACKGROUND = [0, 1, 0];
 const WARMUP = 20;
 const FRAMES = 100;
 const BOX_EMA = 0.3;
-// Frame width, height and the image's scale relative to covering the frame. static720 and static1080 are static at common camera sizes.
+const HAND_K = 6;
+const FEATHER = 8;
+// Frame width, height, the image's scale relative to covering the frame and a horizontal shift. static720 and static1080 are
+// static at common camera sizes; nohand is static with the raised hand shifted out of the frame.
 const INPUT_FRAMES = {
-  static: [640, 480, 1], moving: [640, 480, 1.15], small: [640, 480, 0.5], static720: [1280, 720, 1], static1080: [1920, 1080, 1],
+  static: [640, 480, 1, 0], moving: [640, 480, 1.15, 0], small: [640, 480, 0.5, 0], static720: [1280, 720, 1, 0],
+  static1080: [1920, 1080, 1, 0], nohand: [640, 480, 1.2, -192],
 };
 
 const pct = (xs, p) => xs.slice().sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))];
 const stat = (xs) => ({ p50: +pct(xs, 0.5).toFixed(2), p95: +pct(xs, 0.95).toFixed(2) });
 
 function drawFrame(ctx, img, input, i) {
-  const [w, h, scale] = INPUT_FRAMES[input];
+  const [w, h, scale, shift] = INPUT_FRAMES[input];
   const s = Math.max(w / img.width, h / img.height) * scale;
-  const still = input.startsWith("static");
-  const dx = still ? 0 : 40 * Math.sin(i / 7);
+  const still = input !== "moving" && input !== "small";
+  const dx = shift + (still ? 0 : 40 * Math.sin(i / 7));
   const dy = still ? 0 : 20 * Math.cos(i / 11);
   ctx.drawImage(img, (w - img.width * s) / 2 + dx, (h - img.height * s) / 2 + dy, img.width * s, img.height * s);
 }
@@ -54,12 +58,30 @@ function compositor(gl) {
     uniform highp sampler2D zoomMask;
     uniform vec4 box;
     uniform vec3 background;
+    uniform highp sampler2D handMask0;
+    uniform highp sampler2D handMask1;
+    uniform vec4 handBox[2];
+    uniform vec2 feather;
     in vec2 uv;
     out vec4 color;
+    float inside(vec4 b, vec2 local) {
+      return b.z > 0.0 && all(greaterThanEqual(local, vec2(0.0))) && all(lessThanEqual(local, vec2(1.0))) ? 1.0 : 0.0;
+    }
+    float edgeWeight(vec4 b) {
+      vec2 d = min(uv - b.xy, b.xy + b.zw - uv) * feather;
+      return clamp(min(d.x, d.y), 0.0, 1.0);
+    }
     void main() {
       float bg = texture(mask, uv).r;
       vec2 zuv = (uv - box.xy) / box.zw;
-      if (box.z > 0.0 && all(greaterThanEqual(zuv, vec2(0.0))) && all(lessThanEqual(zuv, vec2(1.0)))) bg = min(bg, texture(zoomMask, zuv).r);
+      if (inside(box, zuv) > 0.0) bg = min(bg, texture(zoomMask, zuv).r);
+      vec2 h0 = (uv - handBox[0].xy) / handBox[0].zw, h1 = (uv - handBox[1].xy) / handBox[1].zw;
+      float w0 = inside(handBox[0], h0) * edgeWeight(handBox[0]), w1 = inside(handBox[1], h1) * edgeWeight(handBox[1]);
+      if (w0 + w1 > 0.0) {
+        float hand = (w0 * texture(handMask0, h0).r + w1 * texture(handMask1, h1).r) / (w0 + w1);
+        float a = min(w0 + w1, 1.0);
+        bg = a * hand + (1.0 - a) * bg;
+      }
       float a = 1.0 - bg;
       color = vec4(mix(background, texture(frame, uv).rgb, a), 1.0);
     }`));
@@ -76,10 +98,12 @@ function compositor(gl) {
   const frameTex = tex(gl.LINEAR);
   const maskTex = tex(gl.LINEAR);
   const zoomTex = tex(gl.LINEAR);
+  const handTex = [tex(gl.LINEAR), tex(gl.LINEAR)];
   gl.bindTexture(gl.TEXTURE_2D, null);
   const loc = (n) => gl.getUniformLocation(prog, n);
 
-  // mask: a background Float32Array, or a gpuZoomSegmenter result { first, second, box }.
+  // mask: a background Float32Array, a gpuZoomSegmenter result { first, second, box } or a gpuHandZoomSegmenter result, which
+  // adds hands: [{ box, mask }] blended in over FEATHER pixels of a 640-wide frame (bench/hand_zoom.py).
   return (source, mask) => {
     const zoom = mask instanceof Float32Array ? { first: mask, second: null, box: null } : mask;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -95,6 +119,14 @@ function compositor(gl) {
       gl.bindTexture(gl.TEXTURE_2D, zoomTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, SIZE, SIZE, 0, gl.RED, gl.FLOAT, zoom.second);
     }
+    const hands = zoom.hands ?? [];
+    const handBoxes = new Float32Array(8);
+    hands.forEach(({ box, mask: m }, i) => {
+      gl.activeTexture(gl.TEXTURE3 + i);
+      gl.bindTexture(gl.TEXTURE_2D, handTex[i]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, SIZE, SIZE, 0, gl.RED, gl.FLOAT, m);
+      handBoxes.set(box, i * 4);
+    });
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, frameTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -103,6 +135,10 @@ function compositor(gl) {
     gl.uniform1i(loc("zoomMask"), 2);
     gl.uniform4fv(loc("box"), zoom.box ?? [0, 0, 0, 0]);
     gl.uniform3fv(loc("background"), BACKGROUND);
+    gl.uniform1i(loc("handMask0"), 3);
+    gl.uniform1i(loc("handMask1"), 4);
+    gl.uniform4fv(loc("handBox"), handBoxes);
+    gl.uniform2f(loc("feather"), 640 / FEATHER, 640 / FEATHER * gl.drawingBufferHeight / gl.drawingBufferWidth);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -173,6 +209,14 @@ async function main() {
     const zoomEmaAlwaysOnGpu = gpuZoomSegmenter(device, model, environment, { area, boxEma: BOX_EMA, maxArea: Infinity });
     const pointOnGpu = gpuSegmenter(device, model, environment);
     const zoomAlwaysPointOnGpu = gpuZoomSegmenter(device, model, environment, { maxArea: Infinity });
+    const landmarkers = await Promise.all(["GPU", "CPU"].map((delegate) => HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: "../../models/hand_landmarker.task", delegate }, runningMode: "VIDEO", numHands: 2,
+    })));
+    const [detect, detectCpu] = landmarkers.map((l) => (source) => l.detectForVideo(source, performance.now()).landmarks);
+    const handZoom = (options, d = detect) => gpuHandZoomSegmenter(device, model, environment, d, { k: HAND_K, area, ...options });
+    const handZoomOnGpu = handZoom(), handZoomDetect3OnGpu = handZoom({ detectEvery: 3 });
+    const handZoomDetect3Zoom2OnGpu = handZoom({ detectEvery: 3, zoomEvery: 2 });
+    const handZoomCpuDetect = handZoom({}, detectCpu);
     out.gpu_mask_agreement_vs_mediapipe = agreement(await segmentOnGpu(canvas), mp, 640, 480);
     out.wasm_mask_agreement_vs_mediapipe = agreement(await infer(wasmModel, environment, host, kind), mp, 640, 480);
 
@@ -189,6 +233,18 @@ async function main() {
       LITERT_WEBGPU_ZOOM_EMA_ALWAYS_COMPOSITE: () => zoomEmaAlwaysOnGpu(canvas),
       LITERT_WEBGPU_GPUPRE_POINT_COMPOSITE: () => pointOnGpu(canvas),
       LITERT_WEBGPU_ZOOM_ALWAYS_POINT_COMPOSITE: () => zoomAlwaysPointOnGpu(canvas),
+      LITERT_WEBGPU_HANDS_ONLY_COMPOSITE: async () => {
+        detect(canvas);
+        return segmentOnGpu(canvas);
+      },
+      LITERT_WEBGPU_HANDS_ONLY_CPU_COMPOSITE: async () => {
+        detectCpu(canvas);
+        return segmentOnGpu(canvas);
+      },
+      LITERT_WEBGPU_HAND_ZOOM_COMPOSITE: () => handZoomOnGpu(canvas),
+      LITERT_WEBGPU_HAND_ZOOM_CPU_DETECT_COMPOSITE: () => handZoomCpuDetect(canvas),
+      LITERT_WEBGPU_HAND_ZOOM_DETECT3_COMPOSITE: () => handZoomDetect3OnGpu(canvas),
+      LITERT_WEBGPU_HAND_ZOOM_DETECT3_ZOOM2_COMPOSITE: () => handZoomDetect3Zoom2OnGpu(canvas),
       LITERT_WASM_COMPOSITE: async () => {
         preprocess(smallCtx, canvas, host, kind);
         return infer(wasmModel, environment, host, kind);
@@ -209,7 +265,7 @@ async function main() {
       for (let k = 0; k < REPEAT; k++)
         for (const [mode, segment] of Object.entries(PATHS).filter(([m]) => !MODES || MODES.includes(m))) {
           const seg = [], total = [];
-          let zoomed = 0;
+          let zoomed = 0, hands = 0;
           for (let i = 0; i < WARMUP + FRAMES; i++) {
             ctx.fillStyle = "#000";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -220,13 +276,14 @@ async function main() {
             composite(canvas, bg);
             gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
             const t2 = performance.now();
-            if (i >= WARMUP) { seg.push(t1 - t0); total.push(t2 - t0); zoomed += !!bg.box; }
+            if (i >= WARMUP) { seg.push(t1 - t0); total.push(t2 - t0); zoomed += !!bg.box; hands += bg.hands?.length ?? 0; }
             if (mode === "LITERT_WEBGPU_ZOOM_EMA_ALWAYS_COMPOSITE" && k === 0)
               (out.ema_boxes[input] ??= []).push({ raw: zoomBox(bg.first, { maxArea: Infinity }), box: bg.box && [...bg.box] });
           }
-          out.results.push({ mode, input, frames: FRAMES, zoomed_frames: zoomed, segment_ms: stat(seg), with_readback_ms: stat(total) });
+          out.results.push({ mode, input, frames: FRAMES, zoomed_frames: zoomed, hand_boxes: hands, segment_ms: stat(seg), with_readback_ms: stat(total) });
         }
     }
+    landmarkers.forEach((l) => l.close());
     model.delete();
     wasmModel.delete();
   } catch (e) {
