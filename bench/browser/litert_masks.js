@@ -1,8 +1,11 @@
 import { loadLiteRt, loadAndCompile, Environment } from "./vendor/litertjs/core/dist/index.js";
 import { SIZE, areaResize, modelKind, preprocess, infer } from "./litert_core.js";
-import { gpuSegmenter, gpuZoomSegmenter, zoomedAt } from "./litert_gpu.js";
+import { gpuSegmenter, gpuZoomSegmenter, gpuHandZoomSegmenter, handBoxes, handZoomedAt, zoomedAt } from "./litert_gpu.js";
+import { FilesetResolver, HandLandmarker } from "./vendor/package/vision_bundle.mjs";
 
 const MASK_MAX = 1024;
+const HAND_K = 6;
+const FEATHER = 8;
 const NO_PERSON = new Float32Array(SIZE * SIZE).fill(1);
 const [source, list, framing, path = "cpu", modelName = "selfie_multiclass_256x256"] = location.hash.slice(1).split("/");
 const SOURCES = {
@@ -25,7 +28,7 @@ function cropBox(w, h) {
 async function main() {
   const out = { userAgent: navigator.userAgent, source, list, framing, path, model: modelName, images: 0, errors: [] };
   try {
-    if (!SOURCES[source] || !["crop43", "whole"].includes(framing) || !["cpu", "wasm", "gpu", "zoom", "first", "second"].includes(path)) throw new Error(`bad hash: ${location.hash}`);
+    if (!SOURCES[source] || !["crop43", "whole"].includes(framing) || !["cpu", "wasm", "gpu", "zoom", "first", "second", "hand"].includes(path)) throw new Error(`bad hash: ${location.hash}`);
     const adapter = await navigator.gpu.requestAdapter();
     const device = await adapter.requestDevice({ requiredFeatures: [...adapter.features].filter((f) => f === "shader-f16") });
     await loadLiteRt("./vendor/litertjs/core/wasm/");
@@ -40,7 +43,16 @@ async function main() {
     const maskCtx = maskCanvas.getContext("2d");
     const host = new Float32Array(SIZE * SIZE * 3);
     const area = areaResize(modelName);
-    const segment = path === "gpu" ? gpuSegmenter(device, model, environment, { area }) : ["zoom", "first", "second"].includes(path) ? gpuZoomSegmenter(device, model, environment, { area }) : async (frame) => {
+    // "hand" is the hand zoom of litert.html (#158): HandLandmarker in IMAGE mode, since the frames are unrelated photos.
+    let detect = null;
+    if (path === "hand") {
+      const fileset = await FilesetResolver.forVisionTasks("./vendor/package/wasm");
+      const landmarker = await HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: "../../models/hand_landmarker.task", delegate: "GPU" }, runningMode: "IMAGE", numHands: 2,
+      });
+      detect = (source) => handBoxes(landmarker.detect(source).landmarks, source.naturalWidth ?? source.width, source.naturalHeight ?? source.height, HAND_K);
+    }
+    const segment = path === "hand" ? gpuHandZoomSegmenter(device, model, environment, detect, { area }) : path === "gpu" ? gpuSegmenter(device, model, environment, { area }) : ["zoom", "first", "second"].includes(path) ? gpuZoomSegmenter(device, model, environment, { area }) : async (frame) => {
       preprocess(smallCtx, frame, host, kind);
       return infer(model, environment, host, kind);
     };
@@ -60,13 +72,16 @@ async function main() {
         }
         const bg = await segment(frame);
         let target = maskCanvas;
-        if (["zoom", "first", "second"].includes(path)) {
+        if (["zoom", "first", "second", "hand"].includes(path)) {
           // The second pass has finer detail than SIZE×SIZE inside the box, so the mask is written at frame resolution
           // (long side capped at MASK_MAX; the evaluators resize it to the image). "first" and "second" write one pass
           // each the same way, to split a difference between the resolution, the first pass, and the second pass.
           if (bg.box) boxes[stem] = bg.box;
+          if (bg.hands?.length) boxes[stem] = bg.hands.map((h) => h.box);
           const pass = path === "first" ? { ...bg, box: null } : path === "second" ? { ...bg, first: NO_PERSON } : bg;
           const fw = frame.naturalWidth ?? frame.width, fh = frame.naturalHeight ?? frame.height;
+          const feather = [640 / FEATHER, 640 / FEATHER * fh / fw];
+          const at = path === "hand" ? (u, v) => handZoomedAt(pass, u, v, feather) : (u, v) => zoomedAt(pass, u, v);
           const scale = Math.min(1, MASK_MAX / Math.max(fw, fh));
           const w = Math.round(fw * scale), h = Math.round(fh * scale);
           Object.assign(fullCanvas, { width: w, height: h });
@@ -74,7 +89,7 @@ async function main() {
           const pixels = ctx.createImageData(w, h);
           for (let y = 0; y < h; y++)
             for (let x = 0; x < w; x++) {
-              const v = Math.round((1 - zoomedAt(pass, (x + 0.5) / w, (y + 0.5) / h)) * 255);
+              const v = Math.round((1 - at((x + 0.5) / w, (y + 0.5) / h)) * 255);
               pixels.data.set([v, v, v, 255], (y * w + x) * 4);
             }
           ctx.putImageData(pixels, 0, 0);
