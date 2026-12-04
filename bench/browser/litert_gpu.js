@@ -25,14 +25,16 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   rgb[o + 2u] = c.b;
 }`;
 
-const backgroundShader = (kind) => /* wgsl */ `
+const backgroundShader = (kind, skin) => /* wgsl */ `
 @group(0) @binding(0) var<storage, read> out: array<f32>;
 @group(0) @binding(1) var<storage, read_write> bg: array<f32>;
+${skin ? "@group(0) @binding(2) var<storage, read_write> skin: array<f32>;" : ""}
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
   if (i >= ${SIZE * SIZE}u) { return; }
   ${kind.wgsl}
+  ${skin ? kind.skinWgsl : ""}
 }`;
 
 export const FULL_FRAME = [0, 0, 1, 1];
@@ -41,12 +43,15 @@ export const FULL_FRAME = [0, 0, 1, 1];
 // box = [x, y, width, height] in normalized frame coordinates selects the region that is resized to the model input.
 // area averages an n×n grid of bilinear taps over each output pixel's footprint (areaResize in litert_core.js); otherwise
 // each output pixel is one bilinear tap.
-// The result is written into `out` (default: one array that every call overwrites).
-export function gpuSegmenter(device, model, environment, { area = false } = {}) {
+// The result is written into `out` (default: one array that every call overwrites). With skin, the body-skin map
+// (1 body skin, 2 face skin, 0 otherwise) is computed too and copied into `skinOut` when a call passes one; multiclass only.
+export function gpuSegmenter(device, model, environment, { area = false, skin = false } = {}) {
   const kind = modelKind(model);
+  if (skin && !kind.skinWgsl) throw new Error(`${kind.name} has no skin channel`);
+  const planes = skin ? 2 : 1;
   const rgb = device.createBuffer({ size: SIZE * SIZE * 3 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const bg = device.createBuffer({ size: SIZE * SIZE * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const readback = device.createBuffer({ size: SIZE * SIZE * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+  const bg = device.createBuffer({ size: SIZE * SIZE * 4 * planes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+  const readback = device.createBuffer({ size: SIZE * SIZE * 4 * planes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
   const boxBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
   const prePipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: preprocessShader(kind, area) }), entryPoint: "main" } });
@@ -65,20 +70,21 @@ export function gpuSegmenter(device, model, environment, { area = false } = {}) 
         { binding: 3, resource: { buffer: boxBuf } }],
     });
   };
-  const smPipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: backgroundShader(kind) }), entryPoint: "main" } });
+  const smPipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: backgroundShader(kind, skin) }), entryPoint: "main" } });
   const smGroups = new WeakMap();
   const smGroup = (logits) => {
     if (!smGroups.has(logits))
       smGroups.set(logits, device.createBindGroup({
         layout: smPipe.getBindGroupLayout(0),
-        entries: [{ binding: 0, resource: { buffer: logits } }, { binding: 1, resource: { buffer: bg } }],
+        entries: [{ binding: 0, resource: { buffer: logits } }, { binding: 1, resource: { buffer: bg, size: SIZE * SIZE * 4 } },
+          ...(skin ? [{ binding: 2, resource: { buffer: bg, offset: SIZE * SIZE * 4, size: SIZE * SIZE * 4 } }] : [])],
       }));
     return smGroups.get(logits);
   };
   const input = new Tensor(rgb, [1, SIZE, SIZE, 3], "float32", environment);
   const shared = new Float32Array(SIZE * SIZE);
 
-  return async (source, box = FULL_FRAME, out = shared, upload = true) => {
+  return async (source, box = FULL_FRAME, out = shared, upload = true, skinOut = null) => {
     if (upload) {
       const width = source.naturalWidth ?? source.width, height = source.naturalHeight ?? source.height;
       frameTexture(width, height);
@@ -101,10 +107,13 @@ export function gpuSegmenter(device, model, environment, { area = false } = {}) 
     pass.setBindGroup(0, smGroup(logits));
     pass.dispatchWorkgroups(SIZE * SIZE / 64);
     pass.end();
-    enc.copyBufferToBuffer(bg, 0, readback, 0, SIZE * SIZE * 4);
+    const bytes = SIZE * SIZE * 4 * (skinOut ? 2 : 1);
+    enc.copyBufferToBuffer(bg, 0, readback, 0, bytes);
     device.queue.submit([enc.finish()]);
-    await readback.mapAsync(GPUMapMode.READ);
-    out.set(new Float32Array(readback.getMappedRange()));
+    await readback.mapAsync(GPUMapMode.READ, 0, bytes);
+    const planesOut = new Float32Array(readback.getMappedRange(0, bytes));
+    out.set(planesOut.subarray(0, SIZE * SIZE));
+    skinOut?.set(planesOut.subarray(SIZE * SIZE));
     readback.unmap();
     res.delete();
     return out;
@@ -169,32 +178,70 @@ export function zoomedAt({ first, second, box }, u, v) {
 }
 
 const MIN_SIDE = 8;
+const SKIN_GRID = 4;
+const SKIN_MIN_SHARE = 0.002;
 
-// Square of side k times the landmark extent around each hand, centred on the landmark box and clipped to the frame, as
-// [x, y, width, height] in normalized frame coordinates (the square of bench/hand_zoom.py). `hands` are HandLandmarker landmarks.
-export function handBoxes(hands, width, height, k) {
-  return hands.flatMap((lm) => {
-    const xs = lm.map((p) => p.x * width), ys = lm.map((p) => p.y * height);
-    const [ax, bx, ay, by] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const cx = (ax + bx) / 2, cy = (ay + by) / 2, r = Math.max(bx - ax, by - ay) * k / 2;
-    const x0 = Math.trunc(Math.max(0, cx - r)), y0 = Math.trunc(Math.max(0, cy - r));
-    const x1 = Math.trunc(Math.min(width, cx + r)), y1 = Math.trunc(Math.min(height, cy + r));
-    return x1 - x0 >= MIN_SIDE && y1 - y0 >= MIN_SIDE ? [[x0 / width, y0 / height, (x1 - x0) / width, (y1 - y0) / height]] : [];
-  });
+// Square of side k times max(extentX, extentY), at most cap, around (cx, cy), all in frame pixels, clipped to the frame, as
+// [x, y, width, height] in normalized frame coordinates (the square of bench/hand_zoom.py); null when a side is below MIN_SIDE.
+function square(cx, cy, extentX, extentY, width, height, k, cap = Infinity) {
+  const r = Math.min(Math.max(extentX, extentY) * k, cap) / 2;
+  const x0 = Math.trunc(Math.max(0, cx - r)), y0 = Math.trunc(Math.max(0, cy - r));
+  const x1 = Math.trunc(Math.min(width, cx + r)), y1 = Math.trunc(Math.min(height, cy + r));
+  return x1 - x0 >= MIN_SIDE && y1 - y0 >= MIN_SIDE ? [x0 / width, y0 / height, (x1 - x0) / width, (y1 - y0) / height] : null;
 }
 
-// The whole frame, then one more pass on each hand's square (handBoxes); the compositor pastes each hand mask back with a
-// feathered edge. detect(source) returns HandLandmarker landmarks. detectEvery > 1 reuses the boxes of the last detection;
-// zoomEvery > 1 reuses the last hand masks with their own boxes, unless the number of hands changed.
-export function gpuHandZoomSegmenter(device, model, environment, detect, { k = 6, area = false, detectEvery = 1, zoomEvery = 1 } = {}) {
-  const segment = gpuSegmenter(device, model, environment, { area });
-  const first = new Float32Array(SIZE * SIZE);
+// One square per hand around its landmark box. `hands` are HandLandmarker landmarks.
+export function handBoxes(hands, width, height, k) {
+  return hands.map((lm) => {
+    const xs = lm.map((p) => p.x * width), ys = lm.map((p) => p.y * height);
+    const [ax, bx, ay, by] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    return square((ax + bx) / 2, (ay + by) / 2, bx - ax, by - ay, width, height, k);
+  }).filter(Boolean);
+}
+
+// One square per body-skin blob (4-connected on every SKIN_GRID-th cell of the SIZE×SIZE skin map), largest first, for the
+// blobs that cover at least SKIN_MIN_SHARE of the grid and touch no face skin. A blob touching the face is the neck or chest;
+// dropping it halves the boxes. The side is capped at the frame's shorter side, so a centred box is not clipped to a
+// rectangle that the second pass would stretch; a box near an edge still is (#161).
+export function skinBoxes(skin, width, height, k, count = 2) {
+  const n = SIZE / SKIN_GRID, seen = new Uint8Array(n * n), stack = [], blobs = [];
+  const cell = (x, y) => skin[y * SKIN_GRID * SIZE + x * SKIN_GRID], on = (x, y) => cell(x, y) === 1;
+  for (let start = 0; start < n * n; start++) {
+    if (seen[start] || !on(start % n, Math.floor(start / n))) continue;
+    let area = 0, ax = n, bx = -1, ay = n, by = -1, face = false;
+    seen[start] = 1;
+    stack.push(start);
+    while (stack.length) {
+      const c = stack.pop(), x = c % n, y = (c - x) / n;
+      area++;
+      ax = Math.min(ax, x); bx = Math.max(bx, x); ay = Math.min(ay, y); by = Math.max(by, y);
+      for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (u < 0 || u >= n || v < 0 || v >= n) continue;
+        face ||= cell(u, v) === 2;
+        if (!seen[v * n + u] && on(u, v)) { seen[v * n + u] = 1; stack.push(v * n + u); }
+      }
+    }
+    if (!face && area >= SKIN_MIN_SHARE * n * n) blobs.push({ area, ax, bx: bx + 1, ay, by: by + 1 });
+  }
+  const sx = width / n, sy = height / n;
+  return blobs.sort((a, b) => b.area - a.area).slice(0, count)
+    .map((b) => square((b.ax + b.bx) / 2 * sx, (b.ay + b.by) / 2 * sy, (b.bx - b.ax) * sx, (b.by - b.ay) * sy, width, height, k, Math.min(width, height)))
+    .filter(Boolean);
+}
+
+// The whole frame, then one more pass on each hand's square; the compositor pastes each hand mask back with a feathered
+// edge. findBoxes(source, skin) returns the squares; skin is the first pass's body-skin map when the skin option is set.
+// detectEvery > 1 reuses the boxes of the last search; zoomEvery > 1 reuses the last hand masks with their own boxes,
+// unless the number of hands changed.
+export function gpuHandZoomSegmenter(device, model, environment, findBoxes, { area = false, skin = false, detectEvery = 1, zoomEvery = 1 } = {}) {
+  const segment = gpuSegmenter(device, model, environment, { area, skin });
+  const first = new Float32Array(SIZE * SIZE), skinMap = skin ? new Float32Array(SIZE * SIZE) : null;
   const masks = [new Float32Array(SIZE * SIZE), new Float32Array(SIZE * SIZE)];
   let frame = 0, boxes = [], hands = [];
   return async (source) => {
-    await segment(source, FULL_FRAME, first);
-    if (frame % detectEvery === 0)
-      boxes = handBoxes(detect(source), source.width, source.height, k).slice(0, masks.length);
+    const search = frame % detectEvery === 0;
+    await segment(source, FULL_FRAME, first, true, search ? skinMap : null);
+    if (search) boxes = findBoxes(source, skinMap).slice(0, masks.length);
     if (frame % zoomEvery === 0 || hands.length !== boxes.length) {
       for (let i = 0; i < boxes.length; i++) await segment(source, boxes[i], masks[i], false);
       hands = boxes.map((box, i) => ({ box, mask: masks[i] }));

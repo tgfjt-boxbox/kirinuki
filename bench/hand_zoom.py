@@ -13,9 +13,16 @@ landmark box and clipped to the frame, runs again; the result is pasted back wit
 FEATHER pixels (of a 640-wide frame). Where two squares overlap, their estimates are averaged by blend weight, so
 the result does not depend on the order of the hands. K = 0 writes the one-pass mask. Masks are <stem>.png person probabilities at
 frame size. A crop of only the hand is not a person to multiclass: K below 3 loses the hand (#156).
+A K written sN takes the squares from the one-pass result instead of HandLandmarker (#161): the body-skin blobs (argmax channel 2,
+4-connected on every SKIN_GRID-th pixel) that cover at least SKIN_MIN_SHARE of the grid and touch no face skin (channel 3), the
+2 largest, each a square of N times its extent but no larger than the frame's shorter side. A blob touching the face is the
+neck or chest. Without the cap a big blob's square overflows the frame and is clipped to a rectangle, which the second pass
+stretches to a square: palm_300 fingers +0.031 instead of +0.064 (#161). bench/browser/litert_gpu.js
+skinBoxes does the same on the 256x256 output.
 """
 import json
 import sys
+from collections import deque
 from pathlib import Path
 
 import mediapipe as mp
@@ -30,26 +37,62 @@ KIRINUKI = Path(__file__).resolve().parent.parent
 HAGRID = KIRINUKI / "data" / "hagrid_v1"
 FEATHER = 8
 MIN_SIDE = 8
+SKIN_GRID = 4
+SKIN_MIN_SHARE = 0.002
 
 
 def image(rgb):
     return mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
 
 
+def square(lo, hi, k, w, h, cap=np.inf):
+    c, r = (lo + hi) / 2, min((hi - lo).max() * k, cap) / 2
+    x0, y0, x1, y1 = int(max(0, c[0] - r)), int(max(0, c[1] - r)), int(min(w, c[0] + r)), int(min(h, c[1] + r))
+    return (x0, y0, x1, y1) if x1 - x0 >= MIN_SIDE and y1 - y0 >= MIN_SIDE else None
+
+
 def hand_boxes(detector, rgb, k):
     h, w, _ = rgb.shape
     for hand in detector.detect(image(rgb)).hand_landmarks:
         lm = np.array([(q.x * w, q.y * h) for q in hand])
-        c, r = (lm.min(0) + lm.max(0)) / 2, (lm.max(0) - lm.min(0)).max() * k / 2
-        x0, y0, x1, y1 = int(max(0, c[0] - r)), int(max(0, c[1] - r)), int(min(w, c[0] + r)), int(min(h, c[1] + r))
-        if x1 - x0 >= MIN_SIDE and y1 - y0 >= MIN_SIDE:
-            yield x0, y0, x1, y1
+        yield square(lm.min(0), lm.max(0), k, w, h)
 
 
-def zoomed(person, detector, rgb, full, k):
+def skin_blobs(category):
+    skin, face = category == 2, category == 3
+    h, w = skin.shape
+    seen = np.zeros_like(skin)
+    blobs = []
+    for start in zip(*np.nonzero(skin)):
+        if seen[start]:
+            continue
+        seen[start] = True
+        queue, cells, touches_face = deque([start]), [], False
+        while queue:
+            y, x = queue.popleft()
+            cells.append((x, y))
+            for v, u in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= v < h and 0 <= u < w:
+                    touches_face |= bool(face[v, u])
+                    if skin[v, u] and not seen[v, u]:
+                        seen[v, u] = True
+                        queue.append((v, u))
+        if not touches_face and len(cells) >= SKIN_MIN_SHARE * skin.size:
+            blobs.append(np.array(cells))
+    return sorted(blobs, key=len, reverse=True)[:2]
+
+
+def skin_boxes(masks, k):
+    h, w = masks[0].shape
+    category = np.argmax(np.stack(masks), 0)[::SKIN_GRID, ::SKIN_GRID]
+    for cells in skin_blobs(category):
+        yield square(cells.min(0) * SKIN_GRID, (cells.max(0) + 1) * SKIN_GRID, k, w, h, min(w, h))
+
+
+def zoomed(person, boxes, rgb, full):
     num, den = np.zeros_like(full), np.zeros_like(full)
     feather = FEATHER * rgb.shape[1] / 640
-    for x0, y0, x1, y1 in hand_boxes(detector, rgb, k):
+    for x0, y0, x1, y1 in filter(None, boxes):
         yy, xx = np.mgrid[y0:y1, x0:x1]
         wgt = np.clip(np.minimum.reduce([xx - x0, x1 - 1 - xx, yy - y0, y1 - 1 - yy]) / feather, 0, 1)
         num[y0:y1, x0:x1] += wgt * person(rgb[y0:y1, x0:x1])
@@ -65,14 +108,22 @@ def run(jobs, out_dir, ks):
         output_confidence_masks=True))
     detector = landmarker()
 
+    def masks(rgb):
+        # numpy_view points into MediaPipe's buffer, which the next segment call overwrites.
+        return [m.numpy_view().squeeze().copy() for m in seg.segment(image(rgb)).confidence_masks]
+
     def person(rgb):
-        return 1.0 - seg.segment(image(rgb)).confidence_masks[0].numpy_view().squeeze()
+        return 1.0 - masks(rgb)[0]
 
     done = 0
     for rgb, name, stem in jobs:
-        full = person(rgb)
+        first = masks(rgb)
+        full = 1.0 - first[0]
         for k in ks:
-            p = full if float(k) == 0 else zoomed(person, detector, rgb, full, float(k))
+            if k.startswith("s"):
+                p = zoomed(person, skin_boxes(first, float(k[1:])), rgb, full)
+            else:
+                p = full if float(k) == 0 else zoomed(person, hand_boxes(detector, rgb, float(k)), rgb, full)
             d = Path(out_dir.replace("{list}", name).replace("{k}", k))
             d.mkdir(parents=True, exist_ok=True)
             Image.fromarray(np.round(np.clip(p, 0, 1) * 255).astype(np.uint8)).save(d / f"{stem}.png")

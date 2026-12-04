@@ -1,6 +1,6 @@
 import { loadLiteRt, loadAndCompile, Environment, getGlobalLiteRt } from "./vendor/litertjs/core/dist/index.js";
 import { SIZE, areaResize, modelKind, preprocess, infer } from "./litert_core.js";
-import { gpuSegmenter, gpuZoomSegmenter, gpuHandZoomSegmenter, zoomBox } from "./litert_gpu.js";
+import { gpuSegmenter, gpuZoomSegmenter, gpuHandZoomSegmenter, handBoxes, skinBoxes, zoomBox } from "./litert_gpu.js";
 import { FilesetResolver, HandLandmarker, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
 const [hashInput, hashRepeat, hashF16, hashModel, hashModes, hashCanvas] = location.hash.slice(1).split("/");
@@ -15,6 +15,7 @@ const WARMUP = 20;
 const FRAMES = 100;
 const BOX_EMA = 0.3;
 const HAND_K = 6;
+const SKIN_K = 3;
 const FEATHER = 8;
 // Frame width, height, the image's scale relative to covering the frame and a horizontal shift. static720 and static1080 are
 // static at common camera sizes; nohand is static with the raised hand shifted out of the frame.
@@ -213,7 +214,10 @@ async function main() {
       baseOptions: { modelAssetPath: "../../models/hand_landmarker.task", delegate }, runningMode: "VIDEO", numHands: 2,
     })));
     const [detect, detectCpu] = landmarkers.map((l) => (source) => l.detectForVideo(source, performance.now()).landmarks);
-    const handZoom = (options, d = detect) => gpuHandZoomSegmenter(device, model, environment, d, { k: HAND_K, area, ...options });
+    const byLandmarks = (d) => (source) => handBoxes(d(source), source.width, source.height, HAND_K);
+    const handZoom = (options, d = detect) => gpuHandZoomSegmenter(device, model, environment, byLandmarks(d), { area, ...options });
+    const bySkin = (source, skin) => skinBoxes(skin, source.width, source.height, SKIN_K);
+    const skinZoomOnGpu = kind.skinWgsl ? gpuHandZoomSegmenter(device, model, environment, bySkin, { area, skin: true }) : null;
     const handZoomOnGpu = handZoom(), handZoomDetect3OnGpu = handZoom({ detectEvery: 3 });
     const handZoomDetect3Zoom2OnGpu = handZoom({ detectEvery: 3, zoomEvery: 2 });
     const handZoomCpuDetect = handZoom({}, detectCpu);
@@ -243,6 +247,7 @@ async function main() {
       },
       LITERT_WEBGPU_HAND_ZOOM_COMPOSITE: () => handZoomOnGpu(canvas),
       LITERT_WEBGPU_HAND_ZOOM_CPU_DETECT_COMPOSITE: () => handZoomCpuDetect(canvas),
+      LITERT_WEBGPU_SKIN_ZOOM_COMPOSITE: () => skinZoomOnGpu(canvas),
       LITERT_WEBGPU_HAND_ZOOM_DETECT3_COMPOSITE: () => handZoomDetect3OnGpu(canvas),
       LITERT_WEBGPU_HAND_ZOOM_DETECT3_ZOOM2_COMPOSITE: () => handZoomDetect3Zoom2OnGpu(canvas),
       LITERT_WASM_COMPOSITE: async () => {
