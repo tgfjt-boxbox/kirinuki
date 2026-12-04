@@ -1,4 +1,4 @@
-// HandLandmarker off the main thread (#171). The page posts { bitmap, ts } and gets { landmarks } back.
+// HandLandmarker off the main thread (#171). The page posts { bitmap, ts } and gets { landmarks } or { error } back.
 import { FilesetResolver, HandLandmarker } from "./vendor/package/vision_bundle.mjs";
 
 // MediaPipe loads its wasm glue with importScripts, which module workers do not allow; load it with a synchronous fetch.
@@ -16,8 +16,12 @@ const landmarker = await HandLandmarker.createFromOptions(fileset, {
   baseOptions: { modelAssetPath: "../../models/hand_landmarker.task", delegate: "GPU" }, runningMode: "VIDEO", numHands: 2,
 });
 onmessage = ({ data: { bitmap, ts } }) => {
-  const { landmarks } = landmarker.detectForVideo(bitmap, ts);
-  bitmap.close();
-  postMessage({ landmarks });
+  try {
+    postMessage({ landmarks: landmarker.detectForVideo(bitmap, ts).landmarks });
+  } catch (e) {
+    postMessage({ error: String(e && e.stack || e) });
+  } finally {
+    bitmap.close();
+  }
 };
 postMessage({ ready: true });
