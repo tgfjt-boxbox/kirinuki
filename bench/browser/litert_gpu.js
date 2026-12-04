@@ -201,7 +201,8 @@ export function handBoxes(hands, width, height, k) {
 
 // One square per body-skin blob (4-connected on every SKIN_GRID-th cell of the SIZE×SIZE skin map), largest first, for the
 // blobs that cover at least SKIN_MIN_SHARE of the grid and touch no face skin. A blob touching the face is the neck or chest;
-// dropping it halves the boxes. The side is capped at the frame's shorter side so that the clipped box stays square (#161).
+// dropping it halves the boxes. The side is capped at the frame's shorter side, so a centred box is not clipped to a
+// rectangle that the second pass would stretch; a box near an edge still is (#161).
 export function skinBoxes(skin, width, height, k, count = 2) {
   const n = SIZE / SKIN_GRID, seen = new Uint8Array(n * n), stack = [], blobs = [];
   const cell = (x, y) => skin[y * SKIN_GRID * SIZE + x * SKIN_GRID], on = (x, y) => cell(x, y) === 1;
