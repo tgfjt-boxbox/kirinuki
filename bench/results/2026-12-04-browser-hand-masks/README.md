@@ -35,7 +35,7 @@ EasyPortrait 4,000枚（`ep.txt`。base はブラウザの1回の経路の `zep4
 
 ブラウザの手の拡大は、同じ経路の1回の推定と差がない。目標1の条件（EasyPortrait の人物 IoU が 98.03% を下回らない）を満たす。py6f の −0.0003 は Python とブラウザの経路の違いで、1回だけの Python（k0）でも同じだけ出る（`bench/results/2026-12-04-skin-boxes/ep.txt`）。
 
-手が見つかった画像はブラウザで 64枚、Python の K=6 でマスクが変わった画像は 62枚で、重なりは 54枚（`ep.json` の `boxes` と `bench/results/2026-12-03-hand-zoom/ep_hand_ids.txt`）。HandLandmarker の Web 版と Python 版で、検出がわずかに違う。
+手が見つかった画像はブラウザで 64枚、Python の K=6 でマスクが変わった画像は 62枚で、重なりは 54枚（`ep_run.json` の `boxes` と `bench/results/2026-12-03-hand-zoom/ep_hand_ids.txt`）。HandLandmarker の Web 版と Python 版で、検出がわずかに違う。
 
 ## まだ見ていないこと
 
