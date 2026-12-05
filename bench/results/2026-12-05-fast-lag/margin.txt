@@ -1,0 +1,2 @@
+peace_300: hands 148, room px p10 44, p50 181; share of hands lost after 32 px 0.09, 64 px 0.13, 128 px 0.27, 224 px 0.89
+palm_300: hands 160, room px p10 17, p50 138; share of hands lost after 32 px 0.12, 64 px 0.21, 128 px 0.42, 224 px 0.89
