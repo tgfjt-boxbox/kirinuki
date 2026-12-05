@@ -2,19 +2,22 @@
 
 usage (from kirinuki/):
   .venv/bin/python bench/hand_flicker.py OUT.json [--list LIST] [--limit N] [--frames F] [--step PX] [--scale S]
-      [--lags K[,K]] [--skip N]
+      [--lags K[,K]] [--skip N] [--path pan|turn]
 
 Each clip pans a 640x480 window over a HaGRID still upscaled by SCALE, STEP pixels per frame on both axes, as
 flicker.py does. Consecutive masks (person probability >= 0.5) are compared on their overlap in source coordinates.
 flicker = |A xor B| / |A or B|, xor_px = |A xor B| in pixels, so a change at the hand is not diluted by the body.
 off_6f = |M xor M_6f| in pixels between a configuration's mask and the 6f mask of the same frame, over the scored
-frames: flicker does not see a held box that has lost the hand, off_6f does.
+frames: flicker does not see a held box that has lost the hand, off_6f does. --path turn pans out for the first half of
+the clip and back for the second, so a box predicted from the motion overshoots at the turn.
 Configurations: base is the one pass; 6f runs HandLandmarker on every frame; 6f_every3 runs it on every third frame and
 holds those boxes in frame coordinates in between, as gpuHandZoomSegmenter's detectEvery = 3 does in the browser;
 6f_every3_lagK models the browser's worker path (#171, #182): a request goes out on every third frame that has no
-request in flight, and its boxes replace the held ones K frames later. s3fm takes the boxes from the skin blobs of each
-frame. Differences are paired against base over clips. --skip N scores only the pairs after frame N, so a lagged
-configuration is not charged for its first frames without boxes, which the browser pays once per session.
+request in flight, and its boxes replace the held ones K frames later. A _shift suffix (#186) moves each held hand by
+the velocity between it and the nearest hand of the detection before, out to the current frame, before the box is
+made. s3fm takes the boxes from the skin blobs of each frame. Differences are paired against base over clips. --skip N
+scores only the pairs after frame N, so a lagged configuration is not charged for its first frames without boxes,
+which the browser pays once per session.
 """
 import argparse
 import json
@@ -24,7 +27,7 @@ import numpy as np
 from PIL import Image
 
 from cutout import to_640x480
-from hand_zoom import KIRINUKI, hand_boxes, image, landmarker, skin_boxes, vision, BaseOptions, zoomed
+from hand_zoom import KIRINUKI, image, landmarker, skin_boxes, square, vision, BaseOptions, zoomed
 
 W, H = 640, 480
 SCALE = 1.1
@@ -40,16 +43,18 @@ def configs(seg, detector, lags):
     def base(rgb, first, i, st):
         return 1.0 - first[0]
 
-    def every(n, lag=0):
+    def every(n, lag=0, shift=False):
         def run(rgb, first, i, st):
             if "due" not in st:
                 if st["idle"] % n == 0:
-                    st["pending"], st["due"] = list(hand_boxes(detector, rgb, 6, fit=True)), i + lag
+                    st["pending"], st["due"] = (i, hands(detector, rgb)), i + lag
                 st["idle"] += 1
             if st.get("due", i + 1) <= i:
-                st["boxes"] = st.pop("pending")
+                st["prev"], st["held"] = st.get("held"), st.pop("pending")
                 del st["due"]
-            return zoomed(person, st["boxes"], rgb, 1.0 - first[0])
+            held = st.get("held", (i, []))
+            moved = predicted(st.get("prev"), held, i) if shift else held[1]
+            return zoomed(person, [square(lo, hi, 6, W, H, fit=True) for lo, hi in moved], rgb, 1.0 - first[0])
         return run
 
     def s3fm(rgb, first, i, st):
@@ -57,7 +62,30 @@ def configs(seg, detector, lags):
 
     runs = {"base": base, "6f": every(1), "6f_every3": every(3), "s3fm": s3fm}
     runs.update({f"6f_every3_lag{k}": every(3, k) for k in lags})
+    runs.update({f"6f_every3_lag{k}_shift" if k else "6f_every3_shift": every(3, k, True) for k in [0, *lags]})
     return masks, runs
+
+
+def hands(detector, rgb):
+    """The landmark extents (lo, hi) of each detected hand, from which hand_zoom.square makes the box."""
+    h, w, _ = rgb.shape
+    lms = [np.array([(q.x * w, q.y * h) for q in hand]) for hand in detector.detect(image(rgb)).hand_landmarks]
+    return [(lm.min(0), lm.max(0)) for lm in lms]
+
+
+def predicted(prev, held, i):
+    """Moves each held hand by the velocity of its nearest hand in the detection before, out to frame i."""
+    t1, now = held
+    if not prev or not prev[1]:
+        return now
+    t0, before = prev
+    out = []
+    for lo, hi in now:
+        c = (lo + hi) / 2
+        c0 = min(((a + b) / 2 for a, b in before), key=lambda q: np.hypot(*(q - c)))
+        d = (c - c0) * (i - t1) / (t1 - t0)
+        out.append((lo + d, hi + d))
+    return out
 
 
 def pair_flicker(offsets, masks, skip=0):
@@ -87,20 +115,22 @@ def main():
     ap.add_argument("--scale", type=float, default=SCALE)
     ap.add_argument("--lags", default="")
     ap.add_argument("--skip", type=int, default=0)
+    ap.add_argument("--path", choices=("pan", "turn"), default="pan")
     args = ap.parse_args()
 
     seg = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(
         base_options=BaseOptions(model_asset_path=str(KIRINUKI / "models" / "selfie_multiclass_256x256.tflite")),
         output_confidence_masks=True))
     masks, runs = configs(seg, landmarker(), [int(k) for k in args.lags.split(",") if k])
-    offsets = [(i * args.step, i * args.step) for i in range(args.frames)]
+    ticks = [min(i, args.frames - 1 - i) if args.path == "turn" else i for i in range(args.frames)]
+    offsets = [(t * args.step, t * args.step) for t in ticks]
     rows = []
     for line in Path(args.list).read_text().split()[:args.limit]:
         base = to_640x480(Image.open(Path(args.list).parent / line).convert("RGB"))
         src = np.array(base.resize((round(W * args.scale), round(H * args.scale)), Image.BILINEAR))
-        assert (args.frames - 1) * args.step + H <= src.shape[0], "pan leaves the source"
+        assert max(ticks) * args.step + H <= src.shape[0], "pan leaves the source"
         out = {name: [] for name in runs}
-        state = {name: {"idle": 0, "boxes": []} for name in runs}
+        state = {name: {"idle": 0} for name in runs}
         for i, (ox, oy) in enumerate(offsets):
             rgb = np.ascontiguousarray(src[oy:oy + H, ox:ox + W])
             first = masks(rgb)
