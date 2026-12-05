@@ -7,6 +7,8 @@ usage (from kirinuki/):
 Each clip pans a 640x480 window over a HaGRID still upscaled by SCALE, STEP pixels per frame on both axes, as
 flicker.py does. Consecutive masks (person probability >= 0.5) are compared on their overlap in source coordinates.
 flicker = |A xor B| / |A or B|, xor_px = |A xor B| in pixels, so a change at the hand is not diluted by the body.
+off_6f = |M xor M_6f| in pixels between a configuration's mask and the 6f mask of the same frame, over the scored
+frames: flicker does not see a held box that has lost the hand, off_6f does.
 Configurations: base is the one pass; 6f runs HandLandmarker on every frame; 6f_every3 runs it on every third frame and
 holds those boxes in frame coordinates in between, as gpuHandZoomSegmenter's detectEvery = 3 does in the browser;
 6f_every3_lagK models the browser's worker path (#171, #182): a request goes out on every third frame that has no
@@ -107,12 +109,13 @@ def main():
         row = {"image": line}
         for name, ms in out.items():
             f, x = pair_flicker(offsets, ms, args.skip)
-            row[name] = {"flicker": f, "xor_px": x}
+            off = np.mean([(m ^ m6).sum() for m, m6 in zip(ms[args.skip:], out["6f"][args.skip:])])
+            row[name] = {"flicker": f, "xor_px": x, "off_6f": float(off)}
         rows.append(row)
 
     summary = {"clips": len(rows), "frames": args.frames, "step_px": args.step, "skip": args.skip}
     for name in runs:
-        summary[name] = {k: float(np.mean([r[name][k] for r in rows])) for k in ("flicker", "xor_px")}
+        summary[name] = {k: float(np.mean([r[name][k] for r in rows])) for k in ("flicker", "xor_px", "off_6f")}
         if name != "base":
             for k in ("flicker", "xor_px"):
                 m, se, worse, better = paired(rows, name, k)
