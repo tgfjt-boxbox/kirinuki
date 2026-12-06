@@ -80,6 +80,7 @@ function compositor(gl) {
       float w0 = inside(handBox[0], h0) * edgeWeight(handBox[0]), w1 = inside(handBox[1], h1) * edgeWeight(handBox[1]);
       if (w0 + w1 > 0.0) {
         float hand = (w0 * texture(handMask0, h0).r + w1 * texture(handMask1, h1).r) / (w0 + w1);
+        hand = min(hand, bg);
         float a = min(w0 + w1, 1.0);
         bg = a * hand + (1.0 - a) * bg;
       }
@@ -104,7 +105,8 @@ function compositor(gl) {
   const loc = (n) => gl.getUniformLocation(prog, n);
 
   // mask: a background Float32Array, a gpuZoomSegmenter result { first, second, box } or a gpuHandZoomSegmenter result, which
-  // adds hands: [{ box, mask }] blended in over FEATHER pixels of a 640-wide frame (bench/hand_zoom.py).
+  // adds hands: [{ box, mask }] blended in over FEATHER pixels of a 640-wide frame (bench/hand_zoom.py). Inside the squares
+  // the person probability is the larger of the two passes (6fm, #194), so the second pass only adds.
   return (source, mask) => {
     const zoom = mask instanceof Float32Array ? { first: mask, second: null, box: null } : mask;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
