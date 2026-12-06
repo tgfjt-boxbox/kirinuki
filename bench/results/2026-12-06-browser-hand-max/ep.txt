@@ -1,0 +1,70 @@
+4000 images
+base	FP 0.742%	FN 0.180%	mean image IoU 0.98060
+browser6f	FP 0.745%	FN 0.177%	mean image IoU 0.98061
+browser6fm	FP 0.747%	FN 0.176%	mean image IoU 0.98058
+browser6f - base: IoU +0.00001 se 0.00004
+browser6f - base: FN -0.00302 se 0.00154
+browser6f - base: FP +0.00260 se 0.00274
+browser6fm - base: IoU -0.00002 se 0.00004
+browser6fm - base: FN -0.00420 se 0.00182
+browser6fm - base: FP +0.00508 se 0.00270
+
+## area = <35%
+570 images
+base	FP 0.767%	FN 0.117%	mean image IoU 0.97257
+browser6f	FP 0.790%	FN 0.109%	mean image IoU 0.97231
+browser6fm	FP 0.791%	FN 0.108%	mean image IoU 0.97229
+browser6f - base: IoU -0.00026 se 0.00021
+browser6f - base: FN -0.00790 se 0.00744
+browser6f - base: FP +0.02272 se 0.01883
+browser6fm - base: IoU -0.00028 se 0.00021
+browser6fm - base: FN -0.00865 se 0.00745
+browser6fm - base: FP +0.02404 se 0.01886
+
+## area = 35-50%
+1957 images
+base	FP 0.667%	FN 0.139%	mean image IoU 0.98202
+browser6f	FP 0.666%	FN 0.139%	mean image IoU 0.98204
+browser6fm	FP 0.669%	FN 0.138%	mean image IoU 0.98201
+browser6f - base: IoU +0.00002 se 0.00002
+browser6f - base: FN -0.00019 se 0.00054
+browser6f - base: FP -0.00074 se 0.00081
+browser6fm - base: IoU -0.00001 se 0.00001
+browser6fm - base: FN -0.00112 se 0.00048
+browser6fm - base: FP +0.00174 se 0.00042
+
+## area = >=50%
+1473 images
+base	FP 0.833%	FN 0.259%	mean image IoU 0.98183
+browser6f	FP 0.832%	FN 0.254%	mean image IoU 0.98192
+browser6fm	FP 0.835%	FN 0.253%	mean image IoU 0.98190
+browser6f - base: IoU +0.00009 se 0.00005
+browser6f - base: FN -0.00490 se 0.00296
+browser6f - base: FP -0.00076 se 0.00096
+browser6fm - base: IoU +0.00007 se 0.00006
+browser6fm - base: FN -0.00657 se 0.00397
+browser6fm - base: FP +0.00219 se 0.00054
+
+## side = inside
+690 images
+base	FP 0.934%	FN 0.136%	mean image IoU 0.97270
+browser6f	FP 0.949%	FN 0.130%	mean image IoU 0.97260
+browser6fm	FP 0.953%	FN 0.128%	mean image IoU 0.97256
+browser6f - base: IoU -0.00010 se 0.00014
+browser6f - base: FN -0.00679 se 0.00628
+browser6f - base: FP +0.01507 se 0.01515
+browser6fm - base: IoU -0.00014 se 0.00014
+browser6fm - base: FN -0.00863 se 0.00629
+browser6fm - base: FP +0.01842 se 0.01514
+
+## side = cut_by_side
+3310 images
+base	FP 0.702%	FN 0.189%	mean image IoU 0.98225
+browser6f	FP 0.702%	FN 0.187%	mean image IoU 0.98228
+browser6fm	FP 0.704%	FN 0.186%	mean image IoU 0.98226
+browser6f - base: IoU +0.00003 se 0.00003
+browser6f - base: FN -0.00224 se 0.00133
+browser6f - base: FP -0.00001 se 0.00098
+browser6fm - base: IoU +0.00001 se 0.00004
+browser6fm - base: FN -0.00328 se 0.00177
+browser6fm - base: FP +0.00230 se 0.00084

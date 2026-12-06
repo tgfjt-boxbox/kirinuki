@@ -1,0 +1,14 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  base 0.9093  browser6f 0.9655  browser6fm 0.9712
+  browser6f-base +0.0563 se 0.0089 gained 87 lost 7
+  browser6fm-base +0.0619 se 0.0087 gained 88 lost 0
+  browser6fm-browser6f +0.0056 se 0.0024 gained 8 lost 0
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  base 0.8172  browser6f 0.9060  browser6fm 0.9202
+  browser6f-base +0.0888 se 0.0122 gained 158 lost 20
+  browser6fm-base +0.1030 se 0.0117 gained 160 lost 0
+  browser6fm-browser6f +0.0142 se 0.0033 gained 22 lost 0
+| list | fingers | base | browser6f | browser6fm |
+| --- | --- | --- | --- | --- |
+| peace_300 | 1422 | 0.9093 | 0.9655 (+0.0563 ± 0.0089) | 0.9712 (+0.0619 ± 0.0087) |
+| palm_300 | 1554 | 0.8172 | 0.9060 (+0.0888 ± 0.0122) | 0.9202 (+0.1030 ± 0.0117) |
