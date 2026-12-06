@@ -2,7 +2,7 @@
 
 usage (from kirinuki/):
   .venv/bin/python bench/hand_flicker.py OUT.json [--list LIST] [--limit N] [--frames F] [--step PX] [--scale S]
-      [--lags K[,K]] [--skip N] [--path pan|turn]
+      [--lags K[,K]] [--skip N] [--path pan|turn] [--video]
 
 Each clip pans a 640x480 window over a HaGRID still upscaled by SCALE, STEP pixels per frame on both axes, as
 flicker.py does. Consecutive masks (person probability >= 0.5) are compared on their overlap in source coordinates.
@@ -18,11 +18,14 @@ the velocity between it and the nearest hand of the detection before, out to the
 made. s3fm takes the boxes from the skin blobs of each frame. Differences are paired against base over clips. --skip N
 scores only the pairs after frame N, so a lagged configuration is not charged for its first frames without boxes,
 which the browser pays once per session.
+--video (#188) reads real clips instead: each line of LIST is a video (640x480, relative to LIST) and the 1-based frame
+to start from, and FRAMES consecutive frames are read from a camera that does not move.
 """
 import argparse
 import json
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -100,6 +103,29 @@ def pair_flicker(offsets, masks, skip=0):
     return float(np.mean(flicker)), float(np.mean(xor_px))
 
 
+def panned(args):
+    """(name, frames, offsets) of each synthetic clip: a window panned over an upscaled still."""
+    ticks = [min(i, args.frames - 1 - i) if args.path == "turn" else i for i in range(args.frames)]
+    offsets = [(t * args.step, t * args.step) for t in ticks]
+    for line in Path(args.list).read_text().split()[:args.limit]:
+        base = to_640x480(Image.open(Path(args.list).parent / line).convert("RGB"))
+        src = np.array(base.resize((round(W * args.scale), round(H * args.scale)), Image.BILINEAR))
+        assert max(ticks) * args.step + H <= src.shape[0], "pan leaves the source"
+        yield line, [np.ascontiguousarray(src[oy:oy + H, ox:ox + W]) for ox, oy in offsets], offsets
+
+
+def filmed(args):
+    """(name, frames, offsets) of each real clip: FRAMES consecutive frames of a video from a still camera."""
+    for line in Path(args.list).read_text().splitlines()[:args.limit]:
+        video, start = line.rsplit(" ", 1)
+        cap = cv2.VideoCapture(str(Path(args.list).parent / video))
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(start) - 1)
+        frames = [cap.read()[1] for _ in range(args.frames)]
+        cap.release()
+        assert all(f is not None and f.shape == (H, W, 3) for f in frames), f"cannot read {line}"
+        yield line, [np.ascontiguousarray(f[:, :, ::-1]) for f in frames], [(0, 0)] * args.frames
+
+
 def paired(rows, name, key):
     d = np.array([r[name][key] - r["base"][key] for r in rows])
     return float(d.mean()), float(d.std(ddof=1) / np.sqrt(len(d))), int((d > 0).sum()), int((d < 0).sum())
@@ -116,23 +142,18 @@ def main():
     ap.add_argument("--lags", default="")
     ap.add_argument("--skip", type=int, default=0)
     ap.add_argument("--path", choices=("pan", "turn"), default="pan")
+    ap.add_argument("--video", action="store_true")
     args = ap.parse_args()
 
     seg = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(
         base_options=BaseOptions(model_asset_path=str(KIRINUKI / "models" / "selfie_multiclass_256x256.tflite")),
         output_confidence_masks=True))
     masks, runs = configs(seg, landmarker(), [int(k) for k in args.lags.split(",") if k])
-    ticks = [min(i, args.frames - 1 - i) if args.path == "turn" else i for i in range(args.frames)]
-    offsets = [(t * args.step, t * args.step) for t in ticks]
     rows = []
-    for line in Path(args.list).read_text().split()[:args.limit]:
-        base = to_640x480(Image.open(Path(args.list).parent / line).convert("RGB"))
-        src = np.array(base.resize((round(W * args.scale), round(H * args.scale)), Image.BILINEAR))
-        assert max(ticks) * args.step + H <= src.shape[0], "pan leaves the source"
+    for line, frames, offsets in (filmed if args.video else panned)(args):
         out = {name: [] for name in runs}
         state = {name: {"idle": 0} for name in runs}
-        for i, (ox, oy) in enumerate(offsets):
-            rgb = np.ascontiguousarray(src[oy:oy + H, ox:ox + W])
+        for i, rgb in enumerate(frames):
             first = masks(rgb)
             for name, run in runs.items():
                 out[name].append(run(rgb, first, i, state[name]) >= 0.5)
