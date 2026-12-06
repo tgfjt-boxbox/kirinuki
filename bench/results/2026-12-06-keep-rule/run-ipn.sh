@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage (from kirinuki/): bench/results/2026-12-06-skin-near-hands/run-ipn.sh IPN_DIR OUT_DIR [JOBS]
+# usage (from kirinuki/): bench/results/2026-12-06-keep-rule/run-ipn.sh IPN_DIR OUT_DIR [JOBS]
 # Runs bench/hand_flicker.py over all of IPN Hand as bench/results/2026-12-06-ipn-all/run.sh does (see its README for
 # IPN_DIR), then writes this folder's ipn.md (6fc100 is the new configuration).
 set -eu

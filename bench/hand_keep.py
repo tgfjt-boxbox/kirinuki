@@ -8,7 +8,7 @@ OUT_DIR becomes the rule. hand_zoom.py's m keeps max(zoom, first) inside the squ
 equals max(6f, first) pixel by pixel, so a rule needs only the two masks. A one-pass mask of another size is resized
 bilinearly to the 6f mask as hand_zoom.py --first does (EasyPortrait on the browser's 256x256 mask).
   m      max(6f, first), as 6fm
-  fT     first where first > T/100, else 6f: only confident one-pass pixels come back
+  fT     max(6f, first) where first > T/100, else 6f: only confident one-pass pixels come back
   zS     max(6f, first) where 6f > S/100, else 6f: a square that is sure of background keeps it
   cA     max(6f, first), except the 8-connected pieces that only first puts in the person (at 0.5) with fewer
          than A pixels of the 640x480 frame, which keep 6f: slivers between fingers versus whole lost fingers
