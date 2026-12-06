@@ -1,0 +1,12 @@
+iou − m over 33 masks (± SE of the paired difference)
+base   -0.0243 ± 0.0123  higher 14 lower 18
+k6f    +0.0052 ± 0.0042  higher 25 lower 7
+f60    +0.0042 ± 0.0028  higher 27 lower 5
+f70    +0.0051 ± 0.0038  higher 27 lower 5
+f80    +0.0054 ± 0.0041  higher 25 lower 7
+z30    +0.0032 ± 0.0015  higher 21 lower 6
+c25    +0.0057 ± 0.0019  higher 26 lower 6
+c50    +0.0066 ± 0.0019  higher 27 lower 5
+c100   +0.0076 ± 0.0026  higher 28 lower 4
+c200   +0.0054 ± 0.0032  higher 26 lower 6
+c400   +0.0076 ± 0.0034  higher 27 lower 5
