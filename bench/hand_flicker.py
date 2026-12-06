@@ -2,7 +2,7 @@
 
 usage (from kirinuki/):
   .venv/bin/python bench/hand_flicker.py OUT.json [--list LIST] [--limit N] [--frames F] [--step PX] [--scale S]
-      [--lags K[,K]] [--skip N] [--path pan|turn] [--video]
+      [--lags K[,K]] [--skip N] [--path pan|turn] [--video [--truth DIR]]
 
 Each clip pans a 640x480 window over a HaGRID still upscaled by SCALE, STEP pixels per frame on both axes, as
 flicker.py does. Consecutive masks (person probability >= 0.5) are compared on their overlap in source coordinates.
@@ -19,7 +19,10 @@ made. s3fm takes the boxes from the skin blobs of each frame. Differences are pa
 scores only the pairs after frame N, so a lagged configuration is not charged for its first frames without boxes,
 which the browser pays once per session.
 --video (#188) reads real clips instead: each line of LIST is a video (640x480, relative to LIST) and the 1-based frame
-to start from, and FRAMES consecutive frames are read from a camera that does not move.
+to start from, and FRAMES consecutive frames are read from a camera that does not move. --truth (#190) points at IPN
+Hand's segment/ folder of hand masks: hand_recall is the share of the true hand that a configuration's mask covers, and
+edge_recall the same over the band within EDGE pixels of the hand's outline, where thin fingers are; both average over
+the scored frames that show at least MIN_HAND hand pixels, and a clip without such frames is left out of them.
 """
 import argparse
 import json
@@ -33,6 +36,7 @@ from cutout import to_640x480
 from hand_zoom import KIRINUKI, image, landmarker, skin_boxes, square, vision, BaseOptions, zoomed
 
 W, H = 640, 480
+EDGE, MIN_HAND = 3, 500
 SCALE = 1.1
 
 
@@ -126,7 +130,28 @@ def filmed(args):
         yield line, [np.ascontiguousarray(f[:, :, ::-1]) for f in frames], [(0, 0)] * args.frames
 
 
+def truth(args, line):
+    """IPN Hand's hand mask of each frame of a filmed clip, at the frame size."""
+    stem = Path(line.rsplit(" ", 1)[0]).stem
+    start = int(line.rsplit(" ", 1)[1])
+    paths = [Path(args.truth) / stem / f"{stem}_{start + i:06d}.jpg" for i in range(args.frames)]
+    return [cv2.resize(cv2.imread(str(q), cv2.IMREAD_GRAYSCALE), (W, H)) > 127 for q in paths]
+
+
+def recall(ms, gts):
+    """hand_recall and edge_recall over the frames with a visible hand, or {} when there is none."""
+    kernel = np.ones((2 * EDGE + 1, 2 * EDGE + 1), np.uint8)
+    hand, edge = [], []
+    for m, g in zip(ms, gts):
+        if g.sum() >= MIN_HAND:
+            band = g & ~cv2.erode(g.astype(np.uint8), kernel).astype(bool)
+            hand.append((m & g).sum() / g.sum())
+            edge.append((m & band).sum() / band.sum())
+    return {"hand_recall": float(np.mean(hand)), "edge_recall": float(np.mean(edge))} if hand else {}
+
+
 def paired(rows, name, key):
+    rows = [r for r in rows if key in r["base"]]
     d = np.array([r[name][key] - r["base"][key] for r in rows])
     return float(d.mean()), float(d.std(ddof=1) / np.sqrt(len(d))), int((d > 0).sum()), int((d < 0).sum())
 
@@ -143,6 +168,7 @@ def main():
     ap.add_argument("--skip", type=int, default=0)
     ap.add_argument("--path", choices=("pan", "turn"), default="pan")
     ap.add_argument("--video", action="store_true")
+    ap.add_argument("--truth")
     args = ap.parse_args()
 
     seg = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(
@@ -158,17 +184,23 @@ def main():
             for name, run in runs.items():
                 out[name].append(run(rgb, first, i, state[name]) >= 0.5)
         row = {"image": line}
+        gts = truth(args, line)[args.skip:] if args.truth else None
         for name, ms in out.items():
             f, x = pair_flicker(offsets, ms, args.skip)
             off = np.mean([(m ^ m6).sum() for m, m6 in zip(ms[args.skip:], out["6f"][args.skip:])])
             row[name] = {"flicker": f, "xor_px": x, "off_6f": float(off)}
+            if gts:
+                row[name].update(recall(ms[args.skip:], gts))
         rows.append(row)
 
     summary = {"clips": len(rows), "frames": args.frames, "step_px": args.step, "skip": args.skip}
+    keys = [k for k in ("flicker", "xor_px", "off_6f", "hand_recall", "edge_recall") if any(k in r["base"] for r in rows)]
+    if args.truth:
+        summary["clips_with_hand"] = sum("hand_recall" in r["base"] for r in rows)
     for name in runs:
-        summary[name] = {k: float(np.mean([r[name][k] for r in rows])) for k in ("flicker", "xor_px", "off_6f")}
+        summary[name] = {k: float(np.mean([r[name][k] for r in rows if k in r[name]])) for k in keys}
         if name != "base":
-            for k in ("flicker", "xor_px"):
+            for k in (k for k in keys if k != "off_6f"):
                 m, se, worse, better = paired(rows, name, k)
                 summary[name][f"{k}_minus_base"] = {"mean": m, "se": se, "worse_clips": worse, "better_clips": better}
     Path(args.out).write_text(json.dumps({"args": vars(args), "summary": summary, "rows": rows}, indent=1))
