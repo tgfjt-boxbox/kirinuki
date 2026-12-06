@@ -15,9 +15,10 @@ holds those boxes in frame coordinates in between, as gpuHandZoomSegmenter's det
 6f_every3_lagK models the browser's worker path (#171, #182): a request goes out on every third frame that has no
 request in flight, and its boxes replace the held ones K frames later. A _shift suffix (#186) moves each held hand by
 the velocity between it and the nearest hand of the detection before, out to the current frame, before the box is
-made. s3fm takes the boxes from the skin blobs of each frame. Differences are paired against base over clips. --skip N
-scores only the pairs after frame N, so a lagged configuration is not charged for its first frames without boxes,
-which the browser pays once per session.
+made. s3fm takes the boxes from the skin blobs of each frame, s3fmh only those that overlap a hand HandLandmarker finds in
+the frame, and 6fm keeps the larger probability of the two passes inside the 6f boxes (#194). Differences are paired
+against base over clips. --skip N scores only the pairs after frame N, so a lagged configuration is not charged for its
+first frames without boxes, which the browser pays once per session.
 --video (#188) reads real clips instead: each line of LIST is a video (640x480, relative to LIST) and the 1-based frame
 to start from, and FRAMES consecutive frames are read from a camera that does not move. --truth (#190) points at IPN
 Hand's segment/ folder of hand masks: hand_recall is the share of the true hand that a configuration's mask covers, and
@@ -33,7 +34,8 @@ import numpy as np
 from PIL import Image
 
 from cutout import to_640x480
-from hand_zoom import KIRINUKI, image, landmarker, skin_boxes, square, vision, BaseOptions, zoomed
+from hand_zoom import KIRINUKI, hand_extents as hands, image, landmarker, near_hands, skin_boxes, square, vision, \
+    BaseOptions, zoomed
 
 W, H = 640, 480
 EDGE, MIN_HAND = 3, 500
@@ -50,7 +52,7 @@ def configs(seg, detector, lags):
     def base(rgb, first, i, st):
         return 1.0 - first[0]
 
-    def every(n, lag=0, shift=False):
+    def every(n, lag=0, shift=False, keep=False):
         def run(rgb, first, i, st):
             if "due" not in st:
                 if st["idle"] % n == 0:
@@ -61,23 +63,21 @@ def configs(seg, detector, lags):
                 del st["due"]
             held = st.get("held", (i, []))
             moved = predicted(st.get("prev"), held, i) if shift else held[1]
-            return zoomed(person, [square(lo, hi, 6, W, H, fit=True) for lo, hi in moved], rgb, 1.0 - first[0])
+            return zoomed(person, [square(lo, hi, 6, W, H, fit=True) for lo, hi in moved], rgb, 1.0 - first[0], keep)
         return run
 
     def s3fm(rgb, first, i, st):
         return zoomed(person, skin_boxes(first, 3, fit=True), rgb, 1.0 - first[0], keep=True)
 
-    runs = {"base": base, "6f": every(1), "6f_every3": every(3), "s3fm": s3fm}
+    def s3fmh(rgb, first, i, st):
+        boxes = near_hands(skin_boxes(first, 3, fit=True), hands(detector, rgb))
+        return zoomed(person, boxes, rgb, 1.0 - first[0], keep=True)
+
+    runs = {"base": base, "6f": every(1), "6f_every3": every(3), "6fm": every(1, keep=True), "s3fm": s3fm,
+            "s3fmh": s3fmh}
     runs.update({f"6f_every3_lag{k}": every(3, k) for k in lags})
     runs.update({f"6f_every3_lag{k}_shift" if k else "6f_every3_shift": every(3, k, True) for k in [0, *lags]})
     return masks, runs
-
-
-def hands(detector, rgb):
-    """The landmark extents (lo, hi) of each detected hand, from which hand_zoom.square makes the box."""
-    h, w, _ = rgb.shape
-    lms = [np.array([(q.x * w, q.y * h) for q in hand]) for hand in detector.detect(image(rgb)).hand_landmarks]
-    return [(lm.min(0), lm.max(0)) for lm in lms]
 
 
 def predicted(prev, held, i):

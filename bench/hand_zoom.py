@@ -25,6 +25,8 @@ stretches to a square: palm_300 fingers +0.031 instead of +0.064 (#161). bench/b
 skinBoxes does the same on the 256x256 output. After sN, f moves each square inside the frame as Nf does, and m keeps
 the larger person probability of the two passes inside the squares instead of replacing the first: s3fm cuts the
 EasyPortrait IoU loss of s3 from -0.0072 to -0.0008 (bench/results/2026-12-04-skin-keep). The browser has neither yet.
+h keeps only the skin squares that overlap the landmark extent of a hand HandLandmarker finds (#194). m after N keeps
+the larger probability inside the hand squares as it does after sN.
 The letters after sN or N may come in any order.
 --first DIR takes the one-pass person probability from DIR/<stem>.png (any size, bilinear to the frame) instead of
 the Python pass, so the second pass is pasted onto the browser's mask (#176). The squares still come from the Python pass.
@@ -63,11 +65,22 @@ def square(lo, hi, k, w, h, cap=np.inf, fit=False):
     return (x0, y0, x1, y1) if x1 - x0 >= MIN_SIDE and y1 - y0 >= MIN_SIDE else None
 
 
+def hand_extents(detector, rgb):
+    """The landmark extents (lo, hi) of each detected hand, from which square makes the box."""
+    h, w, _ = rgb.shape
+    lms = [np.array([(q.x * w, q.y * h) for q in hand]) for hand in detector.detect(image(rgb)).hand_landmarks]
+    return [(lm.min(0), lm.max(0)) for lm in lms]
+
+
 def hand_boxes(detector, rgb, k, fit=False):
     h, w, _ = rgb.shape
-    for hand in detector.detect(image(rgb)).hand_landmarks:
-        lm = np.array([(q.x * w, q.y * h) for q in hand])
-        yield square(lm.min(0), lm.max(0), k, w, h, fit=fit)
+    for lo, hi in hand_extents(detector, rgb):
+        yield square(lo, hi, k, w, h, fit=fit)
+
+
+def near_hands(boxes, hands):
+    return [b for b in filter(None, boxes)
+            if any(b[0] < hi[0] and lo[0] < b[2] and b[1] < hi[1] and lo[1] < b[3] for lo, hi in hands)]
 
 
 def skin_blobs(category):
@@ -138,11 +151,14 @@ def run(jobs, out_dir, ks, first_dir=None):
             full = np.asarray(img, np.float32) / 255.0
         for k in ks:
             if k.startswith("s"):
-                n = float(k[1:].rstrip("fm"))
-                p = zoomed(person, skin_boxes(first, n, "f" in k), rgb, full, "m" in k)
+                n = float(k[1:].rstrip("fmh"))
+                boxes = skin_boxes(first, n, "f" in k)
+                if "h" in k:
+                    boxes = near_hands(boxes, hand_extents(detector, rgb))
+                p = zoomed(person, boxes, rgb, full, "m" in k)
             else:
-                n = float(k.rstrip("f"))
-                p = full if n == 0 else zoomed(person, hand_boxes(detector, rgb, n, "f" in k), rgb, full)
+                n = float(k.rstrip("fm"))
+                p = full if n == 0 else zoomed(person, hand_boxes(detector, rgb, n, "f" in k), rgb, full, "m" in k)
             d = Path(out_dir.replace("{list}", name).replace("{k}", k))
             d.mkdir(parents=True, exist_ok=True)
             Image.fromarray(np.round(np.clip(p, 0, 1) * 255).astype(np.uint8)).save(d / f"{stem}.png")

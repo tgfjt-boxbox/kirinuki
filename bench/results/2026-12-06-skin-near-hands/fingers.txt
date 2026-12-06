@@ -1,0 +1,38 @@
+peace_300: 300 images, 31 with no hand, 1422 fingers
+  base 0.9093  k0 0.9093  k6f 0.9648  k6fm 0.9740  ks3fm 0.9691  ks3fmh 0.9691
+  k0-base +0.0000 se 0.0043 gained 15 lost 15
+  k6f-base +0.0556 se 0.0097 gained 93 lost 14
+  k6fm-base +0.0647 se 0.0091 gained 93 lost 1
+  ks3fm-base +0.0598 se 0.0082 gained 86 lost 1
+  ks3fmh-base +0.0598 se 0.0082 gained 86 lost 1
+  k6f-k0 +0.0556 se 0.0097 gained 92 lost 13
+  k6fm-k0 +0.0647 se 0.0093 gained 92 lost 0
+  ks3fm-k0 +0.0598 se 0.0083 gained 85 lost 0
+  ks3fmh-k0 +0.0598 se 0.0083 gained 85 lost 0
+  k6fm-k6f +0.0091 se 0.0032 gained 13 lost 0
+  ks3fm-k6f +0.0042 se 0.0061 gained 21 lost 15
+  ks3fmh-k6f +0.0042 se 0.0061 gained 21 lost 15
+  ks3fm-k6fm -0.0049 se 0.0057 gained 8 lost 15
+  ks3fmh-k6fm -0.0049 se 0.0057 gained 8 lost 15
+  ks3fmh-ks3fm +0.0000 se 0.0000 gained 0 lost 0
+palm_300: 300 images, 12 with no hand, 1554 fingers
+  base 0.8172  k0 0.8211  k6f 0.9028  k6fm 0.9157  ks3fm 0.9080  ks3fmh 0.9080
+  k0-base +0.0039 se 0.0058 gained 30 lost 24
+  k6f-base +0.0856 se 0.0114 gained 149 lost 16
+  k6fm-base +0.0985 se 0.0113 gained 155 lost 2
+  ks3fm-base +0.0907 se 0.0107 gained 146 lost 5
+  ks3fmh-base +0.0907 se 0.0107 gained 146 lost 5
+  k6f-k0 +0.0817 se 0.0109 gained 145 lost 18
+  k6fm-k0 +0.0946 se 0.0106 gained 147 lost 0
+  ks3fm-k0 +0.0869 se 0.0100 gained 135 lost 0
+  ks3fmh-k0 +0.0869 se 0.0100 gained 135 lost 0
+  k6fm-k6f +0.0129 se 0.0031 gained 20 lost 0
+  ks3fm-k6f +0.0051 se 0.0066 gained 33 lost 25
+  ks3fmh-k6f +0.0051 se 0.0066 gained 33 lost 25
+  ks3fm-k6fm -0.0077 se 0.0057 gained 13 lost 25
+  ks3fmh-k6fm -0.0077 se 0.0057 gained 13 lost 25
+  ks3fmh-ks3fm +0.0000 se 0.0000 gained 0 lost 0
+| list | fingers | base | k0 | k6f | k6fm | ks3fm | ks3fmh |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| peace_300 | 1422 | 0.9093 | 0.9093 (+0.0000 ± 0.0043) | 0.9648 (+0.0556 ± 0.0097) | 0.9740 (+0.0647 ± 0.0091) | 0.9691 (+0.0598 ± 0.0082) | 0.9691 (+0.0598 ± 0.0082) |
+| palm_300 | 1554 | 0.8172 | 0.8211 (+0.0039 ± 0.0058) | 0.9028 (+0.0856 ± 0.0114) | 0.9157 (+0.0985 ± 0.0113) | 0.9080 (+0.0907 ± 0.0107) | 0.9080 (+0.0907 ± 0.0107) |
