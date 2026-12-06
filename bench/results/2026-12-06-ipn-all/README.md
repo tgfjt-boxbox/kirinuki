@@ -6,14 +6,14 @@
 - クリップと採点は #188・#190 と同じ（`2026-12-06-ipn-shift/clips.py`、中央 16 フレーム、`--skip 4`）。throw 739 クリップ、point 930 クリップ。再現率は手のマスクがあるクリップだけ（throw 689、point 842）
 - 1回の `hand_flicker.py --truth --lags 1,2` で、#188 の表と #190 の表を両方出す。`videos01` の分の数字は #190 の表と小数4桁まで一致した
 
-表は `table.md`。出し直しは `run.sh IPN_DIR OUT_DIR [JOBS]`（16 本を並べて約 16 分）。`IPN_DIR` には `Annot_List.txt`、`metadata.csv`、5 つの `videos0N.tgz` を展開した `videos/`、`segment.tgz` を展開した `segment/` を置く。取得先はプロジェクトページ（https://gibranbenitez.github.io/IPN_Hand/）の Google Drive。
+表は `table.md`。出し直しは `run.sh IPN_DIR OUT_DIR 8`（16 本を並べて約 16 分。既定の JOBS は 6 で 12 本）。`IPN_DIR` には `Annot_List.txt`、`metadata.csv`、5 つの `videos0N.tgz` を展開した `videos/`、`segment.tgz` を展開した `segment/` を置く。取得先はプロジェクトページ（https://gibranbenitez.github.io/IPN_Hand/）の Google Drive。
 
 ## 分かったこと
 
 - **目標1の版（`6f_every3`）の縁の利得は、throw では保たれ、point では小さくなった。** throw は +0.0108 ± 0.0015（26 本では +0.0111）。point は +0.0028 ± 0.0012（26 本では +0.0074）。`videos02〜05` の分だけの point は +0.0019 ± 0.0013（713 クリップ）で、0 と区別しにくい。手全体の再現率の差は point で +0.0006 ± 0.0014
 - **肌の箱（`s3fm`）の縁の利得は、被験者を増やしても変わらない。** 縁の差は throw +0.0211 ± 0.0014、point +0.0228 ± 0.0011。ただし `s3fm` は箱の中で base との max を採る（`zoomed(..., keep=True)`）ので、画素を足すだけで、再現率は作りの上で base を下回らない。縁が減ったクリップが 0（457 / 0、609 / 0）なのはこのためで、証拠ではない。手の外に足した画素は、再現率では見えない
 - **背景と照明で分けても、肌の箱の利得はどの区分でも正。** 6f_every3 の利得は、乱雑な背景と `Light` の照明で大きい（throw の Clutter +0.0144、Light +0.0179）。`Dark` は 9 本しかなく、throw では差が見えない
-- **ずらしの結論は変わらない。** 遅れ 1 のずらしの利得は point で −42 ± 5、throw で −2 ± 6。ちらつき（xor px）はどちらでも +22〜+47 増える
+- **ずらしの結論は変わらない。** 遅れ 1 のずらしの利得は point で −42 ± 5、throw で −2 ± 6。ちらつき（xor px）はどちらでも +21〜+47 増える（遅れ 0〜2）
 
 ## 意味
 
