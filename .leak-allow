@@ -1,0 +1,8 @@
+# tools/leak_check.py の許可リスト。1行1パス（fnmatch の glob 可）。
+# 許可が効くのは media-ext・media-magic・large-file・inbox-copy だけ。広い glob で開けず、パスを個別に書く。
+
+# docs/benchmark.md の素材一覧で「公開」。AI 生成の架空の人物。inbox/ から来た素材で、2 MB を超える
+bench/materials/public/office-peace.png
+# 上の公開素材から作った図
+docs/img/finger-core-office-peace.png
+docs/img/soft-alpha-office-peace.png
