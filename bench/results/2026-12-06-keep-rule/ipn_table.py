@@ -1,6 +1,6 @@
 """Edge recall and flicker of the hand-zoom configurations over all of IPN Hand (#198).
 
-usage: ipn_table.py OUT_DIR
+usage: ipn_table.py OUT_DIR [CONFIG,...]
 OUT_DIR holds the bench/hand_flicker.py --video --truth JSON of each part of throw.txt and point.txt.
 """
 import json
@@ -27,7 +27,7 @@ print("| run | clips | config | edge − base | more / less | edge − 6fm | mor
 print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 for name, rows in runs.items():
     hand = [r for r in rows if "edge_recall" in r["base"]]
-    for config in ("6f_every3", "6fm", "6fc100"):
+    for config in (sys.argv[2].split(",") if len(sys.argv) > 2 else ("6f_every3", "6fm", "6fc100")):
         n, e, ese, more, less = paired(hand, config, "base", "edge_recall")
         _, g, gse, gmore, gless = paired(hand, config, "6fm", "edge_recall")
         _, x, xse, _, _ = paired(rows, config, "base", "xor_px")
