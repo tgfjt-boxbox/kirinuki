@@ -11,24 +11,28 @@ on:
       - "scripts/build_site.sh"
       - "tools/leak_check.py"
       - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "demo/**"
+      - "bench/browser/**"
+      - "site/**"
+      - "scripts/fetch_*.sh"
+      - "scripts/build_site.sh"
+      - "tools/leak_check.py"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: fetch models and vendored packages
@@ -38,8 +42,22 @@ jobs:
           scripts/fetch_tasks_vision.sh
       - name: assemble _site and run leak_check over it
         run: scripts/build_site.sh _site
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

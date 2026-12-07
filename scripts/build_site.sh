@@ -21,6 +21,6 @@ git_dir="$(mktemp -d "${TMPDIR:-/tmp}/site-git.XXXXXX")"
 trap 'rm -rf "$git_dir"' EXIT
 git init -q --bare "$git_dir"
 g() { git --git-dir="$git_dir" --work-tree="$out" "$@"; }
-g add -A
+g add -A --force
 g update-index --add --cacheinfo "100644,$(g hash-object -w site/leak-allow),.leak-allow"
 python3 -I tools/leak_check.py --repo "$git_dir" --head "$(g write-tree)" --all
