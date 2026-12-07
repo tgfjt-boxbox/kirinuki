@@ -17,9 +17,10 @@ request in flight, and its boxes replace the held ones K frames later. A _shift 
 the velocity between it and the nearest hand of the detection before, out to the current frame, before the box is
 made. s3fm takes the boxes from the skin blobs of each frame, s3fmh only those that overlap a hand HandLandmarker finds in
 the frame, and 6fm keeps the larger probability of the two passes inside the 6f boxes (#194). 6fc100 is 6fm without the
-pieces under 100 px that only the one pass adds (bench/hand_keep.py, #198). Differences are paired
-against base over clips. --skip N scores only the pairs after frame N, so a lagged configuration is not charged for its
-first frames without boxes, which the browser pays once per session.
+pieces under 100 px that only the one pass adds (bench/hand_keep.py, #198), and 6fh the same with hysteresis over the
+clip (hand_keep.sticky, #200). Differences are paired against base over clips. --skip N scores only the pairs after
+frame N, so a lagged configuration is not charged for its first frames without boxes, which the browser pays once per
+session.
 --video (#188) reads real clips instead: each line of LIST is a video (640x480, relative to LIST) and the 1-based frame
 to start from, and FRAMES consecutive frames are read from a camera that does not move. --truth (#190) points at IPN
 Hand's segment/ folder of hand masks: hand_recall is the share of the true hand that a configuration's mask covers, and
@@ -35,7 +36,7 @@ import numpy as np
 from PIL import Image
 
 from cutout import to_640x480
-from hand_keep import apply as keep_rule
+from hand_keep import apply as keep_rule, sticky
 from hand_zoom import KIRINUKI, hand_extents as hands, image, landmarker, near_hands, skin_boxes, square, vision, \
     BaseOptions, zoomed
 
@@ -79,15 +80,25 @@ def configs(seg, detector, lags):
         six = every(1)
 
         def run(rgb, first, i, st):
-            u8 = lambda p: np.round(np.clip(p, 0, 1) * 255).astype(np.uint8)
             return keep_rule(rule, u8(1.0 - first[0]), u8(six(rgb, first, i, st))) / 255.0
         return run
 
+    def hysteresis():
+        six = every(1)
+
+        def run(rgb, first, i, st):
+            return sticky(u8(1.0 - first[0]), u8(six(rgb, first, i, st)), st) / 255.0
+        return run
+
     runs = {"base": base, "6f": every(1), "6f_every3": every(3), "6fm": every(1, keep=True), "s3fm": s3fm,
-            "s3fmh": s3fmh, "6fc100": kept("c100")}
+            "s3fmh": s3fmh, "6fc100": kept("c100"), "6fh": hysteresis()}
     runs.update({f"6f_every3_lag{k}": every(3, k) for k in lags})
     runs.update({f"6f_every3_lag{k}_shift" if k else "6f_every3_shift": every(3, k, True) for k in [0, *lags]})
     return masks, runs
+
+
+def u8(p):
+    return np.round(np.clip(p, 0, 1) * 255).astype(np.uint8)
 
 
 def predicted(prev, held, i):

@@ -12,6 +12,9 @@ bilinearly to the 6f mask as hand_zoom.py --first does (EasyPortrait on the brow
   zS     max(6f, first) where 6f > S/100, else 6f: a square that is sure of background keeps it
   cA     max(6f, first), except the 8-connected pieces that only first puts in the person (at 0.5) with fewer
          than A pixels of the 640x480 frame, which keep 6f: slivers between fingers versus whole lost fingers
+sticky (#200) is c100 over a clip with hysteresis, for hand_flicker.py: a piece under LO pixels is dropped and one of
+HI or more kept; in between, a piece that overlaps the pixels dropped in the frame before is dropped again, one that
+overlaps the pixels kept is kept, and any other is decided at 100. On one frame it equals c100.
 """
 import sys
 from pathlib import Path
@@ -21,6 +24,32 @@ import numpy as np
 from PIL import Image
 
 LISTS = ("peace_300", "palm_300")
+LO, MID, HI = 50, 100, 200
+
+
+def pieces(first, zoom):
+    """Labels of the 8-connected pieces that only first puts in the person, their areas, and the 640x480 scale."""
+    added = ((first >= 128) & (zoom < 128)).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(added, connectivity=8)
+    return labels, stats[:, cv2.CC_STAT_AREA], first.shape[1] / 640 * first.shape[0] / 480
+
+
+def sticky(first, zoom, state):
+    """The sticky rule on one frame of a clip; state carries the dropped and kept pixels to the next frame."""
+    labels, area, scale = pieces(first, zoom)
+    dropped, kept = state.get("dropped"), state.get("kept")
+    drop = []
+    for i in range(1, len(area)):
+        a = area[i] / scale
+        if a < LO or a >= HI or dropped is None:
+            drop.append(a < MID)
+            continue
+        piece = labels == i
+        was_dropped, was_kept = (piece & dropped).any(), (piece & kept).any()
+        drop.append(was_dropped if was_dropped != was_kept else a < MID)
+    gone = np.isin(labels, 1 + np.flatnonzero(drop))
+    state["dropped"], state["kept"] = gone, (labels > 0) & ~gone
+    return np.where(gone, zoom, np.maximum(zoom, first))
 
 
 def apply(rule, first, zoom):
@@ -32,10 +61,8 @@ def apply(rule, first, zoom):
     if rule[0] == "z":
         return np.where(zoom > t * 255 // 100, np.maximum(zoom, first), zoom)
     if rule[0] == "c":
-        added = ((first >= 128) & (zoom < 128)).astype(np.uint8)
-        n, labels, stats, _ = cv2.connectedComponentsWithStats(added, connectivity=8)
-        scale = first.shape[1] / 640 * first.shape[0] / 480
-        small = np.flatnonzero(stats[:, cv2.CC_STAT_AREA] < t * scale)
+        labels, area, scale = pieces(first, zoom)
+        small = np.flatnonzero(area < t * scale)
         small = small[small > 0]
         return np.where(np.isin(labels, small), zoom, np.maximum(zoom, first))
     raise SystemExit(f"unknown rule {rule}")
