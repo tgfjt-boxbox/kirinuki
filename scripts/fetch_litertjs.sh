@@ -8,7 +8,7 @@ mkdir -p "$dest"
 while read -r name version integrity; do
   tgz="$dest/$name-$version.tgz"
   [ -f "$tgz" ] || curl -fsSL -o "$tgz" "https://registry.npmjs.org/@litertjs/$name/-/$name-$version.tgz"
-  got="sha512-$(openssl dgst -sha512 -binary "$tgz" | base64)"
+  got="sha512-$(openssl dgst -sha512 -binary "$tgz" | openssl base64 -A)"
   [ "$got" = "$integrity" ] || { echo "integrity mismatch: $tgz" >&2; exit 1; }
   rm -rf "${dest:?}/$name"
   mkdir -p "$dest/$name"

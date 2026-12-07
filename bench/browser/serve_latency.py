@@ -1,10 +1,11 @@
 """Serve the browser latency page on 127.0.0.1 and wait for its result.
 
-usage: python3 bench/browser/serve_latency.py OUT.json [--port 8765] [--timeout 300] [--mask-dir DIR]
+usage: python3 bench/browser/serve_latency.py OUT.json [--port 8765] [--timeout 300] [--mask-dir DIR] [--root DIR]
 Serves bench/, demo/, models/ and data/ from the repository, so the page loads the vendored @mediapipe/tasks-vision and models/ over http
 (file:// blocks the module imports). The page POSTs its result JSON to /result; the server writes it to OUT.json
 and stops. GET /hold answers only after the result arrives: the page puts it in an <img>, which keeps the load
 event pending, so `chrome --dump-dom` exits after the measurement instead of right after the first paint.
+With --root, serves that directory instead of the repository (scripts/build_site.sh writes _site/ in the same layout).
 With --mask-dir, POST /mask/NAME.png writes the body to DIR/NAME.png (litert_masks.html sends one mask per image).
 Exits 1 if no result comes before the timeout or the page reports an error.
 """
@@ -67,14 +68,15 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--timeout", type=float, default=300)
     p.add_argument("--mask-dir", type=Path)
+    p.add_argument("--root", type=Path, default=ROOT)
     args = p.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), functools.partial(Handler, directory=str(ROOT)))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), functools.partial(Handler, directory=str(args.root)))
     server.done, server.result, server.timeout_s = threading.Event(), None, args.timeout
     server.mask_dir = args.mask_dir
     if args.mask_dir:
         args.mask_dir.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    print(f"serving {ROOT} on http://127.0.0.1:{args.port}/", flush=True)
+    print(f"serving {args.root} on http://127.0.0.1:{args.port}/", flush=True)
     got = server.done.wait(args.timeout)
     server.shutdown()
     if not got:

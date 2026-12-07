@@ -10,7 +10,7 @@ mkdir -p "$vendor"
 
 tgz="$vendor/tasks-vision-$version.tgz"
 [ -f "$tgz" ] || curl -fsSL -o "$tgz" "https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-$version.tgz"
-got="sha512-$(openssl dgst -sha512 -binary "$tgz" | base64)"
+got="sha512-$(openssl dgst -sha512 -binary "$tgz" | openssl base64 -A)"
 [ "$got" = "$integrity" ] || { echo "integrity mismatch: $tgz" >&2; exit 1; }
 rm -rf "${dest:?}"
 mkdir -p "$dest"
