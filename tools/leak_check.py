@@ -17,7 +17,7 @@ ALLOW_FILE = ".leak-allow"
 LARGE_BYTES = 2 * 1024 * 1024
 MIN_SECRET_LEN = 8
 
-FORBIDDEN_PARTS = (".envrc", ".gh-config", "runs", "inbox", ".cache", ".env", "*.pem", "id_rsa*")
+FORBIDDEN_PARTS = (".envrc*", ".gh-config", "runs", "inbox", ".cache", ".env", ".env.*", "*.pem", "id_rsa*")
 MEDIA_EXTS = frozenset(
     "png jpg jpeg webp gif bmp tif tiff heic avif mp4 webm avi mov mkv npy npz".split()
 )
@@ -36,7 +36,7 @@ MEDIA_MAGIC = (
 TOKEN_RE = re.compile(
     rb"gh[pousr]_[A-Za-z0-9]{36,}"
     rb"|github_pat_[A-Za-z0-9_]{50,}"
-    rb"|https://(?:canary\.|ptb\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+"
+    rb"|https://(?:canary\.|ptb\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[\w-]+"
     rb"|xox[baprs]-[A-Za-z0-9-]{10,}"
     rb"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
@@ -112,14 +112,14 @@ def build_rules(secrets: list[bytes], inbox: set[str]) -> list[Rule]:
     ]
 
 
-def parse_allow(text: str) -> list[str]:
-    return [p for p in (line.split("#", 1)[0].strip() for line in text.splitlines()) if p]
+def parse_allow(text: str) -> set[str]:
+    return {p for p in (line.split("#", 1)[0].strip() for line in text.splitlines()) if p}
 
 
-def check(files: dict[str, bytes], rules: list[Rule], allow: list[str]) -> list[Finding]:
+def check(files: dict[str, bytes], rules: list[Rule], allow: set[str]) -> list[Finding]:
     findings = []
     for path, data in sorted(files.items()):
-        allowed = any(fnmatch.fnmatchcase(path, pat) for pat in allow)
+        allowed = path in allow
         for rule in rules:
             if not (rule.allowable and allowed) and rule.hit(path, data):
                 findings.append(Finding(path, rule.name))
@@ -160,7 +160,7 @@ def read_blobs(repo: str, shas: list[str]) -> list[bytes]:
 def target_files(repo: str, head: str, base: str | None) -> dict[str, bytes]:
     blobs = head_blobs(repo, head)
     if base is not None:
-        changed = git(repo, "diff", "--name-only", "--diff-filter=ACMR", "-z", f"{base}...{head}")
+        changed = git(repo, "diff", "--name-only", "--diff-filter=ACMRT", "-z", f"{base}...{head}")
         names = {p.decode("utf-8", "surrogateescape") for p in changed.split(b"\0") if p}
         blobs = {p: s for p, s in blobs.items() if p in names}
     paths = sorted(blobs)
@@ -181,7 +181,7 @@ def main(argv: list[str]) -> int:
 
     files = target_files(args.repo, args.head, None if args.all else args.base)
     allow_blob = head_blobs(args.repo, args.head).get(ALLOW_FILE)
-    allow = parse_allow(read_blobs(args.repo, [allow_blob])[0].decode()) if allow_blob else []
+    allow = parse_allow(read_blobs(args.repo, [allow_blob])[0].decode()) if allow_blob else set()
     rules = build_rules(
         envrc_values(args.envrc) if args.envrc else [],
         inbox_hashes(args.inbox) if args.inbox else set(),

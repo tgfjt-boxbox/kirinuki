@@ -10,6 +10,7 @@ SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leak_check.py
 GH_TOKEN = "gh" + "p_" + "A1b2C3d4" * 5
 GH_PAT = "github" + "_pat_" + "Z9y8X7w6_" * 7
 DISCORD = "https://" + "discord.com/api/" + "webhooks/123456789/abc-DEF_ghi"
+DISCORD_V10 = "https://" + "discord.com/api/v10/" + "webhooks/123456789/abc-DEF_ghi"
 SLACK = "xo" + "xb-" + "1234567890-abcdef"
 PRIVATE_KEY = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIE\n"
 ENV_SECRET = "s3cret-" + "value-for-test"
@@ -64,7 +65,7 @@ class LeakCheckTest(unittest.TestCase):
 
     def test_forbidden_paths(self):
         for path in [".envrc", ".gh-config/hosts.yml", "runs/x/report.md", "inbox/a.txt",
-                     "sub/.cache/x", ".env", "k/server.pem", "id_rsa.pub"]:
+                     "sub/.cache/x", ".env", ".env.local", ".envrc.bak", "k/server.pem", "id_rsa.pub"]:
             with self.subTest(path=path):
                 self.assert_blocked({path: b"x\n"}, "forbidden-path")
 
@@ -78,7 +79,7 @@ class LeakCheckTest(unittest.TestCase):
         self.assert_blocked({"big.json": b"0" * (2 * 1024 * 1024 + 1)}, "large-file")
 
     def test_secret_tokens(self):
-        for i, token in enumerate([GH_TOKEN, GH_PAT, DISCORD, SLACK, PRIVATE_KEY]):
+        for i, token in enumerate([GH_TOKEN, GH_PAT, DISCORD, DISCORD_V10, SLACK, PRIVATE_KEY]):
             with self.subTest(i=i):
                 out = self.assert_blocked({f"conf{i}.txt": f"key = {token}\n".encode()}, "secret-token")
                 self.assertNotIn(token.strip(), out)
@@ -105,14 +106,16 @@ class LeakCheckTest(unittest.TestCase):
 
     def test_allow_list_only_lifts_allowable_rules(self):
         self.commit({
-            ".leak-allow": b"# comment\n\ndocs/img/*.png  # public figure\n.envrc\nkeys.txt\n",
+            ".leak-allow": b"# comment\n\ndocs/img/fig.png  # public figure\n*\n.envrc\nkeys.txt\n",
             "docs/img/fig.png": PNG,
             ".envrc": b"x\n",
             "keys.txt": f"{GH_TOKEN}\n".encode(),
+            "docs/img/other.png": PNG,
         })
         code, out = self.run_check("--all")
         self.assertEqual(code, 1)
-        self.assertEqual(out.splitlines(), [".envrc: forbidden-path", "keys.txt: secret-token"])
+        self.assertEqual(out.splitlines(), [".envrc: forbidden-path", "docs/img/other.png: media-ext",
+                                             "docs/img/other.png: media-magic", "keys.txt: secret-token"])
 
     def test_base_only_checks_changed_files(self):
         self.commit({"old.png": PNG})
@@ -123,6 +126,16 @@ class LeakCheckTest(unittest.TestCase):
         code, out = self.run_check("--base", "main")
         self.assertEqual(code, 1)
         self.assertEqual(out.splitlines(), ["src/leak.jpg: media-ext", "src/leak.jpg: media-magic"])
+
+    def test_base_sees_symlink_replaced_by_image(self):
+        os.symlink("target", os.path.join(self.repo, "pic"))
+        self.git("add", "pic")
+        self.git("commit", "-qm", "link")
+        self.git("checkout", "-q", "-b", "feature")
+        os.remove(os.path.join(self.repo, "pic"))
+        self.commit({"pic": PNG})
+        code, out = self.run_check("--base", "main")
+        self.assertEqual((code, out.splitlines()), (1, ["pic: media-magic"]))
 
     def test_reads_committed_content_not_worktree(self):
         with open(os.path.join(self.repo, "README.md"), "w") as f:
