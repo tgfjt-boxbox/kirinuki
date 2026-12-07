@@ -1,7 +1,7 @@
 """Serve the browser latency page on 127.0.0.1 and wait for its result.
 
 usage: python3 bench/browser/serve_latency.py OUT.json [--port 8765] [--timeout 300] [--mask-dir DIR]
-Serves bench/, models/ and data/ from the repository, so the page loads the vendored @mediapipe/tasks-vision and models/ over http
+Serves bench/, demo/, models/ and data/ from the repository, so the page loads the vendored @mediapipe/tasks-vision and models/ over http
 (file:// blocks the module imports). The page POSTs its result JSON to /result; the server writes it to OUT.json
 and stops. GET /hold answers only after the result arrives: the page puts it in an <img>, which keeps the load
 event pending, so `chrome --dump-dom` exits after the measurement instead of right after the first paint.
@@ -17,7 +17,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVED = ("/bench/", "/models/", "/data/")
+SERVED = ("/bench/", "/demo/", "/models/", "/data/")
 PIXEL = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
 
 
@@ -81,7 +81,7 @@ def main():
         sys.exit(f"no result within {args.timeout:.0f} s")
     args.out.write_text(json.dumps(server.result, indent=1) + "\n")
     print(f"wrote {args.out}")
-    if "error" in server.result:
+    if server.result.get("error"):
         sys.exit(f"page error: {server.result['error']}")
 
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kirinuki デモ</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px; }
+  canvas { width: 100%; height: auto; background: #000; }
+  #status { margin: 8px 0; font-variant-numeric: tabular-nums; }
+</style>
+<main>
+  <h1>kirinuki</h1>
+  <p>カメラの映像から人を切り抜いて、背景を置き換えます。映像はこのブラウザの中だけで処理し、外へは送りません。</p>
+  <p id="status">準備しています…</p>
+  <canvas id="out" width="640" height="480"></canvas>
+</main>
+<script type="importmap">
+{ "imports": { "@litertjs/wasm-utils": "../bench/browser/vendor/litertjs/wasm-utils/dist/index.js" } }
+</script>
+<script type="module" src="./demo.js"></script>
+</html>
