@@ -13,9 +13,12 @@ For each model and video it reports, pooled over the video's frames:
   finger_kept
              share of visible finger cores (finger_core.cores) where at least KEPT of the core is >= 0.5. A core is
              visible when the ground-truth alpha averages >= VISIBLE over it, so cores the detector misplaced, or
-             fingers hidden behind something, do not count against the model
+             fingers hidden behind something, do not count against the model. Cores live on finger_core's 640x480
+             canvas, so at another size the alpha and the prediction are resized to it for this one
 The per-video counts frames, hand_frames (frames with at least one hand) and fingers are reported with the numbers.
-A model name outside eval_person_iou.MODELS is read as models/<name>.tflite with the selfie_segmenter output, as
+The model name ORACLE is the ground-truth alpha shrunk to 256x256 and stretched back with bilinear filtering: the best a
+256x256 output can do once upscaled, so the gap between it and the alpha is the stair-step floor at that size (#220).
+Any other model name outside eval_person_iou.MODELS is read as models/<name>.tflite with the selfie_segmenter output, as
 train/tflite_export.py writes a fine-tuned run.
 Prints a markdown table and writes everything to OUT_JSON.
 """
@@ -29,7 +32,7 @@ import numpy as np
 from PIL import Image
 
 from eval_person_iou import MODELS, boundary, boundary_f, dilate, segmenter
-from finger_core import cores, from_landmarks, landmarker
+from finger_core import SIZE, cores, from_landmarks, landmarker
 
 EDGE_BAND = 6
 HAND_MARGIN = 0.5
@@ -37,6 +40,12 @@ VISIBLE = 0.9
 KEPT = 0.5
 DEFAULT_MODELS = "selfie_segmenter,selfie_multiclass_256x256"
 STUDENT = MODELS["selfie_segmenter"]
+ORACLE = "oracle_256"
+
+
+def oracle(alpha):
+    h, w = alpha.shape
+    return np.asarray(Image.fromarray(alpha).resize((256, 256), Image.BILINEAR).resize((w, h), Image.BILINEAR))
 
 
 def rows(gt_dir, every, split):
@@ -61,7 +70,14 @@ def hand_region(hand_landmarks, shape):
     return region
 
 
+def on_canvas(mask):
+    if mask.shape == SIZE[::-1]:
+        return mask
+    return np.asarray(Image.fromarray(mask).resize(SIZE, Image.NEAREST if mask.dtype == bool else Image.BILINEAR))
+
+
 def visible_cores(hand_landmarks, alpha):
+    alpha = on_canvas(alpha)
     for landmarks in hand_landmarks:
         for _, _, _, core in cores(from_landmarks(landmarks)):
             if core.any() and alpha[core].mean() >= VISIBLE:
@@ -77,7 +93,7 @@ def frame_stats(conf, alpha, gt, band, region, fingers):
         "err": err.sum(), "px": err.size, "edge_err": err[band].sum(), "edge_px": band.sum(),
         "hand_inter": (pred & gt & region).sum(), "hand_union": ((pred | gt) & region).sum(),
         "hand_edge_err": err[hand_band].sum(), "hand_edge_px": hand_band.sum(),
-        "fingers": len(fingers), "kept": sum((pred[core]).mean() >= KEPT for core in fingers),
+        "fingers": len(fingers), "kept": sum(on_canvas(pred)[core].mean() >= KEPT for core in fingers),
         "frames": 1, "hand_frames": int(region.any()),
     }
     return {k: float(v) for k, v in stats.items()}
@@ -105,7 +121,7 @@ def main():
     p.add_argument("--models", default=DEFAULT_MODELS)
     args = p.parse_args()
     names = args.models.split(",")
-    segs = {name: segmenter(name) for name in names}
+    segs = {name: segmenter(name) for name in names if name != ORACLE}
     detector = landmarker()
     acc = defaultdict(lambda: defaultdict(float))
     for row in rows(args.gt_dir, args.every, args.split):
@@ -118,7 +134,10 @@ def main():
         region = hand_region(hands, gt.shape)
         fingers = list(visible_cores(hands, alpha))
         for name in names:
-            conf = np.squeeze(MODELS.get(name, STUDENT)([m.numpy_view() for m in segs[name].segment(image).confidence_masks]))
+            if name == ORACLE:
+                conf = oracle(alpha)
+            else:
+                conf = np.squeeze(MODELS.get(name, STUDENT)([m.numpy_view() for m in segs[name].segment(image).confidence_masks]))
             for k, v in frame_stats(conf, alpha, gt, band, region, fingers).items():
                 acc[(name, row["video"])][k] += v
                 acc[(name, "all")][k] += v
