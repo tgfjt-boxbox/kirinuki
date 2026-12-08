@@ -85,11 +85,19 @@ class MulticlassPerson(nn.Module):
 
 
 class SegmenterPerson(nn.Module):
-    """selfie_segmenter with trainable weights. Returns the person logit, the input of the graph's final LOGISTIC."""
+    """selfie_segmenter with trainable weights. Returns the person logit, the input of the graph's final LOGISTIC.
+    At another input size the graph's size constants (global pools, RESIZE_BILINEAR sizes) follow it, as
+    train/tflite_resize.py does to the tflite, so the output is size x size."""
 
-    def __init__(self):
+    def __init__(self, size=256):
         super().__init__()
         self.net = TFLiteModule(TFLITE["selfie_segmenter"])
+        if size != 256:
+            self.net.ops = [("MEAN_GLOBAL" if n == "AVERAGE_POOL_2D" else n, i, o, opt) for n, i, o, opt in self.net.ops]
+            self.net.op_mean_global = lambda a, o: a[0].mean(dim=(1, 2), keepdim=True)
+            for n, i, _, _ in self.net.ops:
+                if n == "RESIZE_BILINEAR":
+                    setattr(self.net, f"const{i[1]}", getattr(self.net, f"const{i[1]}") * size // 256)
         name, ins, _, _ = self.net.ops.pop()
         assert name == "LOGISTIC", f"selfie_segmenter ends in {name}"
         self.net.outputs = [ins[0]]
@@ -99,8 +107,9 @@ class SegmenterPerson(nn.Module):
 
 
 def build(args):
-    inits = {"multiclass": MulticlassPerson, "selfie_segmenter": SegmenterPerson}
-    return inits[args["init"]]() if args.get("init") in inits else Student(args["width"])
+    if args.get("init") == "selfie_segmenter":
+        return SegmenterPerson(args.get("size", 256))
+    return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
 
 
 def batches(x, y, batch, device, shuffle, generator=None):
@@ -127,7 +136,8 @@ def main():
                     help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
-                    help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256; input size 256; "
+                    help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
+                         "any multiple of 16, see train/tflite_resize.py; "
                          "--width is ignored)")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
@@ -142,7 +152,7 @@ def main():
         y = (y >= 128).to(y.dtype) * 255
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
-    assert args.init == "scratch" or args.size == 256, f"{args.init} takes 256x256 input"
+    assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
