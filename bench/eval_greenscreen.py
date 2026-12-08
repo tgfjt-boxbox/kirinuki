@@ -69,7 +69,7 @@ def frame_stats(conf, alpha, gt, band, region, fingers):
     pred = conf >= 0.5
     err = np.abs(conf - alpha)
     hand_band = band & region
-    return {
+    stats = {
         "inter": (pred & gt).sum(), "union": (pred | gt).sum(), "bf": boundary_f(pred, gt),
         "err": err.sum(), "px": err.size, "edge_err": err[band].sum(), "edge_px": band.sum(),
         "hand_inter": (pred & gt & region).sum(), "hand_union": ((pred | gt) & region).sum(),
@@ -77,6 +77,7 @@ def frame_stats(conf, alpha, gt, band, region, fingers):
         "fingers": len(fingers), "kept": sum((pred[core]).mean() >= KEPT for core in fingers),
         "frames": 1, "hand_frames": int(region.any()),
     }
+    return {k: float(v) for k, v in stats.items()}
 
 
 def summary(a):
