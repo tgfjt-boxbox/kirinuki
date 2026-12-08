@@ -5,7 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-_npm}"
-if [ -n "$(git ls-files -- "$out")" ]; then
+tracked="$(git ls-files -- "$out")"
+if [ -n "$tracked" ]; then
   echo "build_npm: $out holds tracked files; choose another OUT" >&2
   exit 1
 fi
