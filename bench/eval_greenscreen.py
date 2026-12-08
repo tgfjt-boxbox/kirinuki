@@ -1,6 +1,7 @@
 """Score person segmenters against the green-screen alpha written by greenscreen_gt.py, per video.
 
 usage: .venv/bin/python bench/eval_greenscreen.py GT_DIR OUT_JSON [--every N] [--split train|eval] [--models a,b]
+       [--masks NAME=DIR ...]
 For each model and video it reports, pooled over the video's frames:
   iou        person IoU with both the prediction and the alpha cut at 0.5
   boundary_f Boundary F of those two masks (eval_person_iou.boundary_f)
@@ -21,6 +22,10 @@ the stair-step floor of a bilinearly upscaled 256x256 output (#220). It is not a
 image exists and MediaPipe's upscaling may differ from PIL's.
 Any other model name outside eval_person_iou.MODELS is read as models/<name>.tflite with the selfie_segmenter output, as
 train/tflite_export.py writes a fine-tuned run.
+--masks NAME=DIR, repeatable, adds a model NAME whose confidence for a frame is DIR/<id>.png, an 8-bit grayscale PNG of
+person confidence x 255 at the frame's size. The Python MediaPipe path above runs on the CPU and returns masks shifted
+about 2 px right and 1-2 px down at 1440x1080; the browser's GPU delegate stays within 1 px (#224); masks written by
+bench/browser/greenscreen_masks.html score the browser output as deployed.
 Prints a markdown table and writes everything to OUT_JSON.
 """
 import argparse
@@ -47,6 +52,24 @@ ORACLE = "oracle_256"
 def oracle(alpha):
     h, w = alpha.shape
     return np.asarray(Image.fromarray(alpha).resize((256, 256), Image.BILINEAR).resize((w, h), Image.BILINEAR))
+
+
+def mediapipe(name):
+    seg, person = segmenter(name), MODELS.get(name, STUDENT)
+    return lambda row, image, alpha: np.squeeze(person([m.numpy_view() for m in seg.segment(image).confidence_masks]))
+
+
+def saved(mask_dir):
+    def read(row, image, alpha):
+        return np.asarray(Image.open(mask_dir / f"{row['id']}.png").convert("L"), dtype=np.float32) / 255
+    return read
+
+
+def name_dir(arg):
+    name, _, mask_dir = arg.partition("=")
+    if not name or not mask_dir:
+        raise argparse.ArgumentTypeError(f"expected NAME=DIR, got {arg!r}")
+    return name, Path(mask_dir)
 
 
 def rows(gt_dir, every, split):
@@ -120,9 +143,11 @@ def main():
     p.add_argument("--every", type=int, default=1)
     p.add_argument("--split", choices=["train", "eval"])
     p.add_argument("--models", default=DEFAULT_MODELS)
+    p.add_argument("--masks", type=name_dir, action="append", default=[])
     args = p.parse_args()
-    names = args.models.split(",")
-    segs = {name: segmenter(name) for name in names if name != ORACLE}
+    sources = {name: (lambda row, image, alpha: oracle(alpha)) if name == ORACLE else mediapipe(name)
+               for name in args.models.split(",")}
+    sources.update({name: saved(mask_dir) for name, mask_dir in args.masks})
     detector = landmarker()
     acc = defaultdict(lambda: defaultdict(float))
     for row in rows(args.gt_dir, args.every, args.split):
@@ -134,11 +159,8 @@ def main():
         hands = detector.detect(image).hand_landmarks
         region = hand_region(hands, gt.shape)
         fingers = list(visible_cores(hands, alpha))
-        for name in names:
-            if name == ORACLE:
-                conf = oracle(alpha)
-            else:
-                conf = np.squeeze(MODELS.get(name, STUDENT)([m.numpy_view() for m in segs[name].segment(image).confidence_masks]))
+        for name, confidence in sources.items():
+            conf = confidence(row, image, alpha)
             for k, v in frame_stats(conf, alpha, gt, band, region, fingers).items():
                 acc[(name, row["video"])][k] += v
                 acc[(name, "all")][k] += v
