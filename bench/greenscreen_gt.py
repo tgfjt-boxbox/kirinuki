@@ -1,8 +1,9 @@
 """Alpha ground truth from green-screen videos, at the 640x480 crop the other benchmarks use.
 
-usage: .venv/bin/python bench/greenscreen_gt.py OUT_DIR [--every N] [--eval NAME,...] VIDEO...
+usage: .venv/bin/python bench/greenscreen_gt.py OUT_DIR [--every N] [--eval NAME,...] [--height H] VIDEO...
 Writes OUT_DIR/frames/<id>.jpg, OUT_DIR/alpha/<id>.png (8-bit) and OUT_DIR/index.tsv, where <id> is
-<video stem>_<frame number>. Both images are the centre 4:3 crop of cutout.to_640x480.
+<video stem>_<frame number>. Both images are the centre 4:3 crop of cutout.to_640x480, resized to H px high (default
+480). A larger H keeps the outline sharp enough to see the stair-steps of an upscaled 256x256 mask (#220).
 
 The key is the green excess e = g - max(r, b), blurred by BLUR px. The screen level varies across the frame (the lower
 corners are darker), so it is estimated per pixel: `hi` is the PERCENTILE-th percentile of e over the two top corner
@@ -20,7 +21,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from cutout import to_640x480
+from cutout import crop_box
 
 CORNER = 96
 PERCENTILE = 20
@@ -52,7 +53,12 @@ def background_level(excess, hi):
 
 
 def run(job):
-    video, out, every, split = job
+    video, out, every, split, height = job
+    size = (height * 4 // 3, height)
+
+    def crop(img):
+        return img.crop(crop_box(*img.size)).resize(size, Image.LANCZOS)
+
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
         raise RuntimeError(f"cannot open {video}")
@@ -64,8 +70,8 @@ def run(job):
         if n % every == 0:
             fid = f"{video.stem}_{n:05d}"
             alpha, hi, corner_alpha = key(bgr)
-            to_640x480(Image.fromarray(bgr[..., ::-1])).save(out / "frames" / f"{fid}.jpg", quality=95)
-            to_640x480(Image.fromarray(np.round(alpha * 255).astype(np.uint8))).save(out / "alpha" / f"{fid}.png")
+            crop(Image.fromarray(bgr[..., ::-1])).save(out / "frames" / f"{fid}.jpg", quality=95)
+            crop(Image.fromarray(np.round(alpha * 255).astype(np.uint8))).save(out / "alpha" / f"{fid}.png")
             rows.append(f"{fid}\t{video.stem}\t{n}\t{split}\t{hi:.1f}\t{corner_alpha:.4f}")
         n += 1
     return rows
@@ -77,11 +83,12 @@ def main():
     p.add_argument("videos", type=Path, nargs="+")
     p.add_argument("--every", type=int, default=1)
     p.add_argument("--eval", default="")
+    p.add_argument("--height", type=int, default=480)
     args = p.parse_args()
     for sub in ("frames", "alpha"):
         (args.out / sub).mkdir(parents=True, exist_ok=True)
     held_out = set(filter(None, args.eval.split(",")))
-    jobs = [(v, args.out, args.every, "eval" if v.stem in held_out else "train") for v in args.videos]
+    jobs = [(v, args.out, args.every, "eval" if v.stem in held_out else "train", args.height) for v in args.videos]
     with ThreadPoolExecutor(len(jobs)) as pool:
         rows = [r for rs in pool.map(run, jobs) for r in rs]
     header = "id\tvideo\tframe\tsplit\thi\tcorner_alpha\n"
