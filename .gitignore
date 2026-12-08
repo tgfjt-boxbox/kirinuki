@@ -10,3 +10,5 @@ models/
 out/
 bench/browser/vendor/
 _site/
+_npm/
+bench/browser/.npm-build/
