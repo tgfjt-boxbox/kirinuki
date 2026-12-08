@@ -4,11 +4,12 @@ usage: .venv/bin/python bench/greenscreen_gt.py OUT_DIR [--every N] [--eval NAME
 Writes OUT_DIR/frames/<id>.jpg, OUT_DIR/alpha/<id>.png (8-bit) and OUT_DIR/index.tsv, where <id> is
 <video stem>_<frame number>. Both images are the centre 4:3 crop of cutout.to_640x480.
 
-The key is the green excess e = g - max(r, b). The background level `hi` is the 20th percentile of e over the two top
-corner patches of the full frame, taken per frame so lighting drift follows. alpha = 1 - clip(e / hi, 0, 1), so skin and
-clothes (e <= 0) are opaque and the screen (e >= hi) is clear. The key runs at full resolution before the crop is
-shrunk, so the shrink averages it into a soft edge. `corner_alpha` in the index is the mean alpha left on those
-patches: background that failed to key.
+The key is the green excess e = g - max(r, b), blurred by BLUR px. The screen level varies across the frame (the lower
+corners are darker), so it is estimated per pixel: `hi` is the PERCENTILE-th percentile of e over the two top corner
+patches of the full frame, pixels with e > SCREEN x hi count as screen, and their e is averaged at 1/PLATE_SCALE size
+with a Gaussian of PLATE_SIGMA. alpha = 1 - clip(e / (CLEAR x level), 0, 1), so skin and clothes (e <= 0) are opaque and
+the screen is clear. The key runs at full resolution before the crop is shrunk, so the shrink averages it into a soft
+edge. `corner_alpha` in the index is the mean alpha left on the corner patches: screen that failed to key.
 Videos named by --eval are marked split=eval and the rest split=train, so training and evaluation never share a clip.
 """
 import argparse
