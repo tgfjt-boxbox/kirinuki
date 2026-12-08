@@ -15,6 +15,8 @@ For each model and video it reports, pooled over the video's frames:
              visible when the ground-truth alpha averages >= VISIBLE over it, so cores the detector misplaced, or
              fingers hidden behind something, do not count against the model
 The per-video counts frames, hand_frames (frames with at least one hand) and fingers are reported with the numbers.
+A model name outside eval_person_iou.MODELS is read as models/<name>.tflite with the selfie_segmenter output, as
+train/tflite_export.py writes a fine-tuned run.
 Prints a markdown table and writes everything to OUT_JSON.
 """
 import argparse
@@ -34,6 +36,7 @@ HAND_MARGIN = 0.5
 VISIBLE = 0.9
 KEPT = 0.5
 DEFAULT_MODELS = "selfie_segmenter,selfie_multiclass_256x256"
+STUDENT = MODELS["selfie_segmenter"]
 
 
 def rows(gt_dir, every, split):
@@ -115,7 +118,7 @@ def main():
         region = hand_region(hands, gt.shape)
         fingers = list(visible_cores(hands, alpha))
         for name in names:
-            conf = np.squeeze(MODELS[name]([m.numpy_view() for m in segs[name].segment(image).confidence_masks]))
+            conf = np.squeeze(MODELS.get(name, STUDENT)([m.numpy_view() for m in segs[name].segment(image).confidence_masks]))
             for k, v in frame_stats(conf, alpha, gt, band, region, fingers).items():
                 acc[(name, row["video"])][k] += v
                 acc[(name, "all")][k] += v
