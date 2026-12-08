@@ -92,6 +92,7 @@ class SegmenterPerson(nn.Module):
     def __init__(self, size=256):
         super().__init__()
         self.net = TFLiteModule(TFLITE["selfie_segmenter"])
+        assert size % 16 == 0, f"selfie_segmenter takes a multiple of 16, not {size}"
         if size != 256:
             self.net.ops = [("MEAN_GLOBAL" if n == "AVERAGE_POOL_2D" else n, i, o, opt) for n, i, o, opt in self.net.ops]
             self.net.op_mean_global = lambda a, o: a[0].mean(dim=(1, 2), keepdim=True)
