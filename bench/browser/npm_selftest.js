@@ -1,4 +1,4 @@
-import { createKirinuki } from "kirinuki";
+import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
 import { loadAndCompile, Environment } from "./vendor/litertjs/core/dist/index.js";
 import { areaResize } from "./litert_core.js";
 import { gpuHandZoomSegmenter, handBoxes } from "./litert_gpu.js";

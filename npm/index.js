@@ -45,6 +45,7 @@ export async function createKirinuki(canvas, options = {}) {
   // The segmenter and the hand search read width and height off a canvas, which a <video> or an ImageBitmap may not have.
   function prepare(source) {
     const [w, h] = sizeOf(source);
+    if (!(w > 0 && h > 0)) throw new Error("kirinuki: the source has no size yet; wait for the video's loadedmetadata.");
     if (!frame) {
       [width, height] = [w, h];
       frame = Object.assign(document.createElement("canvas"), { width, height });

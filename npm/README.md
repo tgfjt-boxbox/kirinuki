@@ -6,7 +6,7 @@
 Replaces the background of a camera video in the browser, keeping hands and fingers. The video never leaves the browser. Requires WebGPU.
 
 ```js
-import { createKirinuki } from "kirinuki";
+import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
 const kirinuki = await createKirinuki(canvas);   // 出力先の canvas（WebGL2）
 await kirinuki.draw(video);                      // 1フレームを切り抜いて canvas に描く
 ```
