@@ -16,8 +16,9 @@ For each model and video it reports, pooled over the video's frames:
              fingers hidden behind something, do not count against the model. Cores live on finger_core's 640x480
              canvas, so at another size the alpha and the prediction are resized to it for this one
 The per-video counts frames, hand_frames (frames with at least one hand) and fingers are reported with the numbers.
-The model name ORACLE is the ground-truth alpha shrunk to 256x256 and stretched back with bilinear filtering: the best a
-256x256 output can do once upscaled, so the gap between it and the alpha is the stair-step floor at that size (#220).
+The model name ORACLE is the ground-truth alpha shrunk to 256x256 and stretched back with bilinear filtering: a guide to
+the stair-step floor of a bilinearly upscaled 256x256 output (#220). It is not a strict bound, since a better 256x256
+image exists and MediaPipe's upscaling may differ from PIL's.
 Any other model name outside eval_person_iou.MODELS is read as models/<name>.tflite with the selfie_segmenter output, as
 train/tflite_export.py writes a fine-tuned run.
 Prints a markdown table and writes everything to OUT_JSON.
