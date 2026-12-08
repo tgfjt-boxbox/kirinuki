@@ -30,7 +30,6 @@ TFLITE = {"multiclass": KIRINUKI / "models/selfie_multiclass_256x256.tflite",
 SOURCES = {
     "hagrid": lambda line: KIRINUKI / "data/hagrid_v1" / line,
     "ep_train": lambda line: KIRINUKI / "data/easyportrait_train/images" / f"{line}.jpg",
-    "greenscreen": lambda line: ORG / ".cache/kirinuki/gs/all/frames" / f"{line}.jpg",
 }
 
 
@@ -41,7 +40,7 @@ def load_pairs(data, size, teacher):
         lines = (KIRINUKI / list_file).read_text().split()
         for line in lines[:int(limit[0])] if limit else lines:
             rgb = Image.open(SOURCES[source](line)).convert("RGB").resize((size, size), Image.BILINEAR)
-            mask = Image.open(ORG / f".cache/train-data/{source}_{teacher}/{Path(line).stem}.png").convert("RGB").getchannel("R")
+            mask = Image.open(ORG / f".cache/train-data/{source}_{teacher}/{Path(line).stem}.png").getchannel("R")
             images.append(np.asarray(rgb))
             targets.append(np.asarray(mask.resize((size, size), Image.BILINEAR)))
     x = torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).contiguous()
