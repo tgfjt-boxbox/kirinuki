@@ -1,12 +1,12 @@
 # 1080p の輪郭の誤差を、ブラウザの GPU delegate のマスクで測り直す（#224）
 
-`eval_greenscreen.py` は Python の MediaPipe（CPU）でマスクを作る。この道は、どのモデルのマスクも 1440×1080 で右に約2画素、下に約1〜1.5画素ずらして返す。実務の道（ブラウザの `@mediapipe/tasks-vision`、GPU delegate）にはこのずれがない。#220 の 1080p の表は、ずれの分だけ大きく出ていた。
+`eval_greenscreen.py` は Python の MediaPipe（CPU）でマスクを作る。この道は、どのモデルのマスクも 1440×1080 で右に約2画素、下に約1〜2画素ずらして返す。実務の道（ブラウザの `@mediapipe/tasks-vision`、GPU delegate）のずれは1画素未満。#220 の 1080p の表は、ずれの分だけ大きく出ていた。
 
 ## 再現
 
 ```
 ln -s GT_DIR data/gt1080        # greenscreen_gt.py --height 1080 の出力
-python3 bench/browser/serve_latency.py OUT/NAME.json --mask-dir OUT/NAME &
+python3 -I bench/browser/serve_latency.py OUT/NAME.json --mask-dir OUT/NAME &
 agent/chrome-headless --dump-dom 'http://localhost:8765/bench/browser/greenscreen_masks.html#gt1080/NAME/GPU'
 .venv/bin/python bench/eval_greenscreen.py data/gt1080 OUT/eval.json --models oracle_256,selfie_segmenter --masks gpu:selfie_segmenter=OUT/selfie_segmenter
 ```
@@ -22,6 +22,8 @@ agent/chrome-headless --dump-dom 'http://localhost:8765/bench/browser/greenscree
 | Python の MediaPipe | +2.40 | −1.40 | +1.60 | −1.12 |
 | ブラウザ CPU delegate | +2.40 | −1.40 | +1.60 | −1.12 |
 | ブラウザ GPU delegate | +0.04 | +0.77 | +0.16 | +0.68 |
+
+GPU delegate も、人の左の縁と上の縁が約 0.6〜0.7 画素外に出ている（マスクがわずかに大きい）。CPU の道のずれ（右に約2画素）と比べると小さいので、ここでは扱わない。
 
 ブラウザの CPU delegate のマスクは、Python の MediaPipe と全指標で 0.0001 以内で一致した。256×256 の入力を渡すと、MediaPipe の出力は同じ重みの PyTorch の出力と最大 0.007 の差で一致する。ずれは入力の縮小か出力の引き伸ばしで入る。量は画像の左で約4画素、右で約1画素と位置で変わる（画素の中心の取り方の違いとみている。推測）。
 

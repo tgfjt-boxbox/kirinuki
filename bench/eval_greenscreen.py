@@ -24,7 +24,7 @@ Any other model name outside eval_person_iou.MODELS is read as models/<name>.tfl
 train/tflite_export.py writes a fine-tuned run.
 --masks NAME=DIR, repeatable, adds a model NAME whose confidence for a frame is DIR/<id>.png, an 8-bit grayscale PNG of
 person confidence x 255 at the frame's size. The Python MediaPipe path above runs on the CPU and returns masks shifted
-about 2 px right and 1 px down at 1440x1080, which the browser's GPU delegate does not (#224); masks written by
+about 2 px right and 1-2 px down at 1440x1080; the browser's GPU delegate stays within 1 px (#224); masks written by
 bench/browser/greenscreen_masks.html score the browser output as deployed.
 Prints a markdown table and writes everything to OUT_JSON.
 """
