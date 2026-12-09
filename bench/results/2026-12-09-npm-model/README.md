@@ -24,7 +24,7 @@
 
 ## 読み方
 
-- `kirinuki.tflite` は、指（人差し指と中指の peace）で3つの中で一番良く、容量は selfie_segmenter と同じ、速さは multiclass の約 2.6 倍
+- `kirinuki.tflite` は、指（peace_300 の手の5本の指すべてで数えた残る割合）で3つの中で一番良く、容量は selfie_segmenter と同じ、速さは multiclass の約 2.6 倍
 - 人物全体の IoU と輪郭は、selfie_segmenter より良く multiclass より悪い
 - **手がカメラにとても近い場面では、selfie_segmenter より悪い**。手が近い動画の2本のうち、近い方（30sec-hands）では人物 IoU 0.8925、指の残る割合 0.783。公開データ（HaGRID、EasyPortrait）には手がとても近い画像がほとんどなく、それだけで学ぶとこの場面が弱くなる（#217、2026-12-08 の報告で「前の生徒」が手の近い実写で元より悪かったのと同じ傾向）。グリーンバックの映像を足して学んだ版（`sg_gs384_s0`）はこの場面で人物 IoU 0.9917、輪郭の誤差 0.1114、指 1.000 と3つより良いが、公開していない（`2026-12-09-bigger-input/eval.md`）
 - 種は 0 のひとつだけ
