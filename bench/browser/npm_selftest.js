@@ -1,80 +1,67 @@
 import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
-import { loadAndCompile, Environment } from "./vendor/litertjs/core/dist/index.js";
-import { areaResize } from "./litert_core.js";
-import { gpuHandZoomSegmenter, handBoxes } from "./litert_gpu.js";
-import { compositor } from "./compositor.js";
-import { FilesetResolver, HandLandmarker } from "./vendor/package/vision_bundle.mjs";
+import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
-const MODEL = "selfie_multiclass_256x256";
-// Three hand searches with detectEvery 3: frames 0, 3 and 6 search, the rest reuse the boxes.
-const FRAMES = 7;
-const LOCAL = {
-  modelUrl: `/models/${MODEL}.tflite`,
-  handModelUrl: "/models/hand_landmarker.task",
-  litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/",
-  tasksVisionWasmUrl: "/bench/browser/vendor/package/wasm",
-};
+const FRAMES = 5;
+const WASM = "/bench/browser/vendor/package/wasm";
+const MODEL = new URL("./.npm-build/sg_gs384_s0.tflite", import.meta.url).href;
 
-const pixels = (gl) => {
-  const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
-  gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  return px;
-};
-
-// The demo.js wiring, minus the camera.
-async function reference(canvas, width, height) {
-  const adapter = await navigator.gpu.requestAdapter();
-  const device = await adapter.requestDevice({ requiredFeatures: [...adapter.features].filter((f) => f === "shader-f16") });
-  const environment = await Environment.create({ webGpuDevice: device });
-  const model = await loadAndCompile(LOCAL.modelUrl, { accelerator: "webgpu", environment });
-  const fileset = await FilesetResolver.forVisionTasks(LOCAL.tasksVisionWasmUrl);
-  const landmarker = await HandLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: LOCAL.handModelUrl, delegate: "GPU" }, runningMode: "VIDEO", numHands: 2,
+// The same model on its own ImageSegmenter, read back on the CPU: what the package's mask should be.
+async function referenceMask(image) {
+  const fileset = await FilesetResolver.forVisionTasks(WASM);
+  const seg = await ImageSegmenter.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: MODEL, delegate: "GPU" },
+    canvas: document.createElement("canvas"),
+    runningMode: "IMAGE",
+    outputConfidenceMasks: true,
+    outputCategoryMask: false,
   });
-  const frame = Object.assign(document.createElement("canvas"), { width, height });
-  const ctx = frame.getContext("2d");
-  Object.assign(canvas, { width, height });
-  const gl = canvas.getContext("webgl2");
-  const composite = compositor(gl);
-  const findBoxes = (source) => handBoxes(landmarker.detectForVideo(source, performance.now()).landmarks, width, height, 6);
-  const segment = gpuHandZoomSegmenter(device, model, environment, findBoxes, { area: areaResize(MODEL), detectEvery: 3 });
-  return async (image) => {
-    ctx.drawImage(image, 0, 0, width, height);
-    const bg = await segment(frame);
-    composite(frame, bg);
-    return { bg, px: pixels(gl) };
-  };
+  let person;
+  seg.segment(image, (r) => { person = r.confidenceMasks[0].getAsFloat32Array().slice(); });
+  seg.close();
+  return person;
 }
 
 async function run() {
   const image = new Image();
   image.src = "/bench/materials/public/office-peace.png";
   await image.decode();
-  const pkgCanvas = document.getElementById("pkg");
-  const kirinuki = await createKirinuki(pkgCanvas, LOCAL);
-  const ref = await reference(document.getElementById("ref"), image.naturalWidth, image.naturalHeight);
-  const gl = pkgCanvas.getContext("webgl2");
+  const { naturalWidth: w, naturalHeight: h } = image;
+  const canvas = document.getElementById("pkg");
+  const kirinuki = await createKirinuki(canvas, { tasksVisionWasmUrl: WASM, background: [0, 1, 0] });
+  const gl = canvas.getContext("webgl2");
 
-  let maxAbsDiff = 0, differingPixels = 0, hands = Infinity, boxesMatch = true, a, b;
+  const px = new Uint8Array(w * h * 4);
   for (let i = 0; i < FRAMES; i++) {
-    const got = await kirinuki.draw(image);
+    await kirinuki.draw(image);
     // Read before the next await: without preserveDrawingBuffer the browser may clear the canvas once it presents it.
-    a = pixels(gl);
-    b = await ref(image);
-    hands = Math.min(hands, got.hands.length);
-    boxesMatch &&= JSON.stringify(got.hands.map((h) => h.box)) === JSON.stringify(b.bg.hands.map((h) => h.box));
-    for (let p = 0; p < a.length; p += 4) {
-      let d = 0;
-      for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(a[p + c] - b.px[p + c]));
-      maxAbsDiff = Math.max(maxAbsDiff, d);
-      differingPixels += d > 0;
-    }
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
   }
-  const seen = new Set();
-  for (let p = 0; p < a.length; p += 4) seen.add((a[p] << 16) | (a[p + 1] << 8) | a[p + 2]);
+  const mask = await kirinuki.segment(image);
   kirinuki.close();
-  return { frames: FRAMES, size: [pkgCanvas.width, pkgCanvas.height], max_abs_diff: maxAbsDiff, differing_pixels: differingPixels,
-    hands, boxes_match: boxesMatch, distinct_colors: seen.size };
+
+  const ref = await referenceMask(image);
+  let maskDiff = 0;
+  for (let i = 0; i < ref.length; i++) maskDiff = Math.max(maskDiff, Math.abs(ref[i] - mask.person[i]));
+
+  const frame = Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d");
+  frame.drawImage(image, 0, 0);
+  const src = frame.getImageData(0, 0, w, h).data;
+  const bg = [0, 255, 0];
+  let compositeDiff = 0, off = 0, person = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = mask.person[y * w + x], o = ((h - 1 - y) * w + x) * 4, f = (y * w + x) * 4;
+      person += p >= 0.5;
+      let d = 0;
+      for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(px[o + c] - (bg[c] * (1 - p) + src[f + c] * p)));
+      compositeDiff = Math.max(compositeDiff, d);
+      off += d > 2;
+    }
+  return {
+    frames: FRAMES, size: [canvas.width, canvas.height], mask_size: [mask.width, mask.height],
+    person_share: +(person / (w * h)).toFixed(4), mask_max_abs_diff_vs_reference: +maskDiff.toFixed(5),
+    composite_max_abs_diff: +compositeDiff.toFixed(2), composite_pixels_off_by_more_than_2: off,
+  };
 }
 
 async function report(result) {

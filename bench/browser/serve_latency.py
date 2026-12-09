@@ -18,7 +18,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVED = ("/bench/", "/demo/", "/models/", "/data/")
+SERVED = ("/bench/", "/demo/", "/npm/", "/models/", "/data/")
 PIXEL = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
 
 
