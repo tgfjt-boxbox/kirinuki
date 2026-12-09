@@ -21,7 +21,7 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 
 ## 中身
 
-MediaPipe Tasks Vision の `ImageSegmenter`（GPU delegate）で、kirinuki のモデル `sg_gs384_s0.tflite` を動かす。
+MediaPipe Tasks Vision の `ImageSegmenter`（GPU delegate）で、kirinuki のモデル `kirinuki.tflite` を動かす。
 Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 にして微調整したもの。
 Apple M5 Max の Chrome で、640×480 の1フレームが p50 9.8 ms（マスクの読み戻しまで）。測り方と精度は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input にある。
 
@@ -31,7 +31,7 @@ Apple M5 Max の Chrome で、640×480 の1フレームが p50 9.8 ms（マス�
 
 ```js
 const kirinuki = await createKirinuki(canvas, {
-  modelUrl: "/models/sg_gs384_s0.tflite",
+  modelUrl: "/models/kirinuki.tflite",
   tasksVisionWasmUrl: "/wasm/tasks-vision",  // @mediapipe/tasks-vision の wasm
   background: [0, 0, 1],                     // 置き換える背景の色（RGB、0〜1）。既定は緑
 });
@@ -40,4 +40,4 @@ const kirinuki = await createKirinuki(canvas, {
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル `sg_gs384_s0.tflite` は CC BY-SA 4.0。依存の MediaPipe Tasks Vision と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
+モデル `kirinuki.tflite` は CC BY-SA 4.0。依存の MediaPipe Tasks Vision と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。

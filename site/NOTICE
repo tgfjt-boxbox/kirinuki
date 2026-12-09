@@ -4,7 +4,7 @@
   変更はしていない。npm のパッケージには LICENSE ファイルが入っていないため、package.json の "license" に従って全文をここに置く。
   配置: bench/browser/vendor/package/
   出典: https://www.npmjs.com/package/@mediapipe/tasks-vision
-- sg_gs384_s0.tflite（kirinuki のモデル）。CC BY-SA 4.0、出典と学習のデータは npm/NOTICE
+- kirinuki.tflite（kirinuki のモデル）。CC BY-SA 4.0、出典と学習のデータは npm/NOTICE
   配置: npm/
 
 kirinuki 自体のコード（demo/ と npm/ の js）は MIT License。
