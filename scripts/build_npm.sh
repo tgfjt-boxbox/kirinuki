@@ -1,6 +1,5 @@
 #!/bin/bash
-# Assemble the npm package from npm/ and the bench/browser/ pipeline into OUT (default _npm/) and run tools/leak_check.py over it.
-# The bench files import the vendored @litertjs/core by path; the package imports it by name from its dependencies.
+# Assemble the npm package from npm/ into OUT (default _npm/) and run tools/leak_check.py over it.
 # usage: scripts/build_npm.sh [OUT]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,14 +12,7 @@ fi
 rm -rf "${out:?}"
 mkdir -p "$out"
 
-cp npm/index.js npm/package.json npm/README.md npm/NOTICE LICENSE "$out/"
-for f in litert_core litert_gpu compositor; do
-  sed 's#"\./vendor/litertjs/core/dist/index\.js"#"@litertjs/core"#' "bench/browser/$f.js" > "$out/$f.js"
-done
-if grep -rn "vendor/" "$out"; then
-  echo "build_npm: a vendor/ path remains in $out" >&2
-  exit 1
-fi
+cp npm/index.js npm/package.json npm/README.md npm/NOTICE npm/sg_gs384_s0.tflite LICENSE site/LICENSE-Apache-2.0.txt "$out/"
 
 # leak_check reads git trees, so stage OUT into a throwaway bare repository.
 git_dir="$(mktemp -d "${TMPDIR:-/tmp}/npm-git.XXXXXX")"

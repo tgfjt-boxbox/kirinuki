@@ -1,9 +1,9 @@
 # kirinuki
 
 ブラウザの中で、カメラの映像から人を切り抜いて背景を置き換える。手と指も残す。
-映像はブラウザの外へ送らない。WebGPU が要る（Chrome か Edge の新しい版）。
+映像はブラウザの外へ送らない。モデルは 250 KB で、パッケージに入っている。WebGL2 が要り、GPU で推定する。
 
-Replaces the background of a camera video in the browser, keeping hands and fingers. The video never leaves the browser. Requires WebGPU.
+Replaces the background of a camera video in the browser, keeping hands and fingers. The video never leaves the browser. The 250 KB model ships in the package.
 
 ```js
 import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
@@ -16,24 +16,28 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 
 ほかのメソッド:
 
-- `segment(source)`: 合成せずに切り抜きの結果（256×256 の背景の確率と、手ごとの箱とマスク）を返す
-- `close()`: モデルと手の検出器を解放する
+- `segment(source)`: 合成せずに、入力と同じ大きさの人の確率（`{ width, height, person: Float32Array }`）を返す
+- `close()`: モデルを解放する
 
-## モデルと wasm の取得元
+## 中身
 
-既定では、モデルを Google の storage から、wasm を jsDelivr から取得する。自分で配信するときは options で URL を渡す。
+MediaPipe Tasks Vision の `ImageSegmenter`（GPU delegate）で、kirinuki のモデル `sg_gs384_s0.tflite` を動かす。
+Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 にして微調整したもの。
+Apple M5 Max の Chrome で、640×480 の1フレームが p50 9.8 ms（マスクの読み戻しまで）。測り方と精度は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input にある。
+
+## wasm とモデルの取得元
+
+モデルはパッケージの中のファイルを `import.meta.url` からの相対で読む。wasm は既定で jsDelivr から取得する。自分で配信するときは options で URL を渡す。
 
 ```js
 const kirinuki = await createKirinuki(canvas, {
-  modelUrl: "/models/selfie_multiclass_256x256.tflite",
-  handModelUrl: "/models/hand_landmarker.task",
-  litertWasmUrl: "/wasm/litertjs/",          // @litertjs/core の wasm/
+  modelUrl: "/models/sg_gs384_s0.tflite",
   tasksVisionWasmUrl: "/wasm/tasks-vision",  // @mediapipe/tasks-vision の wasm
-  device,                                    // 既存の GPUDevice を使うとき
+  background: [0, 0, 1],                     // 置き換える背景の色（RGB、0〜1）。既定は緑
 });
 ```
 
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル（selfie_multiclass_256x256、hand_landmarker）と依存の LiteRT.js、MediaPipe Tasks Vision は Apache License 2.0。取得元は [NOTICE](./NOTICE) にある。
+モデル `sg_gs384_s0.tflite` は CC BY-SA 4.0。依存の MediaPipe Tasks Vision と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。

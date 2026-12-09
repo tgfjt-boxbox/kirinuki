@@ -1,17 +1,21 @@
 {
   "name": "@tgfjt-boxbox/kirinuki",
   "version": "0.1.0",
-  "description": "Replace the background of a camera video in the browser with WebGPU, keeping hands and fingers.",
+  "description": "Replace the background of a camera video in the browser, keeping hands and fingers. A 250 KB model on MediaPipe's GPU delegate.",
   "type": "module",
   "exports": "./index.js",
-  "files": ["index.js", "litert_core.js", "litert_gpu.js", "compositor.js", "NOTICE"],
+  "files": [
+    "index.js",
+    "sg_gs384_s0.tflite",
+    "NOTICE",
+    "LICENSE-Apache-2.0.txt"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/tgfjt-boxbox/kirinuki.git"
   },
   "dependencies": {
-    "@litertjs/core": "2.6.0",
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304"
   },
   "publishConfig": {
