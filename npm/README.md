@@ -19,11 +19,30 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 - `segment(source)`: 合成せずに、入力と同じ大きさの人の確率（`{ width, height, person: Float32Array }`）を返す
 - `close()`: モデルを解放する
 
+## 選ぶ基準
+
+置き換える相手は、MediaPipe の人物セグメンテーションのモデル2つ。速さと「手がカメラにとても近い動画」は実際に使う道（`@mediapipe/tasks-vision` の `ImageSegmenter`、GPU）で、指と EasyPortrait は Python の評価の道で測った（行ごとの測り方は下のリンク先）。
+
+| | selfie_segmenter | selfie_multiclass_256x256 | kirinuki |
+| --- | --- | --- | --- |
+| 容量 | 250 KB | 16.4 MB | 250 KB |
+| 1フレームの推定 p50（640×480） | 4.9 ms | 25.4 ms | 9.6 ms |
+| 指の残る割合（ピースサイン） | 0.660 | 0.909 | **0.933** |
+| 人物 IoU（EasyPortrait 4,000 枚） | 0.971 | **0.980** | 0.976 |
+| 手がカメラにとても近い動画の人物 IoU | 0.963 | **0.983** | 0.940 |
+
+- **kirinuki を選ぶとき**: selfie_segmenter の軽さ（250 KB）のまま、指を残したい。selfie_segmenter はピースサインの指の3本に1本を消す。kirinuki は multiclass より指を残し、容量は 1/65、速さは約 2.6 倍
+- **multiclass を選ぶとき**: 容量と速さに余裕があり、人物全体の輪郭を一番正確にしたい。手をカメラにとても近づける使い方（手元を映す、カメラの前で手を振る）が多い
+- **selfie_segmenter のままでよいとき**: 速さが最優先で、指が消えても困らない
+- **苦手なこと**: 手がカメラにとても近い場面では、selfie_segmenter より悪い（指の残る割合 0.877、selfie_segmenter は 0.948）。学習に使える公開データに、この場面がほとんどないためとみている（この場面を撮った映像を足して学ぶと良くなった）
+
+測り方と全部の数字は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model にある。
+
 ## 中身
 
 MediaPipe Tasks Vision の `ImageSegmenter`（GPU delegate）で、kirinuki のモデル `kirinuki.tflite` を動かす。
 Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 にして微調整したもの。
-Apple M5 Max の Chrome で、640×480 の1フレームが p50 9.8 ms（マスクの読み戻しまで）。測り方と精度は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input にある。
+入力を 384 にした理由と、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input にある（学習のデータは NOTICE）。
 
 ## wasm とモデルの取得元
 
