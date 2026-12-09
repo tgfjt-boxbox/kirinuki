@@ -1,7 +1,7 @@
 import { FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
 
 const DEFAULTS = {
-  modelUrl: new URL("./sg_gs384_s0.tflite", import.meta.url).href,
+  modelUrl: new URL("./kirinuki.tflite", import.meta.url).href,
   tasksVisionWasmUrl: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm",
   background: [0, 1, 0],
 };

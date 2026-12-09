@@ -49,6 +49,6 @@ PYTHONPATH=bench .venv/bin/python bench/compare.py "${R}:selfie_segmenter_landsc
 ## ライセンス
 
 - コード: MIT（[LICENSE](LICENSE)）
-- 学習したモデルの重み（`npm/sg_gs384_s0.tflite` など）: CC BY-SA 4.0。学習に使う EasyPortrait のライセンス条件による。出典は `npm/NOTICE`
+- 学習したモデルの重み（`npm/kirinuki.tflite` など）: CC BY-SA 4.0。学習に使う EasyPortrait のライセンス条件による。出典は `npm/NOTICE`
 - 基準モデル（MediaPipe）: Apache 2.0。`scripts/fetch_models.sh` で Google の配布元から取得する
 - `bench/materials/public/office-peace.png`: AI 生成画像（ChatGPT）

@@ -3,7 +3,7 @@ import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.
 
 const FRAMES = 5;
 const WASM = "/bench/browser/vendor/package/wasm";
-const MODEL = new URL("./.npm-build/sg_gs384_s0.tflite", import.meta.url).href;
+const MODEL = new URL("./.npm-build/kirinuki.tflite", import.meta.url).href;
 
 // The same model on its own ImageSegmenter, read back on the CPU: what the package's mask should be.
 async function referenceMask(image) {
