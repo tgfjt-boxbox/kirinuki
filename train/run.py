@@ -142,6 +142,8 @@ def main():
                          "--width is ignored)")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
+    ap.add_argument("--keep", type=float, default=0.0,
+                    help="add KEEP x BCE toward the --init model's own output, frozen, so fine-tuning keeps what it knew")
     ap.add_argument("--name", default="smoke")
     args = ap.parse_args()
 
@@ -156,6 +158,7 @@ def main():
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
+    frozen = build(vars(args)).to(device).eval().requires_grad_(False) if args.keep else None
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
     steps = args.epochs * -(-len(xt) // args.batch)
     decay = {"constant": lambda step: 1.0, "cosine": lambda step: 0.5 * (1 + math.cos(math.pi * step / steps))}
@@ -187,7 +190,12 @@ def main():
             if args.flip:
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
                 xb, yb = torch.where(f, xb.flip(-1), xb), torch.where(f, yb.flip(-1), yb)
-            loss = F.binary_cross_entropy_with_logits(model(xb), yb)
+            logits = model(xb)
+            loss = F.binary_cross_entropy_with_logits(logits, yb)
+            if frozen is not None:
+                with torch.no_grad():
+                    own = torch.sigmoid(frozen(xb))
+                loss = loss + args.keep * F.binary_cross_entropy_with_logits(logits, own)
             opt.zero_grad()
             loss.backward()
             opt.step()
