@@ -13,7 +13,6 @@ if (SELFTEST) document.body.append(Object.assign(new Image(), { src: "/hold", hi
 const median = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 async function start() {
-  if (!navigator.gpu) throw new Error("このブラウザは WebGPU に対応していません。Chrome か Edge の新しい版で開いてください。");
   const kirinuki = await createKirinuki(out, { tasksVisionWasmUrl: "../bench/browser/vendor/package/wasm" });
 
   status.textContent = "カメラの許可を待っています…";

@@ -50,6 +50,8 @@ function compositor(gl, background) {
   return (source, maskTex) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    for (const cap of [gl.BLEND, gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE]) gl.disable(cap);
+    gl.colorMask(true, true, true, true);
     gl.useProgram(prog);
     gl.bindVertexArray(vao);
     gl.activeTexture(gl.TEXTURE1);
