@@ -31,12 +31,12 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 | 人物 IoU（EasyPortrait 4,000 枚） | 0.971 | **0.980** | 0.976 |
 | 手がカメラにとても近い動画の人物 IoU | 0.963 | **0.983** | 0.968 |
 
-- **kirinuki を選ぶとき**: selfie_segmenter と同じ 250 KB のまま、指を残したい。selfie_segmenter はピースサインの指の3本に1本を消す。kirinuki は multiclass より指を残し、multiclass と比べて容量は 1/65、推定は約 2.6 倍速い。selfie_segmenter より1フレームあたり約 5 ms 遅いが、p95 でも 13.8 ms で、30 fps の1フレーム（33 ms）の半分に収まる
+- **kirinuki を選ぶとき**: selfie_segmenter と同じ 250 KB のまま、指を残したい。selfie_segmenter はピースサインの指の3本に1本を消す。kirinuki は multiclass より指を残し、multiclass と比べて容量は 1/65、推定は約 2.6 倍速い。selfie_segmenter より1フレームあたり約 5 ms（p50。p95 では約 8 ms）遅いが、p95 でも 13.8 ms で、30 fps の1フレーム（33 ms）の半分に収まる
 - **multiclass を選ぶとき**: 人物全体の輪郭を一番正確にしたく、16.4 MB の容量と1フレーム約 25 ms を払える
 - **selfie_segmenter のままでよいとき**: 1フレームの約 5 ms の差も惜しく、指が消えても困らない
 - **苦手なこと**: 両手をカメラのすぐ前で大きく開くと、手のひらの一部を背景にすることがある（その場面の人物 IoU 0.83、multiclass より低い）。手がとても近い動画の評価は1人・1部屋の映像だけで測っている
 
-測り方と全部の数字は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-10-hand-paste にある。
+測り方と全部の数字は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-10-hand-paste にある（selfie_segmenter と multiclass の速さは https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model ）。
 
 ## 中身
 
