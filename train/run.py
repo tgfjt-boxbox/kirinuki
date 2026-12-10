@@ -108,8 +108,55 @@ class SegmenterPerson(nn.Module):
         return self.net((x.permute(0, 2, 3, 1) + 1) / 2).permute(0, 3, 1, 2)
 
 
+class InvertedResidual(nn.Module):
+    """x + project(dw(expand(x))), with project zero-initialized so the block starts as the identity (#250)."""
+
+    def __init__(self, c, expand, dilation):
+        super().__init__()
+        e = c * expand
+        self.expand = nn.Conv2d(c, e, 1)
+        self.dw = nn.Conv2d(e, e, 3, padding=dilation, dilation=dilation, groups=e)
+        self.project = nn.Conv2d(e, c, 1)
+        nn.init.zeros_(self.project.weight)
+        nn.init.zeros_(self.project.bias)
+
+    def forward(self, x):
+        return x + self.project(F.relu(self.dw(F.relu(self.expand(x)))))
+
+
+# selfie_segmenter tensor index -> (channels, dilations of the blocks inserted after it); one block per dilation.
+# 157: last encoder stage, 1/16 of the input. 193: decoder at 1/8. 219: decoder at 1/4.
+EXTRA = {
+    "ctx": {157: (32, (1, 2, 4, 8, 1, 2, 4, 8))},
+    "all": {157: (32, (1, 2, 4, 8, 1, 2, 4, 8)), 193: (24, (1, 2)), 219: (16, (1, 2))},
+}
+
+
+class SegmenterPlus(SegmenterPerson):
+    """selfie_segmenter with identity-initialized inverted residual blocks spliced in after some tensors (#250)."""
+
+    def __init__(self, size, extra):
+        super().__init__(size)
+        self.extra = nn.ModuleDict({str(t): nn.Sequential(*(InvertedResidual(c, 6, d) for d in ds))
+                                    for t, (c, ds) in EXTRA[extra].items()})
+
+    def forward(self, x):
+        net = self.net
+        net.batch = x.shape[0]
+        env = {net.inputs[0]: (x.permute(0, 2, 3, 1) + 1) / 2}
+        for name, ins, outs, o in net.ops:
+            a = [net.tensor(env, i) if i >= 0 else None for i in ins]
+            y = getattr(net, f"op_{name.lower()}")(a, o)
+            if str(outs[0]) in self.extra:
+                y = self.extra[str(outs[0])](y.permute(0, 3, 1, 2)).permute(0, 2, 3, 1)
+            env[outs[0]] = y
+        return env[net.outputs[0]].permute(0, 3, 1, 2)
+
+
 def build(args):
     if args.get("init") == "selfie_segmenter":
+        if args.get("extra"):
+            return SegmenterPlus(args.get("size", 256), args["extra"])
         return SegmenterPerson(args.get("size", 256))
     return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
 
@@ -141,6 +188,7 @@ def main():
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
                          "--width is ignored)")
+    ap.add_argument("--extra", choices=list(EXTRA), help="with --init selfie_segmenter, splice in the EXTRA blocks (#250)")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
     ap.add_argument("--name", default="smoke")
