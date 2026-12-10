@@ -51,7 +51,7 @@ peace では4つが標準誤差（0.005〜0.008）の中で並ぶ。palm では�
 
 - **手がとても近い動画**: グリーンバックで撮った評価用の2本（1440×1080、163 フレーム）。マスクはブラウザの GPU delegate（`2026-12-09-browser-gpu-edges` の手順）。映像は公開しない。場面の中と外は `scene.py`
 - **peace_300・EasyPortrait**: `train/eval.sh RUN OUT ep`（PyTorch の出力）。前の kirinuki と selfie_segmenter・multiclass の値は `2026-12-09-npm-model` から取った（EasyPortrait は Python の MediaPipe。そこで PyTorch の値と 0.0002 以内で合うことを確かめている）
-- **速さ**: `bench/browser/latency.html#MODEL/GPU/moving/5`（640×480 の動く入力、100 フレームを5回）。5回の p50 と p95 の中央値。前と今の重みを同じ時間帯に続けて測った。Apple M5 Max、Chrome 159 headless
+- **速さ**: `bench/browser/latency.html#MODEL/GPU/moving/5`（640×480 の動く入力、100 フレームを5回）。5回の p50 と p95 の中央値。前と今の重みを同じ時間帯に続けて測った。生の結果は `latency_*.json`。Apple M5 Max、Chrome 159 headless
 - **パッケージ**: `scripts/build_npm.sh` → `npm_selftest.html`。独立の ImageSegmenter とマスクの差 0、合成の誤差は最大 0.5 段階
 
 ## 再現
