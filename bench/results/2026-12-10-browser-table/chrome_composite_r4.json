@@ -1,0 +1,74 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "results": [
+  {
+   "model": "hq384_s0",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4927,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 3,
+    "p95": 3.3
+   }
+  },
+  {
+   "model": "selfie_multiclass_256x256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.487,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.6,
+    "p95": 0.8
+   },
+   "with_readback_ms": {
+    "p50": 9.5,
+    "p95": 12.5
+   }
+  },
+  {
+   "model": "selfie_segmenter_landscape",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5606,
+   "composite_mask_agreement": 0.9999,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 2.7,
+    "p95": 3.1
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 3.4,
+    "p95": 3.9
+   }
+  }
+ ],
+ "gpu": "apple metal-3"
+}

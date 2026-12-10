@@ -77,6 +77,8 @@
 
 速さの前後を比べるときの注意（#40）: 2 ms 前後の小さいモデルでは、セグメンターを作り直すだけで p50 が約 0.6 ms 動く。p95 は動かない。小さいモデルの p50 を比べるときは、`latency.html#<モデル>/GPU_TEXTURE/static/20` のように作り直しを20回して、その中央値どうしを比べる。
 
+モデルと計測のモード（`GPU`、`GPU_TEXTURE`、`GPU_COMPOSITE`、`CPU`）は、カンマで区切って複数を渡せる（`latency.html#selfie_segmenter,hq384_s0/GPU,CPU/moving/1`）。何回かの実行の JSON を `bench/browser_table.py` に渡すと、環境・モデル・モードごとに、回をまたいだ p50 と p95 の中央値と幅の表になる。ブラウザの比較表はこの形で作る（`bench/results/2026-12-10-browser-table`、#242）。
+
 ## 4. 履歴
 
 `bench/results/index.json` に全ランを並べ、メイン指標の推移をグラフで見られるようにする。各ランは、Hillclimb の判断記録（仮説、結果、採用したかどうか）とつなげる。
