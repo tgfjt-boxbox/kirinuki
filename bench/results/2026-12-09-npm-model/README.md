@@ -1,6 +1,6 @@
 # npm のモデル `kirinuki.tflite` を、置き換える相手と並べて測る
 
-`npm/README.md` の「選ぶ基準」の数字の出どころ。`kirinuki.tflite` は `sg384_nogs_s0`（`2026-12-09-bigger-input` の再現の手順から greenscreen のデータを除いたもの。PR #233）。
+`npm/README.md` の比較表の数字の出どころ。`kirinuki.tflite` は `sg384_nogs_s0`（`2026-12-09-bigger-input` の再現の手順から greenscreen のデータを除いたもの。PR #233）。
 
 ## 結果
 
