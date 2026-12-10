@@ -31,6 +31,7 @@ SOURCES = {
     "hagrid": lambda line: KIRINUKI / "data/hagrid_v1" / line,
     "ep_train": lambda line: KIRINUKI / "data/easyportrait_train/images" / f"{line}.jpg",
     "greenscreen": lambda line: ORG / ".cache/kirinuki/gs/all/frames" / f"{line}.jpg",
+    "hpaste2": lambda line: ORG / ".cache/train-data/hpaste2_frames" / f"{line}.jpg",
 }
 
 
