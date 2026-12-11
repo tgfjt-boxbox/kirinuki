@@ -152,6 +152,11 @@ def main():
                     help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
     ap.add_argument("--box-weight", type=float, default=1.0, help="multiply the loss inside the teacher's hand boxes by this")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
+    ap.add_argument("--shift-consistency", type=float, default=0.0,
+                    help="add this times the squared difference between the probabilities of each batch and of the batch shifted by a "
+                         "random 0..--shift-max pixels, compared after shifting back")
+    ap.add_argument("--shift-max", type=int, default=15)
+    ap.add_argument("--shift-skip-hands", action="store_true", help="leave the teacher's hand boxes out of the shift consistency")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
@@ -199,27 +204,48 @@ def main():
     g = torch.Generator().manual_seed(args.seed)
     for epoch in range(1, args.epochs + 1):
         t = time.time()
-        losses = []
+        losses, cons_losses = [], []
         for xb, yb, wb in batches(xt, yt, args.batch, device, True, g, wt):
             if args.flip:
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
                 xb, yb = torch.where(f, xb.flip(-1), xb), torch.where(f, yb.flip(-1), yb)
                 wb = None if wb is None else torch.where(f, wb.flip(-1), wb)
-            loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
+            logits = model(xb)
+            loss = F.binary_cross_entropy_with_logits(logits, yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()
+            if args.shift_consistency:
+                cons = shift_consistency(model, xb, logits, args.shift_max, g, wb if args.shift_skip_hands else None)
+                loss = loss + args.shift_consistency * cons
+                cons_losses.append(cons.item())
             opt.zero_grad()
             loss.backward()
             opt.step()
             sched.step()
             losses.append(loss.item())
         vb, va = val_loss()
-        history.append({"epoch": epoch, "train_bce": float(np.mean(losses)), "val_bce": vb, "val_pixel_agreement": va, "seconds": time.time() - t})
-        print(f"epoch {epoch} train_bce {np.mean(losses):.4f} val_bce {vb:.4f} val_agree {va:.4f} {time.time() - t:.1f}s", flush=True)
+        history.append({"epoch": epoch, "train_bce": float(np.mean(losses)), "val_bce": vb, "val_pixel_agreement": va, "seconds": time.time() - t,
+                        **({"train_shift_mse": float(np.mean(cons_losses))} if cons_losses else {})})
+        print(f"epoch {epoch} train_loss {np.mean(losses):.4f} val_bce {vb:.4f} val_agree {va:.4f} "
+              f"{f'shift_mse {np.mean(cons_losses):.5f} ' if cons_losses else ''}{time.time() - t:.1f}s", flush=True)
         if args.save_every and epoch % args.save_every == 0 and epoch < args.epochs:
             save(OUT / f"{args.name}_e{epoch}", model, args, device, params, history)
 
     save(OUT / args.name, model, args, device, params, history)
+
+
+def shift_consistency(model, xb, logits, smax, g, wb=None):
+    """Mean squared difference of the probabilities where the batch and its copy shifted by (dy, dx) see the same pixels,
+    outside the hand boxes (wb > 1) when wb is given."""
+    dy, dx = (int(v) for v in torch.randint(0, smax + 1, (2,), generator=g))
+    size = xb.shape[-1]
+    shifted = F.pad(xb, (0, dx, 0, dy), mode="replicate")[..., dy:dy + size, dx:dx + size]
+    p, q = torch.sigmoid(logits), torch.sigmoid(model(shifted))
+    sq = (q[..., :size - dy, :size - dx] - p[..., dy:, dx:]) ** 2
+    if wb is None:
+        return sq.mean()
+    keep = (wb[..., dy:, dx:] <= 1).float()
+    return (sq * keep).sum() / keep.sum().clamp(min=1)
 
 
 def save(out, model, args, device, params, history):
