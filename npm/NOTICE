@@ -6,8 +6,9 @@ kirinuki のコード（このパッケージの js）は MIT License。全文�
   変更: 重みを微調整し、入力と出力の大きさを 256×256 から 384×384 に書き換えた。
   学習に使ったデータ: EasyPortrait（https://github.com/hukenovs/easyportrait 、BY-SA 相当の独自ライセンス）、
   HaGRID v1（https://github.com/hukenovs/hagrid 、同じ形式のライセンス）。
-  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-10-hand-paste の再現の手順（学習の名前 hq384_s0）。
+  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-11-box-weight の再現の手順（学習の名前 hyb3bw4_384_s3）。
   HaGRID の手を EasyPortrait の画像に貼った見本も、この2つのデータだけから作った。
+  学習の目標の一部に、元の selfie_segmenter の出力と、MediaPipe HandLandmarker（Apache License 2.0）が見つけた手の位置を使った。
 
 依存（npm で入る）。Apache License 2.0。
 - @mediapipe/tasks-vision 0.10.22-rc.20250304（Google MediaPipe）
