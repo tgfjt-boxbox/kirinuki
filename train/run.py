@@ -50,6 +50,19 @@ def load_pairs(data, size, teacher):
     return x, y
 
 
+def load_boxes(data, size, teacher):
+    """1 inside the hand boxes of .cache/train-data/<source>_<teacher>_box/<stem>.png, 0 where a source has no box dir."""
+    boxes = []
+    for entry in data:
+        source, list_file, *limit = entry.split(":")
+        lines = (KIRINUKI / list_file).read_text().split()
+        d = ORG / f".cache/train-data/{source}_{teacher}_box"
+        for line in lines[:int(limit[0])] if limit else lines:
+            b = np.asarray(Image.open(d / f"{Path(line).stem}.png").resize((size, size), Image.NEAREST)) >= 128 if d.exists() else np.zeros((size, size), bool)
+            boxes.append(b)
+    return torch.from_numpy(np.stack(boxes))[:, None].to(torch.uint8)
+
+
 def block(cin, cout, stride):
     return nn.Sequential(nn.Conv2d(cin, cout, 3, stride, 1, bias=False), nn.BatchNorm2d(cout), nn.ReLU(inplace=True))
 
@@ -114,11 +127,12 @@ def build(args):
     return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
 
 
-def batches(x, y, batch, device, shuffle, generator=None):
+def batches(x, y, batch, device, shuffle, generator=None, w=None):
     order = torch.randperm(len(x), generator=generator) if shuffle else torch.arange(len(x))
     for i in range(0, len(x), batch):
         idx = order[i:i + batch]
-        yield (x[idx].to(device).float() / 127.5 - 1), (y[idx].to(device).float() / 255)
+        xb, yb = (x[idx].to(device).float() / 127.5 - 1), (y[idx].to(device).float() / 255)
+        yield xb, yb, None if w is None else w[idx].to(device)
 
 
 def main():
@@ -136,6 +150,7 @@ def main():
                     help="cosine decays the learning rate from --lr to 0 over all training steps")
     ap.add_argument("--hard-targets", action="store_true",
                     help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
+    ap.add_argument("--box-weight", type=float, default=1.0, help="multiply the loss inside the teacher's hand boxes by this")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
@@ -154,6 +169,7 @@ def main():
         y = (y >= 128).to(y.dtype) * 255
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
+    wt = (1 + (args.box_weight - 1) * load_boxes(args.data, args.size, args.teacher).float())[split[args.val:]] if args.box_weight != 1 else None
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
@@ -167,7 +183,7 @@ def main():
         model.eval()
         total, agree = 0.0, 0.0
         with torch.no_grad():
-            for xb, yb in batches(xv, yv, args.batch, device, False):
+            for xb, yb, _ in batches(xv, yv, args.batch, device, False):
                 logits = model(xb)
                 total += F.binary_cross_entropy_with_logits(logits, yb, reduction="sum").item()
                 agree += ((logits > 0) == (yb >= 0.5)).float().sum().item()
@@ -184,11 +200,14 @@ def main():
     for epoch in range(1, args.epochs + 1):
         t = time.time()
         losses = []
-        for xb, yb in batches(xt, yt, args.batch, device, True, g):
+        for xb, yb, wb in batches(xt, yt, args.batch, device, True, g, wt):
             if args.flip:
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
                 xb, yb = torch.where(f, xb.flip(-1), xb), torch.where(f, yb.flip(-1), yb)
-            loss = F.binary_cross_entropy_with_logits(model(xb), yb)
+                wb = None if wb is None else torch.where(f, wb.flip(-1), wb)
+            loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
+            if wb is not None:
+                loss = loss / wb.mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
