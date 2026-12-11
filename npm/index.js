@@ -79,7 +79,9 @@ const sizeOf = (source) => [
 // MediaPipe's image segmenter needs WebGL even on its CPU delegate, so without a hardware WebGL2 (no GPU, a blocklisted
 // driver) the CPU backend runs the model on LiteRT.js's WASM build and does the resizing and blending on 2D canvases.
 function hasHardwareWebGL2() {
-  return !!document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return !!gl;
 }
 
 async function gpuBackend(canvas, { modelUrl, tasksVisionWasmUrl, background }) {

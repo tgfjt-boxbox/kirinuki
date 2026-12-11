@@ -1,7 +1,6 @@
 {
  "backend": "cpu",
  "webgl2": false,
- "webgpu": true,
  "frames": 60,
  "size": [
   640,

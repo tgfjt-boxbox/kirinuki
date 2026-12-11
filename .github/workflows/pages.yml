@@ -39,6 +39,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: fetch the vendored tasks-vision
         run: scripts/fetch_tasks_vision.sh
+      - name: fetch the vendored LiteRT.js
+        run: scripts/fetch_litertjs.sh
       - name: assemble _site and run leak_check over it
         run: scripts/build_site.sh _site
       - if: github.event_name != 'pull_request'
