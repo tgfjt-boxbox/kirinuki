@@ -1,0 +1,65 @@
+{
+ "selfie_segmenter": {
+  "30sec-hands": {
+   "frames": 300,
+   "false_flicker": 4.493820547658863,
+   "flips": 19.737209970735783,
+   "iou": 0.9708797680178297
+  },
+  "hands-near-far": {
+   "frames": 300,
+   "false_flicker": 2.2231439869007805,
+   "flips": 8.661173094342253,
+   "iou": 0.9873586190628212
+  },
+  "all": {
+   "false_flicker": 3.358482267279822,
+   "flips": 14.199191532539018,
+   "iou": 0.9791191935403254
+  }
+ },
+ "selfie_multiclass_256x256": {
+  "30sec-hands": {
+   "frames": 300,
+   "false_flicker": 6.632895241081383,
+   "flips": 22.106620592948715,
+   "iou": 0.9775167532543236
+  },
+  "hands-near-far": {
+   "frames": 300,
+   "false_flicker": 1.9983713071348939,
+   "flips": 8.438185880016723,
+   "iou": 0.9894793543154187
+  },
+  "all": {
+   "false_flicker": 4.315633274108138,
+   "flips": 15.27240323648272,
+   "iou": 0.9834980537848712,
+   "false_flicker_minus_selfie_segmenter": 0.9572557471264369,
+   "se": 0.3942263735517859,
+   "blocks_lower": 0.45
+  }
+ },
+ "kirinuki": {
+  "30sec-hands": {
+   "frames": 300,
+   "false_flicker": 3.6174074170847272,
+   "flips": 21.561879441889634,
+   "iou": 0.9824257029699197
+  },
+  "hands-near-far": {
+   "frames": 300,
+   "false_flicker": 1.7082549470457078,
+   "flips": 8.516637489548495,
+   "iou": 0.9913600469381417
+  },
+  "all": {
+   "false_flicker": 2.6628311820652177,
+   "flips": 15.039258465719065,
+   "iou": 0.9868928749540307,
+   "false_flicker_minus_selfie_segmenter": -0.6978594198994253,
+   "se": 0.11682790141070873,
+   "blocks_lower": 0.95
+  }
+ }
+}
