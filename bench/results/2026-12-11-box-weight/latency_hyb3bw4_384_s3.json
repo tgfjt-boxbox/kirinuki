@@ -1,0 +1,86 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "results": [
+  {
+   "model": "hyb3bw4_384_s3",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4931,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.6,
+    "p95": 13.5
+   }
+  },
+  {
+   "model": "hyb3bw4_384_s3",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4931,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.6,
+    "p95": 13.4
+   }
+  },
+  {
+   "model": "hyb3bw4_384_s3",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4931,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.5,
+    "p95": 13.3
+   }
+  },
+  {
+   "model": "hyb3bw4_384_s3",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4931,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.7,
+    "p95": 13.5
+   }
+  },
+  {
+   "model": "hyb3bw4_384_s3",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4931,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.3,
+    "p95": 12.9
+   }
+  }
+ ],
+ "gpu": "apple metal-3"
+}
