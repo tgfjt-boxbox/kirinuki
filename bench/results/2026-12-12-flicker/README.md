@@ -37,7 +37,7 @@
 python3 bench/browser/serve_latency.py OUT/NAME.json --mask-dir OUT/NAME --port 8765 &
 agent/chrome-headless --dump-dom 'http://localhost:8765/bench/browser/greenscreen_masks.html#flick300/NAME/GPU'
 .venv/bin/python bench/eval_flicker.py score data/flick300 flicker.json --masks selfie_segmenter=OUT/selfie_segmenter \
-  --masks selfie_multiclass_256x256=OUT/selfie_multiclass_256x256 --masks kirinuki=OUT/kirinuki --ref selfie_segmenter
+  --masks selfie_multiclass_256x256=OUT/selfie_multiclass_256x256 --masks kirinuki=OUT/hyb3bw4_384_s3 --ref selfie_segmenter
 ```
 
-`GREENSCREEN_GT_DIR` は `bench/results/2026-12-08-greenscreen/run.sh` が書く、全フレームの正解。kirinuki のマスクは `models/hyb3bw4_384_s3.tflite`（`npm/kirinuki.tflite` と同じファイル）で取った。
+`GREENSCREEN_GT_DIR` は `bench/results/2026-12-08-greenscreen/run.sh` が書く、全フレームの正解。`NAME` はモデルの名前で、ページは `models/NAME.tflite` を読む。kirinuki は `NAME=hyb3bw4_384_s3`（`npm/kirinuki.tflite` と同じファイル）で取った。`models/kirinuki.tflite` は古い別の重みなので使わない。
