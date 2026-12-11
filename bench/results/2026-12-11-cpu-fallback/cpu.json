@@ -1,0 +1,22 @@
+{
+ "backend": "cpu",
+ "webgl2": true,
+ "webgpu": true,
+ "frames": 60,
+ "size": [
+  640,
+  480
+ ],
+ "mask_size": [
+  640,
+  480
+ ],
+ "draw_ms_p50": 10.6,
+ "draw_ms_p95": 11.2,
+ "person_share": 0.484,
+ "mask_max_abs_diff_vs_reference": 0.02557,
+ "mask_iou_vs_reference": 0.9998,
+ "composite_max_abs_diff": 0.5,
+ "composite_pixels_off_by_more_than_2": 0,
+ "error": null
+}

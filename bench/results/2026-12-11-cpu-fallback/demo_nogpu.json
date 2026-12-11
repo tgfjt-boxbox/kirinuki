@@ -1,0 +1,13 @@
+{
+ "backend": "cpu",
+ "frames": 60,
+ "median_ms": 9.3,
+ "size": [
+  640,
+  480
+ ],
+ "distinct_colors": 45466,
+ "not_uniform": true,
+ "background_fraction": 0.5019,
+ "error": null
+}

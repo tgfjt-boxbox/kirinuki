@@ -16,7 +16,11 @@
   <canvas id="out" width="640" height="480"></canvas>
 </main>
 <script type="importmap">
-{ "imports": { "@mediapipe/tasks-vision": "../bench/browser/vendor/package/vision_bundle.mjs" } }
+{ "imports": {
+  "@mediapipe/tasks-vision": "../bench/browser/vendor/package/vision_bundle.mjs",
+  "@litertjs/core": "../bench/browser/vendor/litertjs/core/dist/index.js",
+  "@litertjs/wasm-utils": "../bench/browser/vendor/litertjs/wasm-utils/dist/index.js"
+} }
 </script>
 <script type="module" src="./demo.js"></script>
 </html>

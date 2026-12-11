@@ -13,14 +13,18 @@ if (SELFTEST) document.body.append(Object.assign(new Image(), { src: "/hold", hi
 const median = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 async function start() {
-  const kirinuki = await createKirinuki(out, { tasksVisionWasmUrl: "../bench/browser/vendor/package/wasm" });
+  const kirinuki = await createKirinuki(out, {
+    tasksVisionWasmUrl: "../bench/browser/vendor/package/wasm",
+    litertWasmUrl: "../bench/browser/vendor/litertjs/core/wasm/",
+  });
 
   status.textContent = "カメラの許可を待っています…";
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
   const video = Object.assign(document.createElement("video"), { srcObject: stream, muted: true, playsInline: true });
   await video.play();
 
-  const gl = out.getContext("webgl2");
+  // The GPU backend draws on WebGL2 and the CPU backend (no hardware WebGL2) on a 2D canvas.
+  const gl = kirinuki.backend === "gpu" ? out.getContext("webgl2") : null;
   const pixel = new Uint8Array(4);
   const times = [];
   let frames = 0;
@@ -28,13 +32,13 @@ async function start() {
     const t0 = performance.now();
     await kirinuki.draw(video);
     // Reading one pixel waits for the GPU, so the time covers the whole frame and not only its submission.
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
     times.push(performance.now() - t0);
     if (times.length > WINDOW) times.shift();
     frames++;
-    status.textContent = `1フレームの処理 ${median(times).toFixed(1)} ms（直近${times.length}フレームの中央値）`;
+    status.textContent = `1フレームの処理 ${median(times).toFixed(1)} ms（直近${times.length}フレームの中央値、${kirinuki.backend.toUpperCase()}）`;
     if (SELFTEST && frames === SELFTEST_FRAMES) {
-      const result = { frames, median_ms: +median(times).toFixed(2), size: [out.width, out.height], ...colors(gl) };
+      const result = { backend: kirinuki.backend, frames, median_ms: +median(times).toFixed(2), size: [out.width, out.height], ...colors(out, gl) };
       // serve_latency.py --mask-dir keeps the last composite for a look; it must arrive before /result stops the server.
       const png = await new Promise((resolve) => out.toBlob(resolve));
       await fetch("/mask/demo_selftest.png", { method: "POST", body: png }).catch(() => {});
@@ -46,10 +50,11 @@ async function start() {
 
 // Whether the composite is more than one flat color, and how much of it is the replaced background (green
 // within 16 levels: the mask is soft, so few pixels are exactly pure green).
-function colors(gl) {
-  const { drawingBufferWidth: w, drawingBufferHeight: h } = gl;
-  const px = new Uint8Array(w * h * 4);
-  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+function colors(canvas, gl) {
+  const { width: w, height: h } = canvas;
+  let px = new Uint8Array(w * h * 4);
+  if (gl) gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  else px = canvas.getContext("2d").getImageData(0, 0, w, h).data;
   const seen = new Set();
   let green = 0;
   for (let i = 0; i < px.length; i += 4) {

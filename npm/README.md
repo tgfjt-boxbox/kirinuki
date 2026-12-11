@@ -1,23 +1,37 @@
 # kirinuki
 
 ブラウザの中で、カメラの映像から人を切り抜いて背景を置き換える。手と指も残す。
-映像はブラウザの外へ送らない。モデルは 250 KB で、パッケージに入っている。WebGL2 が要り、GPU で推定する。
+映像はブラウザの外へ送らない。モデルは 250 KB で、パッケージに入っている。GPU で推定し、GPU が使えないブラウザでは CPU（WASM）で推定する。
 
 Replaces the background of a camera video in the browser, keeping hands and fingers. The video never leaves the browser. The 250 KB model ships in the package.
 
 ```js
 import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
-const kirinuki = await createKirinuki(canvas);   // 出力先の canvas（WebGL2）
+const kirinuki = await createKirinuki(canvas);   // 出力先の canvas（まだ getContext していないもの）
 await kirinuki.draw(video);                      // 1フレームを切り抜いて canvas に描く
 ```
 
 `draw` は `<video>`、`<canvas>`、`<img>`、`ImageBitmap` を受け取る。動画では `requestVideoFrameCallback` などで毎フレーム呼ぶ。
 最初の `draw` で入力の大きさが決まり、出力の canvas もその大きさになる。途中で大きさが変わるとエラーになるので、作り直す。
 
-ほかのメソッド:
+ほかのメソッドとプロパティ:
 
 - `segment(source)`: 合成せずに、入力と同じ大きさの人の確率（`{ width, height, person: Float32Array }`）を返す
 - `close()`: モデルを解放する
+- `backend`: 選ばれた経路。`"gpu"` か `"cpu"`
+
+## GPU が使えないとき
+
+ハードウェアの WebGL2 がない（GPU がない、ドライバがブロックリストに入っている、など）と、`createKirinuki` は CPU の経路を選ぶ。
+推論は LiteRT.js の WASM、合成は 2D の canvas で行う。LiteRT.js はこのときだけ読み込む。出力の canvas は 2D のコンテキストになる。
+`options.backend` に `"gpu"` か `"cpu"` を渡すと、経路を固定できる。
+
+| 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
+| --- | --- | --- |
+| GPU の経路 | 5.4 / 6.3 ms | 1 |
+| CPU の経路（WebGL と GPU を切った Chrome） | 9.1 / 9.6 ms | 0.9991 |
+
+CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-11-cpu-fallback
 
 ## selfie_segmenter と同じ 250 KB で、指を残す
 
@@ -63,6 +77,7 @@ Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 
 const kirinuki = await createKirinuki(canvas, {
   modelUrl: "/models/kirinuki.tflite",
   tasksVisionWasmUrl: "/wasm/tasks-vision",  // @mediapipe/tasks-vision の wasm
+  litertWasmUrl: "/wasm/litertjs/",          // @litertjs/core の wasm（CPU の経路だけが使う）
   background: [0, 0, 1],                     // 置き換える背景の色（RGB、0〜1）。既定は緑
 });
 ```
@@ -70,4 +85,4 @@ const kirinuki = await createKirinuki(canvas, {
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル `kirinuki.tflite` は CC BY-SA 4.0。依存の MediaPipe Tasks Vision と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
+モデル `kirinuki.tflite` は CC BY-SA 4.0。依存の MediaPipe Tasks Vision と LiteRT.js、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
