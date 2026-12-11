@@ -3,7 +3,9 @@ import { FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
 const DEFAULTS = {
   modelUrl: new URL("./kirinuki.tflite", import.meta.url).href,
   tasksVisionWasmUrl: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm",
+  litertWasmUrl: "https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/",
   background: [0, 1, 0],
+  backend: "auto",
 };
 
 const VERTEX = `#version 300 es
@@ -74,8 +76,15 @@ const sizeOf = (source) => [
   source.videoHeight || source.naturalHeight || source.height,
 ];
 
-export async function createKirinuki(canvas, options = {}) {
-  const { modelUrl, tasksVisionWasmUrl, background } = { ...DEFAULTS, ...options };
+// MediaPipe's image segmenter needs WebGL even on its CPU delegate, so without a hardware WebGL2 (no GPU, a blocklisted
+// driver) the CPU backend runs the model on LiteRT.js's WASM build and does the resizing and blending on 2D canvases.
+function hasHardwareWebGL2() {
+  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return !!gl;
+}
+
+async function gpuBackend(canvas, { modelUrl, tasksVisionWasmUrl, background }) {
   const fileset = await FilesetResolver.forVisionTasks(tasksVisionWasmUrl);
   // Sharing the output canvas puts the masks on its WebGL2 context, so the composite reads them without a copy to the CPU.
   const segmenter = await ImageSegmenter.createFromOptions(fileset, {
@@ -88,9 +97,102 @@ export async function createKirinuki(canvas, options = {}) {
   const gl = canvas.getContext("webgl2");
   if (!gl) throw new Error("kirinuki: the output canvas has no WebGL2 context.");
   const composite = compositor(gl, background);
-  let width, height, timestamp = 0;
+  let timestamp = 0;
+  return {
+    // The masks live only inside segmentForVideo's callback, so `use` reads what it needs there.
+    withMask(source, use) {
+      // segmentForVideo rejects a timestamp that is not larger than the last one.
+      timestamp = Math.max(performance.now(), timestamp + 1);
+      let out;
+      segmenter.segmentForVideo(source, timestamp, (result) => {
+        const mask = result.confidenceMasks[0];
+        out = use({ person: () => mask.getAsFloat32Array(), draw: () => composite(source, mask.getAsWebGLTexture()) });
+      });
+      return out;
+    },
+    close: () => segmenter.close(),
+  };
+}
 
-  // The masks live only inside segmentForVideo's callback, so `use` reads what it needs there.
+async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
+  // Imported here so that pages on the GPU backend never download LiteRT.js.
+  const { loadLiteRt, loadAndCompile, Tensor } = await import("@litertjs/core");
+  await loadLiteRt(litertWasmUrl);
+  const model = await loadAndCompile(modelUrl, { accelerator: "wasm" });
+  const [, size] = model.getInputDetails()[0].shape;
+  const small = Object.assign(document.createElement("canvas"), { width: size, height: size })
+    .getContext("2d", { willReadFrequently: true });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("kirinuki: the output canvas has no 2D context.");
+  const input = new Float32Array(size * size * 3);
+  const bg = background.map((c) => c * 255);
+
+  // The model takes RGB in [0, 1] and ends in a logistic, so its one channel is the person probability.
+  async function infer(source) {
+    small.drawImage(source, 0, 0, size, size);
+    const px = small.getImageData(0, 0, size, size).data;
+    for (let i = 0, j = 0; i < px.length; i += 4, j += 3) {
+      input[j] = px[i] / 255;
+      input[j + 1] = px[i + 1] / 255;
+      input[j + 2] = px[i + 2] / 255;
+    }
+    const tensor = new Tensor(input, [1, size, size, 3]);
+    const [out] = await model.run(tensor);
+    tensor.delete();
+    const person = out.toTypedArray().slice();
+    out.delete();
+    return person;
+  }
+
+  // Bilinear, pixel centers aligned: the model's output stretched to the source's size, as MediaPipe returns it.
+  function upsample(small, w, h) {
+    const person = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const fy = Math.min(Math.max((y + 0.5) * size / h - 0.5, 0), size - 1);
+      const y0 = Math.floor(fy), y1 = Math.min(y0 + 1, size - 1), ty = fy - y0;
+      for (let x = 0; x < w; x++) {
+        const fx = Math.min(Math.max((x + 0.5) * size / w - 0.5, 0), size - 1);
+        const x0 = Math.floor(fx), x1 = Math.min(x0 + 1, size - 1), tx = fx - x0;
+        const top = small[y0 * size + x0] * (1 - tx) + small[y0 * size + x1] * tx;
+        const bottom = small[y1 * size + x0] * (1 - tx) + small[y1 * size + x1] * tx;
+        person[y * w + x] = top * (1 - ty) + bottom * ty;
+      }
+    }
+    return person;
+  }
+
+  function draw(source, person) {
+    const { width, height } = canvas;
+    ctx.drawImage(source, 0, 0, width, height);
+    const image = ctx.getImageData(0, 0, width, height);
+    const px = image.data;
+    for (let i = 0, o = 0; i < person.length; i++, o += 4) {
+      const p = person[i], q = 1 - p;
+      px[o] = bg[0] * q + px[o] * p;
+      px[o + 1] = bg[1] * q + px[o + 1] * p;
+      px[o + 2] = bg[2] * q + px[o + 2] * p;
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
+  return {
+    async withMask(source, use) {
+      const person = upsample(await infer(source), canvas.width, canvas.height);
+      return use({ person: () => person, draw: () => draw(source, person) });
+    },
+    close: () => model.delete(),
+  };
+}
+
+const BACKENDS = { gpu: gpuBackend, cpu: cpuBackend };
+
+export async function createKirinuki(canvas, options = {}) {
+  const settings = { ...DEFAULTS, ...options };
+  const backend = settings.backend === "auto" ? (hasHardwareWebGL2() ? "gpu" : "cpu") : settings.backend;
+  if (!BACKENDS[backend]) throw new Error(`kirinuki: backend must be "auto", "gpu" or "cpu", not ${JSON.stringify(settings.backend)}.`);
+  const impl = await BACKENDS[backend](canvas, settings);
+  let width, height;
+
   function run(source, use) {
     const [w, h] = sizeOf(source);
     if (!(w > 0 && h > 0)) throw new Error("kirinuki: the source has no size yet; wait for the video's loadedmetadata.");
@@ -100,22 +202,19 @@ export async function createKirinuki(canvas, options = {}) {
     } else if (w !== width || h !== height) {
       throw new Error(`kirinuki: the source changed size from ${width}x${height} to ${w}x${h}; create a new instance.`);
     }
-    // segmentForVideo rejects a timestamp that is not larger than the last one.
-    timestamp = Math.max(performance.now(), timestamp + 1);
-    let out;
-    segmenter.segmentForVideo(source, timestamp, (result) => { out = use(source, result.confidenceMasks[0]); });
-    return out;
+    return impl.withMask(source, use);
   }
 
   return {
+    backend,
     async segment(source) {
-      return run(source, (_, mask) => ({ width: mask.width, height: mask.height, person: mask.getAsFloat32Array().slice() }));
+      return run(source, (mask) => ({ width, height, person: mask.person().slice() }));
     },
     async draw(source) {
-      run(source, (src, mask) => composite(src, mask.getAsWebGLTexture()));
+      await run(source, (mask) => mask.draw());
     },
     close() {
-      segmenter.close();
+      impl.close();
     },
   };
 }

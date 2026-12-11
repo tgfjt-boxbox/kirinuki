@@ -4,6 +4,10 @@
   変更はしていない。npm のパッケージには LICENSE ファイルが入っていないため、package.json の "license" に従って全文をここに置く。
   配置: bench/browser/vendor/package/
   出典: https://www.npmjs.com/package/@mediapipe/tasks-vision
+- @litertjs/core 2.6.0 と @litertjs/wasm-utils 2.6.0（Google LiteRT.js）。Apache License 2.0、全文は同じ階層の LICENSE-Apache-2.0.txt
+  変更はしていない。GPU が使えないときの推論（CPU、WASM）に使う。
+  配置: bench/browser/vendor/litertjs/
+  出典: https://www.npmjs.com/package/@litertjs/core
 - kirinuki.tflite（kirinuki のモデル）。CC BY-SA 4.0、出典と学習のデータは npm/NOTICE
   配置: npm/
 

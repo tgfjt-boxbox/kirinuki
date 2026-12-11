@@ -1,0 +1,21 @@
+{
+ "backend": "gpu",
+ "webgl2": true,
+ "frames": 60,
+ "size": [
+  640,
+  480
+ ],
+ "mask_size": [
+  640,
+  480
+ ],
+ "draw_ms_p50": 5.4,
+ "draw_ms_p95": 6.3,
+ "person_share": 0.484,
+ "mask_max_abs_diff_vs_reference": 0,
+ "mask_iou_vs_reference": 1,
+ "composite_max_abs_diff": 0.5,
+ "composite_pixels_off_by_more_than_2": 0,
+ "error": null
+}

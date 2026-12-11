@@ -21,6 +21,7 @@ Apple M5 Max、Chrome 159 headless（WebGPU のアダプタは apple metal-3）�
 ## 読み方
 
 - **GPU がなくても、kirinuki は 24fps の予算（1フレーム約 41.7 ms）に収まる。** CPU で p95 19.2 ms。multiclass は CPU で 155 ms かかり、6fps 程度になる。GPU delegate が使えないブラウザや機械で、この差が効く
+  - 追記（#247）: この CPU の列は WebGL のある Chrome で測った。MediaPipe の ImageSegmenter は CPU delegate でも WebGL が要り、WebGL のない環境では作れない。WebGL のない環境の数字は `2026-12-11-cpu-fallback`（LiteRT.js の WASM で p95 9.6 ms）
 - 合成まで GPU のままの経路（実務の構成と同じ）では、4つとも p95 15 ms の条件を満たす。kirinuki は5回の最大でも 10.1 ms
 - 読み戻す経路の kirinuki は p95 15.5 ms で、条件を少し超える。マスクを JavaScript の配列で受け取る使い方では、条件の外になりうる。`2026-12-10-hand-paste` では同じ経路で 13.8 ms だった。この回はほかの作業で load average が 7 前後あった（計測の前後に `uptime` で見た値）
 

@@ -13,5 +13,7 @@ kirinuki のコード（このパッケージの js）は MIT License。全文�
 依存（npm で入る）。Apache License 2.0。
 - @mediapipe/tasks-vision 0.10.22-rc.20250304（Google MediaPipe）
   wasm は既定で https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm から取得する。createKirinuki の options で差し替えられる
+- @litertjs/core 2.6.0（Google LiteRT.js）
+  GPU が使えないときだけ読み込む。wasm は既定で https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/ から取得する。options の litertWasmUrl で差し替えられる
 
 https://github.com/tgfjt-boxbox/kirinuki

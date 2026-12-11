@@ -2,3 +2,7 @@
 # どれも Apache-2.0 の再配布物で、2 MB を超える（large-file）。出典は site/NOTICE。
 bench/browser/vendor/package/wasm/vision_wasm_internal.wasm
 bench/browser/vendor/package/wasm/vision_wasm_nosimd_internal.wasm
+bench/browser/vendor/litertjs/core/wasm/litert_wasm_compat_internal.wasm
+bench/browser/vendor/litertjs/core/wasm/litert_wasm_internal.wasm
+bench/browser/vendor/litertjs/core/wasm/litert_wasm_jspi_internal.wasm
+bench/browser/vendor/litertjs/core/wasm/litert_wasm_threaded_internal.wasm
