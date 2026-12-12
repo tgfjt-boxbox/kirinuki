@@ -1,5 +1,5 @@
-"""usage (from kirinuki/): train/hyb_teacher.py LIMIT START COUNT -> .cache/train-data/hagrid_teacher_hyb4/<stem>.png
-The original selfie_segmenter at its native 256 everywhere, the e8z4k teacher inside each HandLandmarker hand box grown 2.2x about
+"""usage (from kirinuki/): train/hyb_teacher.py LIMIT START COUNT [NAME GROW] -> .cache/train-data/hagrid_teacher_NAME/<stem>.png
+The original selfie_segmenter at its native 256 everywhere, the e8z4k teacher inside each HandLandmarker hand box grown GROW times about
 its centre; an image with no hand found keeps the e8z4k teacher. Links ep_train and hpaste2 teachers unchanged."""
 import sys
 from pathlib import Path
@@ -8,11 +8,12 @@ from PIL import Image
 sys.path.insert(0, "train"); sys.path.insert(0, "bench")
 from run import SOURCES, SegmenterPerson, ORG
 from finger_core import landmarker
+NAME, GROW = (sys.argv[4], float(sys.argv[5])) if len(sys.argv) > 4 else ("hyb4", 2.2)
 lines = Path("data/hagrid_v1/train_500.txt").read_text().split()[:int(sys.argv[1])][int(sys.argv[2]):int(sys.argv[2]) + int(sys.argv[3])]
-src, out = ORG / ".cache/train-data/hagrid_teacher_e8z4k", ORG / ".cache/train-data/hagrid_teacher_hyb4"
+src, out = ORG / ".cache/train-data/hagrid_teacher_e8z4k", ORG / f".cache/train-data/hagrid_teacher_{NAME}"
 out.mkdir(exist_ok=True)
 for s in ("ep_train", "hpaste2"):
-    link = ORG / f".cache/train-data/{s}_teacher_hyb4"
+    link = ORG / f".cache/train-data/{s}_teacher_{NAME}"
     if not link.exists():
         link.symlink_to(f"{s}_teacher_e8z4k")
 seg, det = SegmenterPerson(256).eval(), landmarker()
@@ -36,7 +37,7 @@ for k in range(0, len(lines), 16):
             missed += 1
         for lm in res.hand_landmarks:
             xs, ys = np.array([q.x for q in lm]) * w, np.array([q.y for q in lm]) * h
-            cx, cy, r = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2, 1.1 * max(xs.max() - xs.min(), ys.max() - ys.min())
+            cx, cy, r = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2, GROW / 2 * max(xs.max() - xs.min(), ys.max() - ys.min())
             x0, x1, y0, y1 = (int(np.clip(v, 0, m)) for v, m in ((cx - r, w), (cx + r, w), (cy - r, h), (cy + r, h)))
             o[y0:y1, x0:x1] = t[y0:y1, x0:x1]
             boxes += 1
