@@ -32,6 +32,8 @@ SOURCES = {
     "ep_train": lambda line: KIRINUKI / "data/easyportrait_train/images" / f"{line}.jpg",
     "greenscreen": lambda line: ORG / ".cache/kirinuki/gs/all/frames" / f"{line}.jpg",
     "hpaste2": lambda line: ORG / ".cache/train-data/hpaste2_frames" / f"{line}.jpg",
+    "opaste": lambda line: ORG / ".cache/train-data/opaste_frames" / f"{line}.jpg",
+    "opasteb": lambda line: ORG / ".cache/train-data/opasteb_frames" / f"{line}.jpg",
 }
 
 
