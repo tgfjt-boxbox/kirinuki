@@ -1,5 +1,5 @@
-"""usage (from kirinuki/): train/hyb_teacher.py LIMIT START COUNT -> .cache/train-data/hagrid_teacher_hyb3/<stem>.png
-The original selfie_segmenter at 384 everywhere, the e8z4k teacher inside each HandLandmarker hand box grown 2.2x about
+"""usage (from kirinuki/): train/hyb_teacher.py LIMIT START COUNT -> .cache/train-data/hagrid_teacher_hyb4/<stem>.png
+The original selfie_segmenter at its native 256 everywhere, the e8z4k teacher inside each HandLandmarker hand box grown 2.2x about
 its centre; an image with no hand found keeps the e8z4k teacher. Links ep_train and hpaste2 teachers unchanged."""
 import sys
 from pathlib import Path
@@ -9,19 +9,19 @@ sys.path.insert(0, "train"); sys.path.insert(0, "bench")
 from run import SOURCES, SegmenterPerson, ORG
 from finger_core import landmarker
 lines = Path("data/hagrid_v1/train_500.txt").read_text().split()[:int(sys.argv[1])][int(sys.argv[2]):int(sys.argv[2]) + int(sys.argv[3])]
-src, out = ORG / ".cache/train-data/hagrid_teacher_e8z4k", ORG / ".cache/train-data/hagrid_teacher_hyb3"
+src, out = ORG / ".cache/train-data/hagrid_teacher_e8z4k", ORG / ".cache/train-data/hagrid_teacher_hyb4"
 out.mkdir(exist_ok=True)
 for s in ("ep_train", "hpaste2"):
-    link = ORG / f".cache/train-data/{s}_teacher_hyb3"
+    link = ORG / f".cache/train-data/{s}_teacher_hyb4"
     if not link.exists():
         link.symlink_to(f"{s}_teacher_e8z4k")
-seg, det = SegmenterPerson(384).eval(), landmarker()
+seg, det = SegmenterPerson(256).eval(), landmarker()
 hands = boxes = missed = 0
 for k in range(0, len(lines), 16):
     chunk = [l for l in lines[k:k + 16] if not (out / f"{Path(l).stem}.png").exists()]
     if not chunk: continue
     imgs = [Image.open(SOURCES["hagrid"](l)).convert("RGB") for l in chunk]
-    x = torch.stack([torch.from_numpy(np.array(im.resize((384, 384), Image.BILINEAR))).permute(2, 0, 1) for im in imgs]).float() / 127.5 - 1
+    x = torch.stack([torch.from_numpy(np.array(im.resize((256, 256), Image.BILINEAR))).permute(2, 0, 1) for im in imgs]).float() / 127.5 - 1
     with torch.no_grad():
         p = torch.sigmoid(seg(x))[:, 0].numpy()
     for l, im, pi in zip(chunk, imgs, p):

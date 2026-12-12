@@ -1,5 +1,5 @@
-"""usage (from kirinuki/): train/hand_box_mask.py LIMIT START COUNT -> .cache/train-data/hagrid_teacher_hyb3_box/<stem>.png
-255 inside each HandLandmarker hand box grown 2.2x about its centre (the boxes of teacher_hyb3), 0 elsewhere."""
+"""usage (from kirinuki/): train/hand_box_mask.py LIMIT START COUNT -> .cache/train-data/hagrid_teacher_hyb4_box/<stem>.png
+255 inside each HandLandmarker hand box grown 2.2x about its centre (the boxes of teacher_hyb4), 0 elsewhere."""
 import sys
 from pathlib import Path
 import mediapipe as mp, numpy as np
@@ -8,7 +8,7 @@ sys.path.insert(0, "train"); sys.path.insert(0, "bench")
 from run import SOURCES, ORG
 from finger_core import landmarker
 lines = Path("data/hagrid_v1/train_500.txt").read_text().split()[:int(sys.argv[1])][int(sys.argv[2]):int(sys.argv[2]) + int(sys.argv[3])]
-ref, out = ORG / ".cache/train-data/hagrid_teacher_e8z4k", ORG / ".cache/train-data/hagrid_teacher_hyb3_box"
+ref, out = ORG / ".cache/train-data/hagrid_teacher_e8z4k", ORG / ".cache/train-data/hagrid_teacher_hyb4_box"
 out.mkdir(exist_ok=True)
 det = landmarker()
 boxes = 0
