@@ -1,0 +1,88 @@
+{
+ "selfie_segmenter": {
+  "30sec-hands": {
+   "frames": 300,
+   "still_flicker": 1.5683898585562985,
+   "flips": 19.737209970735783,
+   "false_flicker": 4.493820547658863,
+   "iou": 0.9708797680178297
+  },
+  "hands-near-far": {
+   "frames": 300,
+   "still_flicker": 0.7281977250557413,
+   "flips": 8.661173094342253,
+   "false_flicker": 2.2231439869007805,
+   "iou": 0.9873586190628212
+  },
+  "all": {
+   "still_flicker": 1.1482937918060199,
+   "false_flicker": 3.358482267279822,
+   "flips": 14.199191532539018,
+   "iou": 0.9791191935403254
+  }
+ },
+ "selfie_multiclass_256x256": {
+  "30sec-hands": {
+   "frames": 300,
+   "still_flicker": 1.730649473940914,
+   "flips": 22.106620592948715,
+   "false_flicker": 6.632895241081383,
+   "iou": 0.9775167532543236
+  },
+  "hands-near-far": {
+   "frames": 300,
+   "still_flicker": 0.4493276198439242,
+   "flips": 8.438185880016723,
+   "false_flicker": 1.9983713071348939,
+   "iou": 0.9894793543154187
+  },
+  "all": {
+   "still_flicker": 1.089988546892419,
+   "false_flicker": 4.315633274108138,
+   "flips": 15.27240323648272,
+   "iou": 0.9834980537848712,
+   "still_flicker_minus_selfie_segmenter": {
+    "mean": -0.057759181932471274,
+    "se": 0.07383544561191355,
+    "blocks_lower": 0.65
+   },
+   "false_flicker_minus_selfie_segmenter": {
+    "mean": 0.9572557471264369,
+    "se": 0.3942263735517859,
+    "blocks_lower": 0.45
+   }
+  }
+ },
+ "kirinuki": {
+  "30sec-hands": {
+   "frames": 300,
+   "still_flicker": 1.3166501184503903,
+   "flips": 21.561879441889634,
+   "false_flicker": 3.6174074170847272,
+   "iou": 0.9824257029699197
+  },
+  "hands-near-far": {
+   "frames": 300,
+   "still_flicker": 0.4776773272017837,
+   "flips": 8.516637489548495,
+   "false_flicker": 1.7082549470457078,
+   "iou": 0.9913600469381417
+  },
+  "all": {
+   "still_flicker": 0.8971637228260869,
+   "false_flicker": 2.6628311820652177,
+   "flips": 15.039258465719065,
+   "iou": 0.9868928749540307,
+   "still_flicker_minus_selfie_segmenter": {
+    "mean": -0.25212636194923366,
+    "se": 0.05362245462056293,
+    "blocks_lower": 0.95
+   },
+   "false_flicker_minus_selfie_segmenter": {
+    "mean": -0.6978594198994253,
+    "se": 0.11682790141070873,
+    "blocks_lower": 0.95
+   }
+  }
+ }
+}
