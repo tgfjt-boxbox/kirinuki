@@ -1,0 +1,90 @@
+{
+ "hyb4bw4_384_s0": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.4260621341973244,
+   "flips": 1.9426299470457082
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 2.279582113991081,
+   "flips": 7.2164376045150505
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 0.8568818805741361,
+   "flips": 10.47887489548495
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 3.071316279960981,
+   "flips": 12.832455842391305
+  },
+  "all": {
+   "still_flicker": 1.6584606021808805,
+   "flips": 8.117599572359254
+  }
+ },
+ "hyb7bw4_384_s0": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.3249220491917503,
+   "flips": 1.8085240732998888
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.7397509928929766,
+   "flips": 6.582161893812709
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 0.9801334308807135,
+   "flips": 10.494160221571907
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 2.6498266792084726,
+   "flips": 11.975410657051281
+  },
+  "all": {
+   "still_flicker": 1.4236582880434783,
+   "flips": 7.715064211433947,
+   "still_flicker_minus_hyb4bw4_384_s0": {
+    "mean": -0.2351509181932471,
+    "se": 0.07668360982346067,
+    "blocks_lower": 0.675
+   }
+  }
+ },
+ "hyb8bw4_384_s0": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.3346332392697882,
+   "flips": 1.8341629215440358
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 2.1535652696488294,
+   "flips": 7.045207113991082
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.1118223940914158,
+   "flips": 10.760924000139353
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 2.7622130190914156,
+   "flips": 12.275499494843924
+  },
+  "all": {
+   "still_flicker": 1.5905584805253623,
+   "flips": 7.978948382629599,
+   "still_flicker_minus_hyb4bw4_384_s0": {
+    "mean": -0.06823131809746166,
+    "se": 0.07067805646101677,
+    "blocks_lower": 0.75
+   }
+  }
+ }
+}
