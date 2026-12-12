@@ -1,0 +1,59 @@
+{
+ "hyb3bw4_384_s2": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.4432635695373468,
+   "flips": 2.012622369704571
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 2.5785822533444818,
+   "flips": 7.52898115245262
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 0.7183341171962097,
+   "flips": 10.154954448857303
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 5.89884031842252,
+   "flips": 19.118861918199556
+  },
+  "all": {
+   "still_flicker": 2.4097550646251396,
+   "flips": 9.703854972303512
+  }
+ },
+ "hyb4bw4_384_s2": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.36505147366220736,
+   "flips": 1.8565247874860649
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.776897383639911,
+   "flips": 6.591350508639911
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 0.9560296474358976,
+   "flips": 10.444461137820511
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 3.5187277905518393,
+   "flips": 13.634489095596432
+  },
+  "all": {
+   "still_flicker": 1.6541765738224639,
+   "flips": 8.13170638238573,
+   "still_flicker_minus_hyb3bw4_384_s2": {
+    "mean": -0.7564104219049329,
+    "se": 0.22522788665582474,
+    "blocks_lower": 0.65
+   }
+  }
+ }
+}
