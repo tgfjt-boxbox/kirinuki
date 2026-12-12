@@ -7,7 +7,7 @@ from PIL import Image
 sys.path.insert(0, "train"); sys.path.insert(0, "bench")
 from run import SOURCES, ORG
 from finger_core import landmarker
-NAME, GROW = (sys.argv[4], float(sys.argv[5])) if len(sys.argv) > 5 else ("hyb4", 2.2)
+NAME, GROW = (sys.argv[4], float(sys.argv[5])) if len(sys.argv) > 4 else ("hyb4", 2.2)
 lines = Path("data/hagrid_v1/train_500.txt").read_text().split()[:int(sys.argv[1])][int(sys.argv[2]):int(sys.argv[2]) + int(sys.argv[3])]
 ref, out = ORG / ".cache/train-data/hagrid_teacher_e8z4k", ORG / f".cache/train-data/hagrid_teacher_{NAME}_box"
 out.mkdir(exist_ok=True)
