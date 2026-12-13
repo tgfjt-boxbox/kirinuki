@@ -23,7 +23,8 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 ## GPU が使えないとき
 
 ハードウェアの WebGL2 がない（GPU がない、ドライバがブロックリストに入っている、など）と、`createKirinuki` は CPU の経路を選ぶ。
-推論は LiteRT.js の WASM、合成は 2D の canvas で行う。LiteRT.js はこのときだけ読み込む。出力の canvas は 2D のコンテキストになる。
+WebGL2 があっても MediaPipe の GPU の初期化が失敗したときは、警告を `console.warn` に出して CPU の経路に切り替える。
+推論は LiteRT.js の WASM、合成は 2D の canvas で行う。LiteRT.js はこのときだけ読み込む。出力の canvas は 2D のコンテキストになる（GPU の初期化が失敗したあとは、すでにできた WebGL2 のコンテキストで写す）。
 `options.backend` に `"gpu"` か `"cpu"` を渡すと、経路を固定できる。
 
 | 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
