@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>kirinuki npm: two instances in one page</title>
+<!-- Build the package first: scripts/build_npm.sh bench/browser/.npm-build -->
+<script type="importmap">
+{ "imports": {
+  "@tgfjt-boxbox/kirinuki": "./.npm-build/index.js",
+  "@mediapipe/tasks-vision": "./vendor/package/vision_bundle.mjs",
+  "@litertjs/core": "./vendor/litertjs/core/dist/index.js",
+  "@litertjs/wasm-utils": "./vendor/litertjs/wasm-utils/dist/index.js"
+} }
+</script>
+<img src="/hold" hidden alt="">
+<script type="module" src="./npm_two_instances.js"></script>
