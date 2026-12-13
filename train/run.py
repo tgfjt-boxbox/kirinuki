@@ -154,6 +154,8 @@ def main():
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--consist", type=float, default=0.0,
                     help="add this times the mean squared gap between the predictions on a batch and on the batch shifted a few pixels")
+    ap.add_argument("--consist-noise", type=float, default=0.0,
+                    help="with --consist, compare against the batch plus gaussian noise of this std (inputs are in -1..1) instead of a shift")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
@@ -211,7 +213,10 @@ def main():
             loss = F.binary_cross_entropy_with_logits(logits, yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()
-            if args.consist:
+            if args.consist and args.consist_noise:
+                noisy = xb + args.consist_noise * torch.randn(xb.shape, generator=gc).to(device)
+                loss = loss + args.consist * ((torch.sigmoid(logits) - torch.sigmoid(model(noisy))) ** 2).mean()
+            elif args.consist:
                 dy, dx = (int(v) for v in torch.randint(-8, 9, (2,), generator=gc))
                 gap = (torch.sigmoid(logits).roll((dy, dx), (-2, -1)) - torch.sigmoid(model(xb.roll((dy, dx), (-2, -1))))) ** 2
                 h, w = gap.shape[-2:]
