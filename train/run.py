@@ -152,6 +152,8 @@ def main():
                     help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
     ap.add_argument("--box-weight", type=float, default=1.0, help="multiply the loss inside the teacher's hand boxes by this")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
+    ap.add_argument("--consist", type=float, default=0.0,
+                    help="add this times the mean squared gap between the predictions on a batch and on the batch shifted a few pixels")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
@@ -196,7 +198,7 @@ def main():
     majority = float(max((yv >= 128).float().mean(), (yv < 128).float().mean()))
     history = [{"epoch": 0, "val_bce": val_loss()[0], "val_bce_floor": floor, "val_majority_agreement": majority}]
     print(f"epoch 0 val_bce {history[0]['val_bce']:.4f} floor {floor:.4f} majority_agree {majority:.4f}", flush=True)
-    g = torch.Generator().manual_seed(args.seed)
+    g, gc = torch.Generator().manual_seed(args.seed), torch.Generator().manual_seed(args.seed + 1000)
     for epoch in range(1, args.epochs + 1):
         t = time.time()
         losses = []
@@ -205,9 +207,15 @@ def main():
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
                 xb, yb = torch.where(f, xb.flip(-1), xb), torch.where(f, yb.flip(-1), yb)
                 wb = None if wb is None else torch.where(f, wb.flip(-1), wb)
-            loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
+            logits = model(xb)
+            loss = F.binary_cross_entropy_with_logits(logits, yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()
+            if args.consist:
+                dy, dx = (int(v) for v in torch.randint(-8, 9, (2,), generator=gc))
+                gap = (torch.sigmoid(logits).roll((dy, dx), (-2, -1)) - torch.sigmoid(model(xb.roll((dy, dx), (-2, -1))))) ** 2
+                h, w = gap.shape[-2:]
+                loss = loss + args.consist * gap[..., max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)].mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
