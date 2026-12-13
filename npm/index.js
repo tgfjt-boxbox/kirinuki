@@ -114,10 +114,17 @@ async function gpuBackend(canvas, { modelUrl, tasksVisionWasmUrl, background }) 
   };
 }
 
+let liteRtLoaded;
+
 async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
   // Imported here so that pages on the GPU backend never download LiteRT.js.
   const { loadLiteRt, loadAndCompile, Tensor } = await import("@litertjs/core");
-  await loadLiteRt(litertWasmUrl);
+  // LiteRT.js throws if it is loaded a second time, so every CPU instance in the page shares the first load.
+  liteRtLoaded ??= loadLiteRt(litertWasmUrl).catch((e) => {
+    liteRtLoaded = undefined;
+    throw e;
+  });
+  await liteRtLoaded;
   const model = await loadAndCompile(modelUrl, { accelerator: "wasm" });
   const [, size] = model.getInputDetails()[0].shape;
   const small = Object.assign(document.createElement("canvas"), { width: size, height: size })
