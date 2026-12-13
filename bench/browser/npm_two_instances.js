@@ -20,3 +20,4 @@ async function instance() {
 
 const result = { first: await instance(), second: await instance() };
 document.body.append("RESULT " + JSON.stringify(result));
+await fetch("/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result) }).catch(() => {});

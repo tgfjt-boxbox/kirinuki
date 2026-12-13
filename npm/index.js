@@ -114,6 +114,23 @@ async function gpuBackend(canvas, { modelUrl, tasksVisionWasmUrl, background }) 
   };
 }
 
+// After a failed GPU start the output canvas can already hold MediaPipe's WebGL2 context, and a canvas with one kind of
+// context gives no other, so the CPU backend then blends on a hidden 2D canvas and copies it out through WebGL2.
+function output2d(canvas) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (ctx) return { ctx, present: () => {} };
+  const gl = canvas.getContext("webgl2");
+  if (!gl) throw new Error("kirinuki: the output canvas has neither a 2D nor a WebGL2 context.");
+  const hidden = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const composite = compositor(gl, [0, 0, 0]);
+  const opaque = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, opaque);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return { ctx: hidden, present: () => composite(hidden.canvas, opaque) };
+}
+
 let liteRtLoaded;
 
 async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
@@ -129,8 +146,7 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
   const [, size] = model.getInputDetails()[0].shape;
   const small = Object.assign(document.createElement("canvas"), { width: size, height: size })
     .getContext("2d", { willReadFrequently: true });
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("kirinuki: the output canvas has no 2D context.");
+  const { ctx, present } = output2d(canvas);
   const input = new Float32Array(size * size * 3);
   const bg = background.map((c) => c * 255);
 
@@ -170,6 +186,7 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
 
   function draw(source, person) {
     const { width, height } = canvas;
+    if (ctx.canvas.width !== width || ctx.canvas.height !== height) Object.assign(ctx.canvas, { width, height });
     ctx.drawImage(source, 0, 0, width, height);
     const image = ctx.getImageData(0, 0, width, height);
     const px = image.data;
@@ -180,6 +197,7 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
       px[o + 2] = bg[2] * q + px[o + 2] * p;
     }
     ctx.putImageData(image, 0, 0);
+    present();
   }
 
   return {
@@ -195,9 +213,19 @@ const BACKENDS = { gpu: gpuBackend, cpu: cpuBackend };
 
 export async function createKirinuki(canvas, options = {}) {
   const settings = { ...DEFAULTS, ...options };
-  const backend = settings.backend === "auto" ? (hasHardwareWebGL2() ? "gpu" : "cpu") : settings.backend;
+  const auto = settings.backend === "auto";
+  let backend = auto ? (hasHardwareWebGL2() ? "gpu" : "cpu") : settings.backend;
   if (!BACKENDS[backend]) throw new Error(`kirinuki: backend must be "auto", "gpu" or "cpu", not ${JSON.stringify(settings.backend)}.`);
-  const impl = await BACKENDS[backend](canvas, settings);
+  let impl;
+  try {
+    impl = await BACKENDS[backend](canvas, settings);
+  } catch (e) {
+    // A driver can pass hasHardwareWebGL2 and still fail MediaPipe's GPU start.
+    if (!auto || backend !== "gpu") throw e;
+    console.warn("kirinuki: the GPU backend failed to start, so auto falls back to the CPU backend.", e);
+    backend = "cpu";
+    impl = await cpuBackend(canvas, settings);
+  }
   let width, height;
 
   function run(source, use) {
