@@ -1,6 +1,6 @@
 import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
 
-const options = { tasksVisionWasmUrl: "/bench/browser/vendor/package/wasm", litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/" };
+const options = { litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/" };
 const frame = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
 frame.getContext("2d").fillRect(0, 0, 64, 48);
 
