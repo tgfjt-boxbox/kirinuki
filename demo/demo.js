@@ -1,10 +1,11 @@
 import { createKirinuki } from "../npm/index.js";
 
 const WINDOW = 30;
-// Hash words: "selftest" runs SELFTEST_FRAMES frames and reports; "default" uses the still-image weights instead of the video ones.
+// Hash words: "selftest" runs SELFTEST_FRAMES frames and reports; "video" uses the video weights. They lose to the default
+// weights on other people moving fast or swapping in (bench/results/2026-12-14-ep-sequence).
 const words = location.hash.slice(1).split(",");
 const SELFTEST = words.includes("selftest");
-const VIDEO = !words.includes("default");
+const VIDEO = words.includes("video");
 const SELFTEST_FRAMES = 60;
 
 const status = document.getElementById("status");
