@@ -170,32 +170,11 @@ class PrevMaskPerson(SegmenterPerson):
         return super().forward(rgb + self.prev(m))
 
 
-def rects(n, h, w, g, lo, hi, dev):
-    """N1HW, 1 inside one random rectangle per sample whose sides are lo..hi of the image's."""
-    r = lambda a, b: torch.rand(n, generator=g) * (b - a) + a
-    rh, rw = r(lo, hi), r(lo, hi)
-    y0, x0 = r(0, 1) * (1 - rh), r(0, 1) * (1 - rw)
-    ys, xs = torch.linspace(0, 1, h)[None, :, None], torch.linspace(0, 1, w)[None, None, :]
-    inside = (ys >= y0[:, None, None]) & (ys <= (y0 + rh)[:, None, None]) & (xs >= x0[:, None, None]) & (xs <= (x0 + rw)[:, None, None])
-    return inside[:, None].float().to(dev)
-
-
-def fake_prev(y, g, box=None, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, drop_box=0.0, drop=0.0, add=0.0, real=None, has=None):
+def fake_prev(y, g, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, real=None, has=None):
     """A previous-frame mask made from this frame's target y (N1HW in [0, 1]): a random affine move, a random grow or
-    shrink by up to `morph` pixels and a blur, or empty for a share `empty` of the batch. Shares of the batch also lose
-    the hand boxes `box` (drop_box), lose a random rectangle (drop) or gain one (add), so the student learns to take
-    back a part the previous frame lost and to let go of one it wrongly kept."""
+    shrink by up to `morph` pixels and a blur, or empty for a share `empty` of the batch. Samples with `has` take the
+    mask `real` (a real previous frame's) instead of the made one."""
     n, dev = len(y), y.device
-    keep_real = None
-    if real is not None:
-        keep_real = has.to(dev)[:, None, None, None]
-    coin = lambda q: (torch.rand(n, generator=g) < q).to(dev)[:, None, None, None].float()
-    if box is not None and drop_box:
-        y = y * (1 - coin(drop_box) * box)
-    if drop:
-        y = y * (1 - coin(drop) * rects(n, *y.shape[-2:], g, 0.1, 0.35, dev))
-    if add:
-        y = torch.maximum(y, coin(add) * rects(n, *y.shape[-2:], g, 0.05, 0.2, dev))
     r = lambda lo, hi: (torch.rand(n, generator=g) * (hi - lo) + lo)
     a, k = r(-rot, rot) * math.pi / 180, r(1 - scale, 1 + scale)
     theta = torch.stack([torch.stack([k * torch.cos(a), -k * torch.sin(a), r(-shift, shift) * 2], 1),
@@ -205,15 +184,8 @@ def fake_prev(y, g, box=None, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph
     if j:
         m = F.max_pool2d(m, 2 * abs(j) + 1, 1, abs(j)) if j > 0 else -F.max_pool2d(-m, 2 * abs(j) + 1, 1, abs(j))
     m = F.avg_pool2d(m, 5, 1, 2, count_include_pad=False)
-    if keep_real is not None:
-        r = real
-        if box is not None and drop_box:
-            r = r * (1 - coin(drop_box) * box)
-        if drop:
-            r = r * (1 - coin(drop) * rects(n, *r.shape[-2:], g, 0.1, 0.35, dev))
-        if add:
-            r = torch.maximum(r, coin(add) * rects(n, *r.shape[-2:], g, 0.05, 0.2, dev))
-        m = torch.where(keep_real, r, m)
+    if real is not None:
+        m = torch.where(has.to(dev)[:, None, None, None], real, m)
     keep = (torch.rand(n, generator=g) >= empty).to(dev)[:, None, None, None]
     return m * keep
 
@@ -262,11 +234,8 @@ def main():
     ap.add_argument("--prev-mask", action="store_true",
                     help="selfie_segmenter that also takes the previous frame's mask (#273), trained on fake_prev of the target")
     ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
-    ap.add_argument("--prev-drop-box", type=float, default=0.0, help="share whose previous mask loses the hand boxes")
-    ap.add_argument("--prev-drop", type=float, default=0.0, help="share whose previous mask loses a random rectangle")
     ap.add_argument("--self-prev", action="store_true",
                     help="for samples with a <source>_prevframes image, the previous mask is the student's own output on that frame (#292)")
-    ap.add_argument("--prev-add", type=float, default=0.0, help="share whose previous mask gains a random rectangle")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
     ap.add_argument("--name", default="smoke")
@@ -342,9 +311,7 @@ def main():
                 real[sel] = own
                 pb = (real, pb[2] | pb[1])
             if args.prev_mask:
-                box = None if wb is None else (wb > 1).float()
-                xb = torch.cat([xb, fake_prev(yb, g, box, args.prev_empty, drop_box=args.prev_drop_box, drop=args.prev_drop, add=args.prev_add,
-                                          real=pb[0], has=pb[1])], 1)
+                xb = torch.cat([xb, fake_prev(yb, g, args.prev_empty, real=pb[0], has=pb[1])], 1)
             loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()

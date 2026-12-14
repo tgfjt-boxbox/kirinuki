@@ -20,6 +20,24 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 - `close()`: 実行中の `draw` と `segment` が終わるのを待って、モデルを解放する
 - `backend`: 選ばれた経路。`"gpu"` か `"cpu"`
 
+## 動画では `video: true`
+
+```js
+const kirinuki = await createKirinuki(canvas, { video: true });
+```
+
+`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。両手が体の前を横切る場面で、手と腕が消えにくくなる。
+
+| 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
+| --- | --- | --- | --- |
+| 既定 | 0.909 | 0.986 | 5.3 / 9.8 ms |
+| `video: true` | **0.976** | 0.986 | 5.1 / 10.5 ms |
+
+- 1つのインスタンスには、1つの映像のフレームを順に渡す。作った直後は前のフレームがないものとして始まる。別の映像に切り替えるときは作り直す
+- 静止画や、互いに関係のない画像には使わない。前のフレームがないときの正確さは、既定の重みより少し低い
+- 同じ作り方で学んだ3つの重みの平均では、この場面は 0.950（既定の重みは 0.900）。同梱したのは一番良かった1つ
+- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-video
+
 ## GPU が使えないとき
 
 ブラウザに WebGPU がない（`navigator.gpu` がない）と、`createKirinuki` は CPU の経路を選ぶ。
@@ -78,6 +96,7 @@ Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 
 const kirinuki = await createKirinuki(canvas, {
   modelUrl: "/models/kirinuki.tflite",
   litertWasmUrl: "/wasm/litertjs/",  // @litertjs/core の wasm
+  // video: true のときは modelUrl に kirinuki-video.tflite を、previousUrl に kirinuki-video.json を渡す
   background: [0, 0, 1],             // 置き換える背景の色（RGB、0〜1）。既定は緑
 });
 ```
@@ -85,4 +104,4 @@ const kirinuki = await createKirinuki(canvas, {
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル `kirinuki.tflite` は CC BY-SA 4.0。依存の LiteRT.js と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
+モデル `kirinuki.tflite` と `kirinuki-video.tflite`（と `kirinuki-video.json`）は CC BY-SA 4.0。依存の LiteRT.js と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。

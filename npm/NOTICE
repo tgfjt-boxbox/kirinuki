@@ -10,6 +10,14 @@ kirinuki のコード（このパッケージの js）は MIT License。全文�
   HaGRID の手を EasyPortrait の画像に貼った見本も、この2つのデータだけから作った。
   学習の目標の一部に、元の selfie_segmenter の出力と、MediaPipe HandLandmarker（Apache License 2.0）が見つけた手の位置を使った。
 
+同梱する動画用のモデル kirinuki-video.tflite（249,537 バイト、入力 384×384）と kirinuki-video.json（前のフレームの出力を読む畳み込みの重み）は CC BY-SA 4.0。
+  上の kirinuki.tflite と同じ初期値、同じデータに加えて、IPN Hand（https://github.com/GibranBenitez/IPN-hand 、CC BY 4.0、
+  Benitez-Garcia et al., "IPN Hand: A Video Dataset and Benchmark for Real-Time Continuous Hand Gesture Recognition", ICPR 2020）の
+  train の組の動画から取ったフレームで学習した。
+  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-video の再現の手順（学習の名前 selfp8bw4_384_s2）。
+  IPN Hand のフレームの学習の目標には、元の selfie_segmenter の出力、MediaPipe HandLandmarker が見つけた手の箱の中では
+  selfie_multiclass_256x256（Apache License 2.0）の出力を使った。
+
 依存（npm で入る）。Apache License 2.0。
 - @litertjs/core 2.6.0（Google LiteRT.js）
   GPU（WebGPU）でも CPU（WASM）でも、推論に使う。wasm は既定で https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/ から取得する。options の litertWasmUrl で差し替えられる

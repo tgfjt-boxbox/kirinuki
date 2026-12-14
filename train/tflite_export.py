@@ -2,6 +2,7 @@
 and MediaPipe load it.
 
 usage: .venv/bin/python -I train/tflite_export.py RUN_DIR OUT.tflite [IMAGE...]
+A --prev-mask run also writes OUT.prev.json, its `prev` conv in the form of npm/kirinuki-video.json.
 With images, MediaPipe runs OUT.tflite on each and its confidence masks are compared with the PyTorch run.
 Every trainable weight is a float32 or float16 tensor of the original graph (train/tflite_torch.py keys them by tensor
 index), so the export overwrites each tensor's buffer bytes in place, in the tensor's own type, and leaves the graph,
@@ -54,6 +55,9 @@ def check(state, source, out, images):
 def main():
     run, out, images = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
     state = torch.load(run / "student.pt", map_location="cpu")
+    if "prev.weight" in state:
+        prev = {"weight": state.pop("prev.weight").flatten().tolist(), "bias": state.pop("prev.bias").tolist()}
+        out.with_suffix(".prev.json").write_text(json.dumps(prev) + "\n")
     source = TFLITE[json.loads((run / "history.json").read_text())["args"]["init"]]
     data, n = export(state, source)
     out.write_bytes(data)

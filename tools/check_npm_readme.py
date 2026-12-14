@@ -1,8 +1,9 @@
 """usage: python3 tools/check_npm_readme.py [REPO]
 
-npm/README.md の数字の出典が、同梱の npm/kirinuki.tflite で測ったものかを確かめる。
-README から bench/results/ へのリンクをたどり、すべての README.md に、同梱の重みの
-SHA-256 の先頭 8 文字が書かれていれば通る。重みを差し替えて出典を測り直さないと止まる（#277、#280）。
+npm/README.md の数字の出典が、同梱の重みで測ったものかを確かめる。
+README から bench/results/ へのリンクをたどり、すべての README.md に同梱の npm/kirinuki.tflite の、
+どれか1つに npm/kirinuki-video.tflite の SHA-256 の先頭 8 文字が書かれていれば通る。
+重みを差し替えて出典を測り直さないと止まる（#277、#280、#293）。
 kirinuki の数字ではないリンク先は NOT_KIRINUKI_NUMBERS に挙げて除く。
 """
 import hashlib
@@ -18,15 +19,15 @@ NOT_KIRINUKI_NUMBERS = {
 
 
 def check(repo: Path) -> list[str]:
-    sha8 = hashlib.sha256((repo / "npm/kirinuki.tflite").read_bytes()).hexdigest()[:8]
+    sha8, video8 = (hashlib.sha256((repo / f"npm/{f}").read_bytes()).hexdigest()[:8] for f in ("kirinuki.tflite", "kirinuki-video.tflite"))
     dirs = sorted(set(LINK.findall((repo / "npm/README.md").read_text())) - NOT_KIRINUKI_NUMBERS.keys())
     if not dirs:
         return ["npm/README.md に、kirinuki の数字の出典（bench/results/ へのリンク）がない"]
-    errors = []
-    for d in dirs:
-        readme = repo / d / "README.md"
-        if not (readme.is_file() and sha8 in readme.read_text()):
-            errors.append(f"{d}/README.md に、同梱の npm/kirinuki.tflite の SHA-256 の先頭 {sha8} がない。差し替えた重みで数字を測り直し、結果の README.md に SHA-256 を書く")
+    texts = {d: (repo / d / "README.md").read_text() if (repo / d / "README.md").is_file() else "" for d in dirs}
+    errors = [f"{d}/README.md に、同梱の npm/kirinuki.tflite の SHA-256 の先頭 {sha8} がない。差し替えた重みで数字を測り直し、結果の README.md に SHA-256 を書く"
+              for d, t in texts.items() if sha8 not in t]
+    if not any(video8 in t for t in texts.values()):
+        errors.append(f"出典の README.md のどれにも、同梱の npm/kirinuki-video.tflite の SHA-256 の先頭 {video8} がない。差し替えた重みで数字を測り直し、結果の README.md に SHA-256 を書く")
     return errors
 
 
