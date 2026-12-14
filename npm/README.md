@@ -74,6 +74,22 @@ kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作っ�
 - 人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 66 倍で、処理時間は約 2.6 倍になる。
 - 指が消えても困らず、5 ms の差も削りたいなら、selfie_segmenter のままでよい。
 
+### MediaPipe の ImageSegmenter のまま差し替える
+
+`kirinuki.tflite` は selfie_segmenter と同じ形のモデルなので、`@mediapipe/tasks-vision` の `ImageSegmenter` でそのまま動く。このパッケージを使わずに、モデルのファイルだけを差し替えてもよい。
+
+```js
+const segmenter = await ImageSegmenter.createFromOptions(fileset, {
+  baseOptions: { modelAssetPath: "kirinuki.tflite", delegate: "GPU" },  // selfie_segmenter.tflite の代わり
+  runningMode: "VIDEO", outputConfidenceMasks: true, outputCategoryMask: false,
+});
+const result = segmenter.segmentForVideo(video, timestamp);
+const person = result.confidenceMasks[0].getAsFloat32Array();  // 人の確率
+result.close();                                                // マスクを使い終えたら毎フレーム解放する
+```
+
+0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 99.7% になり、`segmentForVideo` の p95 は 10.0 ms から 15.0 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-mediapipe-dropin
+
 ### 苦手な場面
 
 両手をカメラのすぐ前で大きく開くと、kirinuki は手のひらの一部を背景にすることがある。この場面の正確さは 0.91 で、multiclass（0.97）より低い。手がとても近い動画は、1人が1つの部屋で撮った映像だけで測った。
