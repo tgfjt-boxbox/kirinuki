@@ -31,11 +31,22 @@ class CheckNpmReadmeTest(unittest.TestCase):
         (self.repo / "npm/README.md").write_text(readme)
         return subprocess.run([sys.executable, "-I", SCRIPT, str(self.repo)], capture_output=True, text=True)
 
-    def test_passes_when_a_linked_result_names_the_shipped_model(self):
-        self.results("base", "selfie_segmenter の速さ\n")
+    def test_passes_when_every_linked_result_names_the_shipped_model(self):
         self.results("new", f"今の重みの SHA-256 は `{SHA8}…`\n")
-        r = self.run_check(f"速さ: {LINK}base\n数字: {LINK}new\n")
+        r = self.run_check(f"数字: {LINK}new\n表（{LINK}new）。\n")
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_skips_links_that_are_not_kirinuki_numbers(self):
+        self.results("new", f"`{SHA8}`\n")
+        r = self.run_check(f"数字: {LINK}new\n速さ: {LINK}2026-12-09-npm-model\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_fails_when_one_of_two_links_is_stale(self):
+        self.results("new", f"`{SHA8}`\n")
+        self.results("old", "前の重みの数字\n")
+        r = self.run_check(f"数字: {LINK}new\nCPU の表: {LINK}old\n")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("bench/results/old/README.md", r.stderr)
 
     def test_fails_after_the_model_is_swapped_without_new_numbers(self):
         self.results("old", "前の重みの SHA-256 は `dc451cb7…`\n")
