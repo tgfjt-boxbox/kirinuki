@@ -1,7 +1,10 @@
 import { createKirinuki } from "../npm/index.js";
 
 const WINDOW = 30;
-const SELFTEST = location.hash === "#selftest";
+// Hash words: "selftest" runs SELFTEST_FRAMES frames and reports; "default" uses the still-image weights instead of the video ones.
+const words = location.hash.slice(1).split(",");
+const SELFTEST = words.includes("selftest");
+const VIDEO = !words.includes("default");
 const SELFTEST_FRAMES = 60;
 
 const status = document.getElementById("status");
@@ -15,6 +18,7 @@ const median = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2
 async function start() {
   const kirinuki = await createKirinuki(out, {
     litertWasmUrl: "../bench/browser/vendor/litertjs/core/wasm/",
+    video: VIDEO,
   });
 
   status.textContent = "カメラの許可を待っています…";
@@ -32,9 +36,9 @@ async function start() {
     times.push(performance.now() - t0);
     if (times.length > WINDOW) times.shift();
     frames++;
-    status.textContent = `1フレームの処理 ${median(times).toFixed(1)} ms（直近${times.length}フレームの中央値、${kirinuki.backend.toUpperCase()}）`;
+    status.textContent = `1フレームの処理 ${median(times).toFixed(1)} ms（直近${times.length}フレームの中央値、${kirinuki.backend.toUpperCase()}、${VIDEO ? "動画用の重み" : "既定の重み"}）`;
     if (SELFTEST && frames === SELFTEST_FRAMES) {
-      const result = { backend: kirinuki.backend, frames, median_ms: +median(times).toFixed(2), size: [out.width, out.height], ...colors(out) };
+      const result = { backend: kirinuki.backend, video: VIDEO, frames, median_ms: +median(times).toFixed(2), size: [out.width, out.height], ...colors(out) };
       // serve_latency.py --mask-dir keeps the last composite for a look; it must arrive before /result stops the server.
       const png = await new Promise((resolve) => out.toBlob(resolve));
       await fetch("/mask/demo_selftest.png", { method: "POST", body: png }).catch(() => {});

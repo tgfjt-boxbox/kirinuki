@@ -1,0 +1,14 @@
+{
+ "backend": "gpu",
+ "video": true,
+ "frames": 60,
+ "median_ms": 1.9,
+ "size": [
+  640,
+  480
+ ],
+ "distinct_colors": 45358,
+ "not_uniform": true,
+ "background_fraction": 0.5029,
+ "error": null
+}

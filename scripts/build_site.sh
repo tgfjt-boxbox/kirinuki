@@ -10,7 +10,7 @@ rm -rf "${out:?}"
 mkdir -p "$out/bench/browser/vendor/litertjs" "$out/npm"
 
 cp -R demo "$out/"
-cp npm/index.js npm/kirinuki.tflite npm/NOTICE "$out/npm/"
+cp npm/index.js npm/kirinuki.tflite npm/kirinuki-video.tflite npm/kirinuki-video.json npm/NOTICE "$out/npm/"
 cp -R bench/browser/vendor/litertjs/core bench/browser/vendor/litertjs/wasm-utils "$out/bench/browser/vendor/litertjs/"
 cp site/index.html site/NOTICE site/LICENSE-Apache-2.0.txt "$out/"
 
