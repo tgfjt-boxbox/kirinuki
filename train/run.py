@@ -80,6 +80,22 @@ def load_prevs(data, size, teacher):
     return torch.from_numpy(np.stack(prevs))[:, None].contiguous(), torch.tensor(has)
 
 
+def load_prev_frames(data, size):
+    """Frame t-k from .cache/train-data/<source>_prevframes/<stem>.jpg for the samples whose source has that dir (N3HW
+    uint8, one row per such sample) and each sample's row in it (-1 for none), for --self-prev (#292)."""
+    frames, rows = [], []
+    for entry in data:
+        source, list_file, *limit = entry.split(":")
+        lines = (KIRINUKI / list_file).read_text().split()
+        d = ORG / f".cache/train-data/{source}_prevframes"
+        for line in lines[:int(limit[0])] if limit else lines:
+            f = d / f"{Path(line).stem}.jpg"
+            rows.append(len(frames) if f.exists() else -1)
+            if f.exists():
+                frames.append(np.asarray(Image.open(f).convert("RGB").resize((size, size), Image.BILINEAR)))
+    return torch.from_numpy(np.stack(frames)).permute(0, 3, 1, 2).contiguous(), torch.tensor(rows)
+
+
 def block(cin, cout, stride):
     return nn.Sequential(nn.Conv2d(cin, cout, 3, stride, 1, bias=False), nn.BatchNorm2d(cout), nn.ReLU(inplace=True))
 
@@ -216,6 +232,9 @@ def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
         idx = order[i:i + batch]
         xb, yb = (x[idx].to(device).float() / 127.5 - 1), (y[idx].to(device).float() / 255)
         pb = None if prev is None else (prev[0][idx].to(device).float() / 255, prev[1][idx])
+        if prev is not None and len(prev) == 4:
+            r = prev[3][idx]
+            pb = pb + (r >= 0, prev[2][r[r >= 0]].to(device).float() / 127.5 - 1)
         yield xb, yb, None if w is None else w[idx].to(device), pb
 
 
@@ -245,6 +264,8 @@ def main():
     ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
     ap.add_argument("--prev-drop-box", type=float, default=0.0, help="share whose previous mask loses the hand boxes")
     ap.add_argument("--prev-drop", type=float, default=0.0, help="share whose previous mask loses a random rectangle")
+    ap.add_argument("--self-prev", action="store_true",
+                    help="for samples with a <source>_prevframes image, the previous mask is the student's own output on that frame (#292)")
     ap.add_argument("--prev-add", type=float, default=0.0, help="share whose previous mask gains a random rectangle")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
@@ -264,6 +285,10 @@ def main():
     if args.prev_mask:
         P, H = load_prevs(args.data, args.size, args.teacher)
         pv, pt = (P[split[:args.val]], H[split[:args.val]]), (P[split[args.val:]], H[split[args.val:]])
+        if args.self_prev:
+            I, rows = load_prev_frames(args.data, args.size)
+            pt = pt + (I, rows[split[args.val:]])
+            print(f"previous frames for --self-prev: {int((pt[3] >= 0).sum())}", flush=True)
         print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
@@ -302,7 +327,20 @@ def main():
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
                 xb, yb = torch.where(f, xb.flip(-1), xb), torch.where(f, yb.flip(-1), yb)
                 wb = None if wb is None else torch.where(f, wb.flip(-1), wb)
-                pb = None if pb is None else (torch.where(f, pb[0].flip(-1), pb[0]), pb[1])
+                if pb is not None:
+                    q = (torch.where(f, pb[0].flip(-1), pb[0]), pb[1])
+                    if len(pb) == 4:
+                        fs = f[pb[2].to(device)]
+                        q = q + (pb[2], torch.where(fs, pb[3].flip(-1), pb[3]))
+                    pb = q
+            if args.self_prev and pb is not None and len(pb) == 4 and len(pb[3]):
+                # the student's own output on frame t-k, fed its teacher's previous mask, becomes frame t's previous mask
+                sel = pb[2].to(device)
+                with torch.no_grad():
+                    own = torch.sigmoid(model(torch.cat([pb[3], fake_prev(pb[0][sel], g, empty=0.0)], 1)))
+                real = pb[0].clone()
+                real[sel] = own
+                pb = (real, pb[2] | pb[1])
             if args.prev_mask:
                 box = None if wb is None else (wb > 1).float()
                 xb = torch.cat([xb, fake_prev(yb, g, box, args.prev_empty, drop_box=args.prev_drop_box, drop=args.prev_drop, add=args.prev_add,
