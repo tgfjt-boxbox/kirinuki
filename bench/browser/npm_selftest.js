@@ -1,7 +1,7 @@
 import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
 import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.mjs";
 
-const FRAMES = 60;
+const FRAMES = 210;
 const WASM = "/bench/browser/vendor/package/wasm";
 const MODEL = new URL("./.npm-build/kirinuki.tflite", import.meta.url).href;
 // #cpu or #gpu forces the package's backend; no hash lets it choose.
@@ -36,15 +36,11 @@ async function cameraFrame() {
   return frame;
 }
 
-// Composite pixels top row first, whichever context the package drew with.
-function readComposite(canvas, backend) {
-  const { width: w, height: h } = canvas;
-  if (backend === "cpu") return canvas.getContext("2d").getImageData(0, 0, w, h).data;
-  const gl = canvas.getContext("webgl2");
-  const flipped = new Uint8Array(w * h * 4), px = new Uint8Array(w * h * 4);
-  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, flipped);
-  for (let y = 0; y < h; y++) px.set(flipped.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
-  return px;
+// Drawing the output canvas onto a 2D canvas works for every context the package may use, and waits for its GPU work.
+function readComposite(canvas, [x, y, w, h] = [0, 0, canvas.width, canvas.height]) {
+  const probe = Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d", { willReadFrequently: true });
+  probe.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+  return probe.getImageData(0, 0, w, h).data;
 }
 
 const quantile = (xs, q) => xs.slice().sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * q))];
@@ -53,17 +49,18 @@ async function run() {
   const frame = await cameraFrame();
   const { width: w, height: h } = frame;
   const canvas = document.getElementById("pkg");
-  const kirinuki = await createKirinuki(canvas, { tasksVisionWasmUrl: WASM, litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/", background: [0, 1, 0], backend: BACKEND });
+  const kirinuki = await createKirinuki(canvas, { litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/", background: [0, 1, 0], backend: BACKEND });
 
   const times = [];
   let px;
   for (let i = 0; i < FRAMES; i++) {
     const t0 = performance.now();
     await kirinuki.draw(frame);
-    // Reading the pixels waits for the GPU, and must happen before the next await: without preserveDrawingBuffer the
+    // One pixel waits for the GPU, so the time covers the whole frame. Reads must happen before the next await: the
     // browser may clear the canvas once it presents it.
-    px = readComposite(canvas, kirinuki.backend);
+    readComposite(canvas, [0, 0, 1, 1]);
     times.push(performance.now() - t0);
+    if (i === FRAMES - 1) px = readComposite(canvas);
   }
   const mask = await kirinuki.segment(frame);
   kirinuki.close();

@@ -2,7 +2,7 @@ import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
 
 // #cpu or #gpu forces the backend; no hash lets the package choose.
 const BACKEND = location.hash.slice(1) || "auto";
-const options = { tasksVisionWasmUrl: "/bench/browser/vendor/package/wasm", litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/", backend: BACKEND };
+const options = { litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/", backend: BACKEND };
 const frame = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
 frame.getContext("2d").fillRect(0, 0, 64, 48);
 

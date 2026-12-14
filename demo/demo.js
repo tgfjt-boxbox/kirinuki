@@ -14,7 +14,6 @@ const median = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2
 
 async function start() {
   const kirinuki = await createKirinuki(out, {
-    tasksVisionWasmUrl: "../bench/browser/vendor/package/wasm",
     litertWasmUrl: "../bench/browser/vendor/litertjs/core/wasm/",
   });
 
@@ -23,22 +22,19 @@ async function start() {
   const video = Object.assign(document.createElement("video"), { srcObject: stream, muted: true, playsInline: true });
   await video.play();
 
-  // The GPU backend draws on WebGL2 and the CPU backend (no hardware WebGL2) on a 2D canvas.
-  const gl = kirinuki.backend === "gpu" ? out.getContext("webgl2") : null;
-  const pixel = new Uint8Array(4);
   const times = [];
   let frames = 0;
   for (;;) {
     const t0 = performance.now();
     await kirinuki.draw(video);
     // Reading one pixel waits for the GPU, so the time covers the whole frame and not only its submission.
-    gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    readPixels(out, 1, 1);
     times.push(performance.now() - t0);
     if (times.length > WINDOW) times.shift();
     frames++;
     status.textContent = `1フレームの処理 ${median(times).toFixed(1)} ms（直近${times.length}フレームの中央値、${kirinuki.backend.toUpperCase()}）`;
     if (SELFTEST && frames === SELFTEST_FRAMES) {
-      const result = { backend: kirinuki.backend, frames, median_ms: +median(times).toFixed(2), size: [out.width, out.height], ...colors(out, gl) };
+      const result = { backend: kirinuki.backend, frames, median_ms: +median(times).toFixed(2), size: [out.width, out.height], ...colors(out) };
       // serve_latency.py --mask-dir keeps the last composite for a look; it must arrive before /result stops the server.
       const png = await new Promise((resolve) => out.toBlob(resolve));
       await fetch("/mask/demo_selftest.png", { method: "POST", body: png }).catch(() => {});
@@ -48,13 +44,18 @@ async function start() {
   }
 }
 
+// The top-left w x h pixels of the output, whichever context the package drew with.
+function readPixels(canvas, w, h) {
+  const probe = Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d", { willReadFrequently: true });
+  probe.drawImage(canvas, 0, 0, w, h, 0, 0, w, h);
+  return probe.getImageData(0, 0, w, h).data;
+}
+
 // Whether the composite is more than one flat color, and how much of it is the replaced background (green
 // within 16 levels: the mask is soft, so few pixels are exactly pure green).
-function colors(canvas, gl) {
+function colors(canvas) {
   const { width: w, height: h } = canvas;
-  let px = new Uint8Array(w * h * 4);
-  if (gl) gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  else px = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+  const px = readPixels(canvas, w, h);
   const seen = new Set();
   let green = 0;
   for (let i = 0; i < px.length; i += 4) {

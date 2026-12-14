@@ -1,157 +1,196 @@
-import { FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
+import { loadLiteRt, loadAndCompile, Environment, Tensor } from "@litertjs/core";
 
 const DEFAULTS = {
   modelUrl: new URL("./kirinuki.tflite", import.meta.url).href,
-  tasksVisionWasmUrl: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm",
   litertWasmUrl: "https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/",
   background: [0, 1, 0],
   backend: "auto",
 };
-
-const VERTEX = `#version 300 es
-out vec2 uv;
-void main() {
-  vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  uv = vec2(p.x, 1.0 - p.y);
-  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
-}`;
-
-// The confidence mask is the person probability at the source's size, so it blends the frame over the background directly.
-const FRAGMENT = `#version 300 es
-precision highp float;
-uniform sampler2D frame;
-uniform highp sampler2D mask;
-uniform vec3 background;
-in vec2 uv;
-out vec4 color;
-void main() {
-  float person = texelFetch(mask, ivec2(uv * vec2(textureSize(mask, 0))), 0).r;
-  color = vec4(mix(background, texture(frame, uv).rgb, person), 1.0);
-}`;
-
-function compositor(gl, background) {
-  const shader = (type, src) => {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
-    return sh;
-  };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  const vao = gl.createVertexArray();
-  const frameTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, frameTex);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  const loc = (n) => gl.getUniformLocation(prog, n);
-  // MediaPipe draws on the same context, so every call sets the state it needs instead of trusting what is bound.
-  return (source, maskTex) => {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    for (const cap of [gl.BLEND, gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE]) gl.disable(cap);
-    gl.colorMask(true, true, true, true);
-    gl.useProgram(prog);
-    gl.bindVertexArray(vao);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, maskTex);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, frameTex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    gl.uniform1i(loc("frame"), 0);
-    gl.uniform1i(loc("mask"), 1);
-    gl.uniform3fv(loc("background"), background);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.bindVertexArray(null);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-  };
-}
 
 const sizeOf = (source) => [
   source.videoWidth || source.naturalWidth || source.width,
   source.videoHeight || source.naturalHeight || source.height,
 ];
 
-// MediaPipe's image segmenter needs WebGL even on its CPU delegate, so without a hardware WebGL2 (no GPU, a blocklisted
-// driver) the CPU backend runs the model on LiteRT.js's WASM build and does the resizing and blending on 2D canvases.
-function hasHardwareWebGL2() {
-  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  return !!gl;
-}
-
-async function gpuBackend(canvas, { modelUrl, tasksVisionWasmUrl, background }) {
-  const fileset = await FilesetResolver.forVisionTasks(tasksVisionWasmUrl);
-  // Sharing the output canvas puts the masks on its WebGL2 context, so the composite reads them without a copy to the CPU.
-  const segmenter = await ImageSegmenter.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
-    canvas,
-    runningMode: "VIDEO",
-    outputConfidenceMasks: true,
-    outputCategoryMask: false,
-  });
-  const gl = canvas.getContext("webgl2");
-  if (!gl) throw new Error("kirinuki: the output canvas has no WebGL2 context.");
-  const composite = compositor(gl, background);
-  let timestamp = 0;
-  return {
-    // The masks live only inside segmentForVideo's callback, so `use` reads what it needs there.
-    withMask(source, use) {
-      // segmentForVideo rejects a timestamp that is not larger than the last one.
-      timestamp = Math.max(performance.now(), timestamp + 1);
-      let out;
-      segmenter.segmentForVideo(source, timestamp, (result) => {
-        const mask = result.confidenceMasks[0];
-        out = use({ person: () => mask.getAsFloat32Array(), draw: () => composite(source, mask.getAsWebGLTexture()) });
-      });
-      return out;
-    },
-    close: () => segmenter.close(),
-  };
-}
-
-// After a failed GPU start the output canvas can already hold MediaPipe's WebGL2 context, and a canvas with one kind of
-// context gives no other, so the CPU backend then blends on a hidden 2D canvas and copies it out through WebGL2.
-function output2d(canvas) {
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (ctx) return { ctx, present: () => {} };
-  const gl = canvas.getContext("webgl2");
-  if (!gl) throw new Error("kirinuki: the output canvas has neither a 2D nor a WebGL2 context.");
-  const hidden = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const composite = compositor(gl, [0, 0, 0]);
-  const opaque = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, opaque);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
-  gl.bindTexture(gl.TEXTURE_2D, null);
-  return { ctx: hidden, present: () => composite(hidden.canvas, opaque) };
-}
-
 let liteRtLoaded;
 
-async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
-  // Imported here so that pages on the GPU backend never download LiteRT.js.
-  const { loadLiteRt, loadAndCompile, Tensor } = await import("@litertjs/core");
-  // LiteRT.js throws if it is loaded a second time, so every CPU instance in the page shares the first load.
+// LiteRT.js throws if it is loaded a second time, so every instance in the page shares the first load.
+function loadRuntime(litertWasmUrl) {
   liteRtLoaded ??= loadLiteRt(litertWasmUrl).catch((e) => {
     liteRtLoaded = undefined;
     throw e;
   });
-  await liteRtLoaded;
+  return liteRtLoaded;
+}
+
+// The model was trained on PIL's BILINEAR resize, which averages each output pixel's footprint, so the GPU averages a grid
+// of bilinear taps over it. One tap per pixel, as MediaPipe resizes, loses fingers (#132).
+const resizeShader = (size) => /* wgsl */ `
+@group(0) @binding(0) var frame: texture_2d<f32>;
+@group(0) @binding(1) var smp: sampler;
+@group(0) @binding(2) var<storage, read_write> rgb: array<f32>;
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= ${size}u || id.y >= ${size}u) { return; }
+  let cell = 1.0 / ${size}.0;
+  let n = max(vec2u(1u), vec2u(ceil(cell * vec2f(textureDimensions(frame)))));
+  var sum = vec3f(0.0);
+  for (var j = 0u; j < n.y; j++) {
+    for (var i = 0u; i < n.x; i++) {
+      sum += textureSampleLevel(frame, smp, (vec2f(id.xy) + (vec2f(f32(i), f32(j)) + 0.5) / vec2f(n)) * cell, 0.0).rgb;
+    }
+  }
+  let o = (id.y * ${size}u + id.x) * 3u;
+  let c = sum / f32(n.x * n.y);
+  rgb[o] = c.r;
+  rgb[o + 1u] = c.g;
+  rgb[o + 2u] = c.b;
+}`;
+
+// The person probability stretched to the frame the way upsample() does, so draw() and segment() agree.
+const compositeShader = (size) => /* wgsl */ `
+@group(0) @binding(0) var frame: texture_2d<f32>;
+@group(0) @binding(1) var<storage, read> person: array<f32>;
+@group(0) @binding(2) var<uniform> background: vec4f;
+@vertex
+fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
+}
+fn at(p: vec2u) -> f32 { return person[p.y * ${size}u + p.x]; }
+@fragment
+fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let f = clamp(pos.xy * ${size}.0 / vec2f(textureDimensions(frame)) - 0.5, vec2f(0.0), vec2f(${size - 1}.0));
+  let a = vec2u(f);
+  let b = min(a + 1u, vec2u(${size - 1}u));
+  let t = f - vec2f(a);
+  let p = mix(mix(at(a), at(vec2u(b.x, a.y)), t.x), mix(at(vec2u(a.x, b.y)), at(b), t.x), t.y);
+  return vec4f(mix(background.rgb, textureLoad(frame, vec2u(pos.xy), 0).rgb, p), 1.0);
+}`;
+
+async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
+  if (!navigator.gpu) throw new Error("kirinuki: this browser has no WebGPU.");
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error("kirinuki: WebGPU found no GPU adapter.");
+  const device = await adapter.requestDevice({ requiredFeatures: adapter.features.has("shader-f16") ? ["shader-f16"] : [] });
+  try {
+    await loadRuntime(litertWasmUrl);
+    const environment = await Environment.create({ webGpuDevice: device });
+    const model = await loadAndCompile(modelUrl, { accelerator: "webgpu", environment });
+    const [, size] = model.getInputDetails()[0].shape;
+    const bytes = size * size * 4;
+    const rgb = device.createBuffer({ size: bytes * 3, usage: GPUBufferUsage.STORAGE });
+    const mask = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
+    const readback = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const backgroundBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(backgroundBuf, 0, new Float32Array([...background, 1]));
+    const input = new Tensor(rgb, [1, size, size, 3], "float32", environment);
+    const resize = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: resizeShader(size) }) } });
+    const format = navigator.gpu.getPreferredCanvasFormat();
+    const module = device.createShaderModule({ code: compositeShader(size) });
+    const composite = device.createRenderPipeline({
+      layout: "auto", vertex: { module }, fragment: { module, targets: [{ format }] }, primitive: { topology: "triangle-list" },
+    });
+    // The canvas takes its WebGPU context last: once a canvas has one kind of context it gives no other, and a failed start
+    // must leave it free for the CPU backend's 2D context.
+    const context = canvas.getContext("webgpu");
+    context.configure({ device, format, alphaMode: "opaque" });
+
+    let frame, resizeGroup, compositeGroup;
+    function upload(source) {
+      const [width, height] = sizeOf(source);
+      if (!frame) {
+        frame = device.createTexture({
+          size: [width, height], format: "rgba8unorm",
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        const view = frame.createView();
+        resizeGroup = device.createBindGroup({
+          layout: resize.getBindGroupLayout(0),
+          entries: [{ binding: 0, resource: view }, { binding: 1, resource: device.createSampler({ magFilter: "linear", minFilter: "linear" }) },
+            { binding: 2, resource: { buffer: rgb } }],
+        });
+        compositeGroup = device.createBindGroup({
+          layout: composite.getBindGroupLayout(0),
+          entries: [{ binding: 0, resource: view }, { binding: 1, resource: { buffer: mask } }, { binding: 2, resource: { buffer: backgroundBuf } }],
+        });
+      }
+      device.queue.copyExternalImageToTexture({ source }, { texture: frame }, [width, height]);
+    }
+
+    // Leaves the person probability of `source` in `mask`, and calls `then` with an encoder that runs after the copy.
+    async function infer(source, then) {
+      upload(source);
+      const enc = device.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(resize);
+      pass.setBindGroup(0, resizeGroup);
+      pass.dispatchWorkgroups(Math.ceil(size / 8), Math.ceil(size / 8));
+      pass.end();
+      device.queue.submit([enc.finish()]);
+      const [out] = await model.run(input);
+      const after = device.createCommandEncoder();
+      after.copyBufferToBuffer(out.toGpuBuffer(), 0, mask, 0, bytes);
+      then(after);
+      device.queue.submit([after.finish()]);
+      out.delete();
+    }
+
+    return {
+      async person(source) {
+        await infer(source, (enc) => enc.copyBufferToBuffer(mask, 0, readback, 0, bytes));
+        await readback.mapAsync(GPUMapMode.READ);
+        const small = new Float32Array(readback.getMappedRange()).slice();
+        readback.unmap();
+        return upsample(small, size, canvas.width, canvas.height);
+      },
+      draw: (source) => infer(source, (enc) => {
+        const pass = enc.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store" }] });
+        pass.setPipeline(composite);
+        pass.setBindGroup(0, compositeGroup);
+        pass.draw(3);
+        pass.end();
+      }),
+      close() {
+        model.delete();
+        device.destroy();
+      },
+    };
+  } catch (e) {
+    device.destroy();
+    throw e;
+  }
+}
+
+// Bilinear, pixel centers aligned: the model's size x size output stretched to w x h.
+function upsample(small, size, w, h) {
+  const person = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const fy = Math.min(Math.max((y + 0.5) * size / h - 0.5, 0), size - 1);
+    const y0 = Math.floor(fy), y1 = Math.min(y0 + 1, size - 1), ty = fy - y0;
+    for (let x = 0; x < w; x++) {
+      const fx = Math.min(Math.max((x + 0.5) * size / w - 0.5, 0), size - 1);
+      const x0 = Math.floor(fx), x1 = Math.min(x0 + 1, size - 1), tx = fx - x0;
+      const top = small[y0 * size + x0] * (1 - tx) + small[y0 * size + x1] * tx;
+      const bottom = small[y1 * size + x0] * (1 - tx) + small[y1 * size + x1] * tx;
+      person[y * w + x] = top * (1 - ty) + bottom * ty;
+    }
+  }
+  return person;
+}
+
+async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
+  await loadRuntime(litertWasmUrl);
   const model = await loadAndCompile(modelUrl, { accelerator: "wasm" });
   const [, size] = model.getInputDetails()[0].shape;
   const small = Object.assign(document.createElement("canvas"), { width: size, height: size })
     .getContext("2d", { willReadFrequently: true });
-  const { ctx, present } = output2d(canvas);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("kirinuki: the output canvas already has a context of another kind.");
   const input = new Float32Array(size * size * 3);
   const bg = background.map((c) => c * 255);
 
   // The model takes RGB in [0, 1] and ends in a logistic, so its one channel is the person probability.
-  async function infer(source) {
+  async function person(source) {
     small.drawImage(source, 0, 0, size, size);
     const px = small.getImageData(0, 0, size, size).data;
     for (let i = 0, j = 0; i < px.length; i += 4, j += 3) {
@@ -162,51 +201,27 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
     const tensor = new Tensor(input, [1, size, size, 3]);
     const [out] = await model.run(tensor);
     tensor.delete();
-    const person = out.toTypedArray().slice();
+    const result = upsample(out.toTypedArray(), size, canvas.width, canvas.height);
     out.delete();
-    return person;
+    return result;
   }
 
-  // Bilinear, pixel centers aligned: the model's output stretched to the source's size, as MediaPipe returns it.
-  function upsample(small, w, h) {
-    const person = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) {
-      const fy = Math.min(Math.max((y + 0.5) * size / h - 0.5, 0), size - 1);
-      const y0 = Math.floor(fy), y1 = Math.min(y0 + 1, size - 1), ty = fy - y0;
-      for (let x = 0; x < w; x++) {
-        const fx = Math.min(Math.max((x + 0.5) * size / w - 0.5, 0), size - 1);
-        const x0 = Math.floor(fx), x1 = Math.min(x0 + 1, size - 1), tx = fx - x0;
-        const top = small[y0 * size + x0] * (1 - tx) + small[y0 * size + x1] * tx;
-        const bottom = small[y1 * size + x0] * (1 - tx) + small[y1 * size + x1] * tx;
-        person[y * w + x] = top * (1 - ty) + bottom * ty;
-      }
-    }
-    return person;
-  }
-
-  function draw(source, person) {
+  async function draw(source) {
+    const p = await person(source);
     const { width, height } = canvas;
-    if (ctx.canvas.width !== width || ctx.canvas.height !== height) Object.assign(ctx.canvas, { width, height });
     ctx.drawImage(source, 0, 0, width, height);
     const image = ctx.getImageData(0, 0, width, height);
     const px = image.data;
-    for (let i = 0, o = 0; i < person.length; i++, o += 4) {
-      const p = person[i], q = 1 - p;
-      px[o] = bg[0] * q + px[o] * p;
-      px[o + 1] = bg[1] * q + px[o + 1] * p;
-      px[o + 2] = bg[2] * q + px[o + 2] * p;
+    for (let i = 0, o = 0; i < p.length; i++, o += 4) {
+      const q = 1 - p[i];
+      px[o] = bg[0] * q + px[o] * p[i];
+      px[o + 1] = bg[1] * q + px[o + 1] * p[i];
+      px[o + 2] = bg[2] * q + px[o + 2] * p[i];
     }
     ctx.putImageData(image, 0, 0);
-    present();
   }
 
-  return {
-    async withMask(source, use) {
-      const person = upsample(await infer(source), canvas.width, canvas.height);
-      return use({ person: () => person, draw: () => draw(source, person) });
-    },
-    close: () => model.delete(),
-  };
+  return { person, draw, close: () => model.delete() };
 }
 
 const BACKENDS = { gpu: gpuBackend, cpu: cpuBackend };
@@ -214,21 +229,31 @@ const BACKENDS = { gpu: gpuBackend, cpu: cpuBackend };
 export async function createKirinuki(canvas, options = {}) {
   const settings = { ...DEFAULTS, ...options };
   const auto = settings.backend === "auto";
-  let backend = auto ? (hasHardwareWebGL2() ? "gpu" : "cpu") : settings.backend;
+  let backend = auto ? (navigator.gpu ? "gpu" : "cpu") : settings.backend;
   if (!BACKENDS[backend]) throw new Error(`kirinuki: backend must be "auto", "gpu" or "cpu", not ${JSON.stringify(settings.backend)}.`);
   let impl;
   try {
     impl = await BACKENDS[backend](canvas, settings);
   } catch (e) {
-    // A driver can pass hasHardwareWebGL2 and still fail MediaPipe's GPU start.
+    // A browser can expose navigator.gpu and still find no adapter, or fail to compile the model for it.
     if (!auto || backend !== "gpu") throw e;
     console.warn("kirinuki: the GPU backend failed to start, so auto falls back to the CPU backend.", e);
     backend = "cpu";
     impl = await cpuBackend(canvas, settings);
   }
-  let width, height;
+  let width, height, last = Promise.resolve();
 
-  function run(source, use) {
+  // The GPU backend reuses its buffers for every frame, so a call starts only after the one before it ends.
+  function serial(source, work) {
+    const run = last.then(() => {
+      checkSize(source);
+      return work(source);
+    });
+    last = run.catch(() => {});
+    return run;
+  }
+
+  function checkSize(source) {
     const [w, h] = sizeOf(source);
     if (!(w > 0 && h > 0)) throw new Error("kirinuki: the source has no size yet; wait for the video's loadedmetadata.");
     if (width === undefined) {
@@ -237,16 +262,16 @@ export async function createKirinuki(canvas, options = {}) {
     } else if (w !== width || h !== height) {
       throw new Error(`kirinuki: the source changed size from ${width}x${height} to ${w}x${h}; create a new instance.`);
     }
-    return impl.withMask(source, use);
   }
 
   return {
     backend,
     async segment(source) {
-      return run(source, (mask) => ({ width, height, person: mask.person().slice() }));
+      const person = await serial(source, impl.person);
+      return { width, height, person };
     },
     async draw(source) {
-      await run(source, (mask) => mask.draw());
+      await serial(source, impl.draw);
     },
     close() {
       impl.close();

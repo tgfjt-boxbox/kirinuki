@@ -1,0 +1,11 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "gt": "gt1080",
+ "backend": "gpu",
+ "images": 163,
+ "size": [
+  1440,
+  1080
+ ],
+ "errors": []
+}

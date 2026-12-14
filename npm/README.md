@@ -1,7 +1,7 @@
 # kirinuki
 
 ブラウザの中で、カメラの映像から人を切り抜いて背景を置き換える。手と指も残す。
-映像はブラウザの外へ送らない。モデルは 250 KB で、パッケージに入っている。GPU で推定し、GPU が使えないブラウザでは CPU（WASM）で推定する。
+映像はブラウザの外へ送らない。モデルは 250 KB で、パッケージに入っている。GPU（WebGPU）で推定し、WebGPU が使えないブラウザでは CPU（WASM）で推定する。
 
 Replaces the background of a camera video in the browser, keeping hands and fingers. The video never leaves the browser. The 250 KB model ships in the package.
 
@@ -16,23 +16,23 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 
 ほかのメソッドとプロパティ:
 
-- `segment(source)`: 合成せずに、入力と同じ大きさの人の確率（`{ width, height, person: Float32Array }`）を返す
+- `segment(source)`: 合成せずに、入力と同じ大きさの人の確率（`{ width, height, person: Float32Array }`）を返す。GPU の経路では、マスクを CPU に読み戻すぶん `draw` より遅い
 - `close()`: モデルを解放する
 - `backend`: 選ばれた経路。`"gpu"` か `"cpu"`
 
 ## GPU が使えないとき
 
-ハードウェアの WebGL2 がない（GPU がない、ドライバがブロックリストに入っている、など）と、`createKirinuki` は CPU の経路を選ぶ。
-WebGL2 があっても MediaPipe の GPU の初期化が失敗したときは、警告を `console.warn` に出して CPU の経路に切り替える。
-推論は LiteRT.js の WASM、合成は 2D の canvas で行う。LiteRT.js はこのときだけ読み込む。出力の canvas は 2D のコンテキストになる（GPU の初期化が失敗したあとは、すでにできた WebGL2 のコンテキストで写す）。
+ブラウザに WebGPU がない（`navigator.gpu` がない）と、`createKirinuki` は CPU の経路を選ぶ。
+WebGPU があっても GPU の初期化が失敗したとき（アダプタが見つからない、モデルを WebGPU 向けに組めない、など）は、警告を `console.warn` に出して CPU の経路に切り替える。
+CPU の経路では、推論を LiteRT.js の WASM、合成を 2D の canvas で行う。出力の canvas は、GPU の経路では WebGPU の、CPU の経路では 2D のコンテキストになる。
 `options.backend` に `"gpu"` か `"cpu"` を渡すと、経路を固定できる。
 
 | 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
 | --- | --- | --- |
-| GPU の経路 | 5.2 / 5.5 ms | 1 |
-| CPU の経路（WebGL と GPU を切った Chrome） | 8.3 / 8.6 ms | 0.9992 |
+| GPU の経路（WebGPU） | 0.9 / 1.2 ms | 1 |
+| CPU の経路（WebGL と GPU を切った Chrome） | 11.6 / 12.4 ms | 0.9965 |
 
-CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-hyb8
+CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-webgpu
 
 ## selfie_segmenter と同じ 250 KB で、指を残す
 
@@ -49,7 +49,7 @@ kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作っ�
 切り抜きの正確さは IoU で測った。IoU は、モデルの切り抜きと正解が重なる割合を 0 から 1 で表す。1 は完全な一致。
 
 - 指を残したいなら、kirinuki を使う。selfie_segmenter は、ピースサインの指を3本に1本の割合で消す。
-- kirinuki の処理は、selfie_segmenter より1フレームあたり約 5 ms 遅い。95% のフレームは 13.4 ms 以内で、30 fps の1フレーム 33 ms の半分に収まる。
+- 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 5 ms 遅い。95% のフレームは 13.4 ms 以内で、30 fps の1フレーム 33 ms の半分に収まる。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.2 ms で終わる（「GPU が使えないとき」の表）。
 - 人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 66 倍で、処理時間は約 2.6 倍になる。
 - 指が消えても困らず、5 ms の差も削りたいなら、selfie_segmenter のままでよい。
 
@@ -59,31 +59,30 @@ kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作っ�
 
 ### 測り方
 
-処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
+3つのモデルを同じ条件で比べるため、処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。このパッケージの WebGPU の経路でも、手がとても近い動画での正確さは同じ（人物 IoU 0.9789、2026-12-14-npm-webgpu）。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
 
 - kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-hyb8
 - selfie_segmenter と multiclass の処理時間: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model
 
 ## 中身
 
-MediaPipe Tasks Vision の `ImageSegmenter`（GPU delegate）で、kirinuki のモデル `kirinuki.tflite` を動かす。
+LiteRT.js（`@litertjs/core`）の WebGPU で、kirinuki のモデル `kirinuki.tflite` を動かす。入力の縮小と背景の合成も WebGPU で行い、マスクを CPU に読み戻さない。
 Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 にして微調整したもの。
 入力を 384 にした理由と、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input にある（学習のデータは NOTICE）。
 
 ## wasm とモデルの取得元
 
-モデルはパッケージの中のファイルを `import.meta.url` からの相対で読む。wasm は既定で jsDelivr から取得する。自分で配信するときは options で URL を渡す。
+モデルはパッケージの中のファイルを `import.meta.url` からの相対で読む。LiteRT.js の wasm は既定で jsDelivr から取得する。自分で配信するときは options で URL を渡す。
 
 ```js
 const kirinuki = await createKirinuki(canvas, {
   modelUrl: "/models/kirinuki.tflite",
-  tasksVisionWasmUrl: "/wasm/tasks-vision",  // @mediapipe/tasks-vision の wasm
-  litertWasmUrl: "/wasm/litertjs/",          // @litertjs/core の wasm（CPU の経路だけが使う）
-  background: [0, 0, 1],                     // 置き換える背景の色（RGB、0〜1）。既定は緑
+  litertWasmUrl: "/wasm/litertjs/",  // @litertjs/core の wasm
+  background: [0, 0, 1],             // 置き換える背景の色（RGB、0〜1）。既定は緑
 });
 ```
 
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル `kirinuki.tflite` は CC BY-SA 4.0。依存の MediaPipe Tasks Vision と LiteRT.js、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
+モデル `kirinuki.tflite` は CC BY-SA 4.0。依存の LiteRT.js と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。

@@ -1,18 +1,16 @@
 #!/bin/bash
 # Assemble the GitHub Pages site for demo/ into OUT (default _site/) and run tools/leak_check.py over it.
-# Run scripts/fetch_tasks_vision.sh and scripts/fetch_litertjs.sh first.
+# Run scripts/fetch_litertjs.sh first.
 # The demo loads ../npm/… and ../bench/browser/vendor/…, so OUT keeps the repository's layout for those paths.
 # usage: scripts/build_site.sh [OUT]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-_site}"
 rm -rf "${out:?}"
-mkdir -p "$out/bench/browser/vendor" "$out/npm"
+mkdir -p "$out/bench/browser/vendor/litertjs" "$out/npm"
 
 cp -R demo "$out/"
 cp npm/index.js npm/kirinuki.tflite npm/NOTICE "$out/npm/"
-cp -R bench/browser/vendor/package "$out/bench/browser/vendor/"
-mkdir -p "$out/bench/browser/vendor/litertjs"
 cp -R bench/browser/vendor/litertjs/core bench/browser/vendor/litertjs/wasm-utils "$out/bench/browser/vendor/litertjs/"
 cp site/index.html site/NOTICE site/LICENSE-Apache-2.0.txt "$out/"
 
