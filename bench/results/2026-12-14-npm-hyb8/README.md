@@ -24,3 +24,16 @@
 - **手がとても近い動画**: グリーンバックで撮った評価用の2本（1440×1080、163 フレーム、公開しない）。マスクはブラウザの GPU delegate で作り（`bench/browser/greenscreen_masks.html`、Apple M5 Max、Chrome 159 headless）、`bench/eval_greenscreen.py data/gt1080 eval.json --models oracle_256 --masks gpu:hyb3=DIR --masks gpu:hyb8=DIR` で採点した（`eval.json`）。場面の中と外は `2026-12-10-hand-paste/scene.py`
 - **peace_300 と EasyPortrait**: #269 の値（`2026-12-13-hyb8-seeds`）
 - **速さ**: `bench/browser/latency.html#hyb8bw4_384_s0/GPU/moving/5`（640×480 の動く入力、100 フレームを5回）。生の結果は `latency_hyb8bw4_384_s0.json`。5回の p50 は 9.4〜9.7 ms、p95 は 12.5〜13.8 ms
+
+## GPU が使えないときの経路（#280）
+
+`npm/README.md` の「GPU が使えないとき」の表も、`2026-12-11-cpu-fallback`（#247、差し替え前の重み）の数字だった。同じ手順で、今のパッケージ（`scripts/build_npm.sh` で組んだもの。中の `kirinuki.tflite` は `5eb5ecd5…`）を3回ずつ流した。
+
+| 640×480、`draw` 60 回のうち最後の 50 回 | p50（3回） | p95（3回） | GPU の経路とのマスクの一致（IoU） |
+| --- | --- | --- | --- |
+| GPU の経路（ふつうの Chrome、自動） | 5.1、5.2、5.2 | 5.4、6.1、5.5 | 1（同じ ImageSegmenter と差 0） |
+| CPU の経路（`--disable-gpu --disable-webgl --disable-webgpu`、自動） | 8.2、8.3、8.3 | 8.5、8.6、8.6 | 0.9992（3回とも同じ） |
+
+- 前の数字（GPU 5.4 / 6.3、CPU 9.1 / 9.6、IoU 0.9991）より少し速い。網の形は同じなので、重みの違いではなく、測った時の揺れと考える（推測。前の数字は1回ずつの計測）
+- IoU は、ふつうの Chrome の GPU の経路のマスクと、GPU を切った Chrome の CPU の経路のマスク（0.5 で二値化）を比べた。2つのマスクの差は最大 0.115
+- 生の結果は `cpu/auto_gpu*.json`、`cpu/auto_nogpu*.json`。手順は `2026-12-11-cpu-fallback` の「測り方」と同じ
