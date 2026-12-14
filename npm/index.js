@@ -1,10 +1,10 @@
 import { loadLiteRt, loadAndCompile, Environment, Tensor } from "@litertjs/core";
 
 const DEFAULTS = {
-  modelUrl: new URL("./kirinuki.tflite", import.meta.url).href,
   litertWasmUrl: "https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/",
   background: [0, 1, 0],
   backend: "auto",
+  video: false,
 };
 
 const sizeOf = (source) => [
@@ -25,10 +25,13 @@ function loadRuntime(litertWasmUrl) {
 
 // The model was trained on PIL's BILINEAR resize, which averages each output pixel's footprint, so the GPU averages a grid
 // of bilinear taps over it. One tap per pixel, as MediaPipe resizes, loses fingers (#132).
-const resizeShader = (size) => /* wgsl */ `
+// With `previous`, the model also reads its own last output through a 3x3 conv added to the RGB input (#273, #292).
+const resizeShader = (size, previous) => /* wgsl */ `
 @group(0) @binding(0) var frame: texture_2d<f32>;
 @group(0) @binding(1) var smp: sampler;
 @group(0) @binding(2) var<storage, read_write> rgb: array<f32>;
+${previous ? `@group(0) @binding(3) var<storage, read> last: array<f32>;
+@group(0) @binding(4) var<storage, read> conv: array<f32, 30>;` : ""}
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= ${size}u || id.y >= ${size}u) { return; }
@@ -41,7 +44,15 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   let o = (id.y * ${size}u + id.x) * 3u;
-  let c = sum / f32(n.x * n.y);
+  var c = sum / f32(n.x * n.y);
+${previous ? `  var d = vec3f(conv[27], conv[28], conv[29]);
+  for (var k = 0u; k < 9u; k++) {
+    let q = vec2i(id.xy) + vec2i(i32(k % 3u), i32(k / 3u)) - 1;
+    if (all(q >= vec2i(0)) && all(q < vec2i(${size}))) {
+      d += last[u32(q.y) * ${size}u + u32(q.x)] * vec3f(conv[k], conv[9u + k], conv[18u + k]);
+    }
+  }
+  c += 0.5 * d;` : ""}
   rgb[o] = c.r;
   rgb[o + 1u] = c.g;
   rgb[o + 2u] = c.b;
@@ -67,7 +78,7 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   return vec4f(mix(background.rgb, textureLoad(frame, vec2u(pos.xy), 0).rgb, p), 1.0);
 }`;
 
-async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
+async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previous }) {
   if (!navigator.gpu) throw new Error("kirinuki: this browser has no WebGPU.");
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("kirinuki: WebGPU found no GPU adapter.");
@@ -91,7 +102,12 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
     const backgroundBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(backgroundBuf, 0, new Float32Array([...background, 1]));
     input = new Tensor(rgb, [1, size, size, 3], "float32", environment);
-    const resize = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: resizeShader(size) }) } });
+    const resize = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: resizeShader(size, previous) }) } });
+    let convBuf;
+    if (previous) {
+      convBuf = device.createBuffer({ size: 30 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(convBuf, 0, convParams(previous));
+    }
     const format = navigator.gpu.getPreferredCanvasFormat();
     const module = device.createShaderModule({ code: compositeShader(size) });
     const composite = device.createRenderPipeline({
@@ -114,7 +130,8 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
         resizeGroup = device.createBindGroup({
           layout: resize.getBindGroupLayout(0),
           entries: [{ binding: 0, resource: view }, { binding: 1, resource: device.createSampler({ magFilter: "linear", minFilter: "linear" }) },
-            { binding: 2, resource: { buffer: rgb } }],
+            { binding: 2, resource: { buffer: rgb } },
+            ...(previous ? [{ binding: 3, resource: { buffer: mask } }, { binding: 4, resource: { buffer: convBuf } }] : [])],
         });
         compositeGroup = device.createBindGroup({
           layout: composite.getBindGroupLayout(0),
@@ -182,7 +199,15 @@ function upsample(small, size, w, h) {
   return person;
 }
 
-async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
+// The video model's `prev` conv (train/tflite_export.py writes it as JSON) as one array: weight (channel, row, column),
+// then bias. The model saw its RGB input in [-1, 1], where the conv's output is added; the tflite takes [0, 1], so the
+// backends halve it.
+function convParams({ weight, bias }) {
+  if (weight?.length !== 27 || bias?.length !== 3) throw new Error("kirinuki: the previous-mask conv needs a 27-number weight and a 3-number bias.");
+  return new Float32Array([...weight, ...bias]);
+}
+
+async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, previous }) {
   await loadRuntime(litertWasmUrl);
   const model = await loadAndCompile(modelUrl, { accelerator: "wasm" });
   const [, size] = model.getInputDetails()[0].shape;
@@ -192,6 +217,9 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
   if (!ctx) throw new Error("kirinuki: the output canvas already has a context of another kind.");
   const input = new Float32Array(size * size * 3);
   const bg = background.map((c) => c * 255);
+  const conv = previous && convParams(previous);
+  const last = new Float32Array(size * size);
+  const padded = new Float32Array((size + 2) * (size + 2));
 
   // The model takes RGB in [0, 1] and ends in a logistic, so its one channel is the person probability.
   async function person(source) {
@@ -202,10 +230,13 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
       input[j + 1] = px[i + 1] / 255;
       input[j + 2] = px[i + 2] / 255;
     }
+    if (conv) addPrevious(input, last, size, conv, padded);
     const tensor = new Tensor(input, [1, size, size, 3]);
     const [out] = await model.run(tensor);
     tensor.delete();
-    const result = upsample(out.toTypedArray(), size, canvas.width, canvas.height);
+    const probability = out.toTypedArray();
+    last.set(probability);
+    const result = upsample(probability, size, canvas.width, canvas.height);
     out.delete();
     return result;
   }
@@ -228,10 +259,38 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
   return { person, draw, close: () => model.delete() };
 }
 
+// The CPU twin of resizeShader's `previous` term: `last` is read through a zero border, as the conv pads.
+function addPrevious(input, last, size, conv, padded) {
+  const w = size + 2;
+  for (let y = 0; y < size; y++) padded.set(last.subarray(y * size, (y + 1) * size), (y + 1) * w + 1);
+  const [r0, r1, r2, r3, r4, r5, r6, r7, r8, g0, g1, g2, g3, g4, g5, g6, g7, g8, b0, b1, b2, b3, b4, b5, b6, b7, b8, rb, gb, bb] = conv;
+  for (let y = 0; y < size; y++) {
+    let o = y * size * 3, a = y * w, c = a + w, e = c + w;
+    for (let x = 0; x < size; x++, o += 3, a++, c++, e++) {
+      const m0 = padded[a], m1 = padded[a + 1], m2 = padded[a + 2];
+      const m3 = padded[c], m4 = padded[c + 1], m5 = padded[c + 2];
+      const m6 = padded[e], m7 = padded[e + 1], m8 = padded[e + 2];
+      input[o] += 0.5 * (rb + r0 * m0 + r1 * m1 + r2 * m2 + r3 * m3 + r4 * m4 + r5 * m5 + r6 * m6 + r7 * m7 + r8 * m8);
+      input[o + 1] += 0.5 * (gb + g0 * m0 + g1 * m1 + g2 * m2 + g3 * m3 + g4 * m4 + g5 * m5 + g6 * m6 + g7 * m7 + g8 * m8);
+      input[o + 2] += 0.5 * (bb + b0 * m0 + b1 * m1 + b2 * m2 + b3 * m3 + b4 * m4 + b5 * m5 + b6 * m6 + b7 * m7 + b8 * m8);
+    }
+  }
+}
+
 const BACKENDS = { gpu: gpuBackend, cpu: cpuBackend };
 
 export async function createKirinuki(canvas, options = {}) {
   const settings = { ...DEFAULTS, ...options };
+  const name = settings.video ? "kirinuki-video" : "kirinuki";
+  settings.modelUrl ??= new URL(`./${name}.tflite`, import.meta.url).href;
+  if (settings.video) {
+    const url = settings.previousUrl ?? new URL(`./${name}.json`, import.meta.url).href;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`kirinuki: fetching ${url} failed with HTTP ${res.status}.`);
+    settings.previous = await res.json();
+  } else {
+    settings.previous = null;
+  }
   const auto = settings.backend === "auto";
   let backend = auto ? (navigator.gpu ? "gpu" : "cpu") : settings.backend;
   if (!BACKENDS[backend]) throw new Error(`kirinuki: backend must be "auto", "gpu" or "cpu", not ${JSON.stringify(settings.backend)}.`);

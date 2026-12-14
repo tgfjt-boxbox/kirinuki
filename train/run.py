@@ -32,6 +32,7 @@ SOURCES = {
     "ep_train": lambda line: KIRINUKI / "data/easyportrait_train/images" / f"{line}.jpg",
     "greenscreen": lambda line: ORG / ".cache/kirinuki/gs/all/frames" / f"{line}.jpg",
     "hpaste2": lambda line: ORG / ".cache/train-data/hpaste2_frames" / f"{line}.jpg",
+    "ipn": lambda line: ORG / ".cache/train-data/ipn_frames" / f"{line}.jpg",
 }
 
 
@@ -61,6 +62,38 @@ def load_boxes(data, size, teacher):
             b = np.asarray(Image.open(d / f"{Path(line).stem}.png").resize((size, size), Image.NEAREST)) >= 128 if d.exists() else np.zeros((size, size), bool)
             boxes.append(b)
     return torch.from_numpy(np.stack(boxes))[:, None].to(torch.uint8)
+
+
+def load_prevs(data, size, teacher):
+    """The previous frame's teacher mask from .cache/train-data/<source>_<teacher>_prev/<stem>.png (N1HW uint8) and
+    whether a source has one (N bool). Sources without a prev dir get zeros and False: their previous mask is made by
+    fake_prev."""
+    prevs, has = [], []
+    for entry in data:
+        source, list_file, *limit = entry.split(":")
+        lines = (KIRINUKI / list_file).read_text().split()
+        d = ORG / f".cache/train-data/{source}_{teacher}_prev"
+        for line in lines[:int(limit[0])] if limit else lines:
+            prevs.append(np.asarray(Image.open(d / f"{Path(line).stem}.png").convert("L").resize((size, size), Image.BILINEAR)) if d.exists()
+                         else np.zeros((size, size), np.uint8))
+            has.append(d.exists())
+    return torch.from_numpy(np.stack(prevs))[:, None].contiguous(), torch.tensor(has)
+
+
+def load_prev_frames(data, size):
+    """Frame t-k from .cache/train-data/<source>_prevframes/<stem>.jpg for the samples whose source has that dir (N3HW
+    uint8, one row per such sample) and each sample's row in it (-1 for none), for --self-prev (#292)."""
+    frames, rows = [], []
+    for entry in data:
+        source, list_file, *limit = entry.split(":")
+        lines = (KIRINUKI / list_file).read_text().split()
+        d = ORG / f".cache/train-data/{source}_prevframes"
+        for line in lines[:int(limit[0])] if limit else lines:
+            f = d / f"{Path(line).stem}.jpg"
+            rows.append(len(frames) if f.exists() else -1)
+            if f.exists():
+                frames.append(np.asarray(Image.open(f).convert("RGB").resize((size, size), Image.BILINEAR)))
+    return torch.from_numpy(np.stack(frames)).permute(0, 3, 1, 2).contiguous(), torch.tensor(rows)
 
 
 def block(cin, cout, stride):
@@ -121,18 +154,60 @@ class SegmenterPerson(nn.Module):
         return self.net((x.permute(0, 2, 3, 1) + 1) / 2).permute(0, 3, 1, 2)
 
 
+class PrevMaskPerson(SegmenterPerson):
+    """SegmenterPerson that also takes the previous frame's person probability as a 4th input channel (#273). A 3x3 conv,
+    zero at the start, maps it onto the RGB input, the same as a 4th input channel of the first conv. A 3-channel input
+    is a first frame: the previous mask is empty."""
+
+    def __init__(self, size=256):
+        super().__init__(size)
+        self.prev = nn.Conv2d(1, 3, 3, padding=1)
+        nn.init.zeros_(self.prev.weight)
+        nn.init.zeros_(self.prev.bias)
+
+    def forward(self, x):
+        rgb, m = (x[:, :3], x[:, 3:]) if x.shape[1] == 4 else (x, torch.zeros_like(x[:, :1]))
+        return super().forward(rgb + self.prev(m))
+
+
+def fake_prev(y, g, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, real=None, has=None):
+    """A previous-frame mask made from this frame's target y (N1HW in [0, 1]): a random affine move, a random grow or
+    shrink by up to `morph` pixels and a blur, or empty for a share `empty` of the batch. Samples with `has` take the
+    mask `real` (a real previous frame's) instead of the made one."""
+    n, dev = len(y), y.device
+    r = lambda lo, hi: (torch.rand(n, generator=g) * (hi - lo) + lo)
+    a, k = r(-rot, rot) * math.pi / 180, r(1 - scale, 1 + scale)
+    theta = torch.stack([torch.stack([k * torch.cos(a), -k * torch.sin(a), r(-shift, shift) * 2], 1),
+                         torch.stack([k * torch.sin(a), k * torch.cos(a), r(-shift, shift) * 2], 1)], 1).to(dev)
+    m = F.grid_sample(y, F.affine_grid(theta, y.shape, align_corners=False), align_corners=False, padding_mode="border")
+    j = int(torch.randint(-morph, morph + 1, (1,), generator=g))
+    if j:
+        m = F.max_pool2d(m, 2 * abs(j) + 1, 1, abs(j)) if j > 0 else -F.max_pool2d(-m, 2 * abs(j) + 1, 1, abs(j))
+    m = F.avg_pool2d(m, 5, 1, 2, count_include_pad=False)
+    if real is not None:
+        m = torch.where(has.to(dev)[:, None, None, None], real, m)
+    keep = (torch.rand(n, generator=g) >= empty).to(dev)[:, None, None, None]
+    return m * keep
+
+
 def build(args):
+    if args.get("prev_mask"):
+        return PrevMaskPerson(args.get("size", 256))
     if args.get("init") == "selfie_segmenter":
         return SegmenterPerson(args.get("size", 256))
     return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
 
 
-def batches(x, y, batch, device, shuffle, generator=None, w=None):
+def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
     order = torch.randperm(len(x), generator=generator) if shuffle else torch.arange(len(x))
     for i in range(0, len(x), batch):
         idx = order[i:i + batch]
         xb, yb = (x[idx].to(device).float() / 127.5 - 1), (y[idx].to(device).float() / 255)
-        yield xb, yb, None if w is None else w[idx].to(device)
+        pb = None if prev is None else (prev[0][idx].to(device).float() / 255, prev[1][idx])
+        if prev is not None and len(prev) == 4:
+            r = prev[3][idx]
+            pb = pb + (r >= 0, prev[2][r[r >= 0]].to(device).float() / 127.5 - 1)
+        yield xb, yb, None if w is None else w[idx].to(device), pb
 
 
 def main():
@@ -156,6 +231,11 @@ def main():
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
                          "--width is ignored)")
+    ap.add_argument("--prev-mask", action="store_true",
+                    help="selfie_segmenter that also takes the previous frame's mask (#273), trained on fake_prev of the target")
+    ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
+    ap.add_argument("--self-prev", action="store_true",
+                    help="for samples with a <source>_prevframes image, the previous mask is the student's own output on that frame (#292)")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
     ap.add_argument("--name", default="smoke")
@@ -170,6 +250,16 @@ def main():
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
     wt = (1 + (args.box_weight - 1) * load_boxes(args.data, args.size, args.teacher).float())[split[args.val:]] if args.box_weight != 1 else None
+    pv = pt = None
+    if args.prev_mask:
+        P, H = load_prevs(args.data, args.size, args.teacher)
+        pv, pt = (P[split[:args.val]], H[split[:args.val]]), (P[split[args.val:]], H[split[args.val:]])
+        if args.self_prev:
+            I, rows = load_prev_frames(args.data, args.size)
+            pt = pt + (I, rows[split[args.val:]])
+            print(f"previous frames for --self-prev: {int((pt[3] >= 0).sum())}", flush=True)
+        print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
+    assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
@@ -183,8 +273,9 @@ def main():
         model.eval()
         total, agree = 0.0, 0.0
         with torch.no_grad():
-            for xb, yb, _ in batches(xv, yv, args.batch, device, False):
-                logits = model(xb)
+            vg = torch.Generator().manual_seed(1)
+            for xb, yb, _, pb in batches(xv, yv, args.batch, device, False, prev=pv):
+                logits = model(torch.cat([xb, fake_prev(yb, vg, real=pb[0], has=pb[1])], 1) if args.prev_mask else xb)
                 total += F.binary_cross_entropy_with_logits(logits, yb, reduction="sum").item()
                 agree += ((logits > 0) == (yb >= 0.5)).float().sum().item()
         n = yv.numel()
@@ -200,11 +291,27 @@ def main():
     for epoch in range(1, args.epochs + 1):
         t = time.time()
         losses = []
-        for xb, yb, wb in batches(xt, yt, args.batch, device, True, g, wt):
+        for xb, yb, wb, pb in batches(xt, yt, args.batch, device, True, g, wt, pt):
             if args.flip:
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
                 xb, yb = torch.where(f, xb.flip(-1), xb), torch.where(f, yb.flip(-1), yb)
                 wb = None if wb is None else torch.where(f, wb.flip(-1), wb)
+                if pb is not None:
+                    q = (torch.where(f, pb[0].flip(-1), pb[0]), pb[1])
+                    if len(pb) == 4:
+                        fs = f[pb[2].to(device)]
+                        q = q + (pb[2], torch.where(fs, pb[3].flip(-1), pb[3]))
+                    pb = q
+            if args.self_prev and pb is not None and len(pb) == 4 and len(pb[3]):
+                # the student's own output on frame t-k, fed its teacher's previous mask, becomes frame t's previous mask
+                sel = pb[2].to(device)
+                with torch.no_grad():
+                    own = torch.sigmoid(model(torch.cat([pb[3], fake_prev(pb[0][sel], g, empty=0.0)], 1)))
+                real = pb[0].clone()
+                real[sel] = own
+                pb = (real, pb[2] | pb[1])
+            if args.prev_mask:
+                xb = torch.cat([xb, fake_prev(yb, g, args.prev_empty, real=pb[0], has=pb[1])], 1)
             loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()

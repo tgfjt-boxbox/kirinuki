@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>kirinuki npm masks, frames in order</title>
+<!-- Build the package first: scripts/build_npm.sh bench/browser/.npm-build. Hash: #SET/BACKEND/MODEL, e.g. #gsall/gpu/video -->
+<script type="importmap">
+{ "imports": {
+  "@tgfjt-boxbox/kirinuki": "./.npm-build/index.js",
+  "@litertjs/core": "./vendor/litertjs/core/dist/index.js",
+  "@litertjs/wasm-utils": "./vendor/litertjs/wasm-utils/dist/index.js"
+} }
+</script>
+<img src="/hold" hidden alt="">
+<script type="module" src="./npm_seq.js"></script>
