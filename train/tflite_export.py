@@ -15,7 +15,7 @@ import tflite
 import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
-from run import TFLITE  # noqa: E402
+from run import init_tflite  # noqa: E402
 from tflite_torch import TFLiteModule, compare  # noqa: E402
 
 PREFIX = "net.params."
@@ -54,7 +54,7 @@ def check(state, source, out, images):
 def main():
     run, out, images = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
     state = torch.load(run / "student.pt", map_location="cpu")
-    source = TFLITE[json.loads((run / "history.json").read_text())["args"]["init"]]
+    source = init_tflite(json.loads((run / "history.json").read_text())["args"]["init"])
     data, n = export(state, source)
     out.write_bytes(data)
     print(f"wrote {out} with {n} tensors from {run}")

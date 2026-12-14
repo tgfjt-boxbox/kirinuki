@@ -2,7 +2,7 @@ import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
 
 // The package's own segment() on every frame of data/GT, posted as the PNGs greenscreen_masks.js writes, so
 // bench/eval_greenscreen.py scores the package and not a copy of its pipeline.
-const [gt, backend = "auto"] = location.hash.slice(1).split("/");
+const [gt, backend = "auto", model] = location.hash.slice(1).split("/");
 
 async function main() {
   const out = { userAgent: navigator.userAgent, gt, backend, images: 0, size: null, errors: [] };
@@ -15,7 +15,7 @@ async function main() {
         const img = new Image();
         img.src = `../../data/${gt}/frames/${id}.jpg`;
         await img.decode();
-        kirinuki ??= await createKirinuki(document.createElement("canvas"), { litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/", backend });
+        kirinuki ??= await createKirinuki(document.createElement("canvas"), { litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/", backend, ...(model && { modelUrl: `/models/${model}.tflite` }) });
         out.backend = kirinuki.backend;
         const { width, height, person } = await kirinuki.segment(img);
         Object.assign(canvas, { width, height });
