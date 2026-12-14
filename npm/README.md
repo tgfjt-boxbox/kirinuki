@@ -29,10 +29,10 @@ WebGL2 があっても MediaPipe の GPU の初期化が失敗したときは、
 
 | 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
 | --- | --- | --- |
-| GPU の経路 | 5.4 / 6.3 ms | 1 |
-| CPU の経路（WebGL と GPU を切った Chrome） | 9.1 / 9.6 ms | 0.9991 |
+| GPU の経路 | 5.2 / 5.5 ms | 1 |
+| CPU の経路（WebGL と GPU を切った Chrome） | 8.3 / 8.6 ms | 0.9992 |
 
-CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-11-cpu-fallback
+CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-hyb8
 
 ## selfie_segmenter と同じ 250 KB で、指を残す
 
