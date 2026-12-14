@@ -61,7 +61,7 @@ kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作っ�
 
 処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
 
-- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-11-box-weight
+- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-hyb8
 - selfie_segmenter と multiclass の処理時間: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model
 
 ## 中身
