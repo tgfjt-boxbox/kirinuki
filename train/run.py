@@ -32,6 +32,7 @@ SOURCES = {
     "ep_train": lambda line: KIRINUKI / "data/easyportrait_train/images" / f"{line}.jpg",
     "greenscreen": lambda line: ORG / ".cache/kirinuki/gs/all/frames" / f"{line}.jpg",
     "hpaste2": lambda line: ORG / ".cache/train-data/hpaste2_frames" / f"{line}.jpg",
+    "ipn": lambda line: ORG / ".cache/train-data/ipn_frames" / f"{line}.jpg",
 }
 
 
@@ -61,6 +62,22 @@ def load_boxes(data, size, teacher):
             b = np.asarray(Image.open(d / f"{Path(line).stem}.png").resize((size, size), Image.NEAREST)) >= 128 if d.exists() else np.zeros((size, size), bool)
             boxes.append(b)
     return torch.from_numpy(np.stack(boxes))[:, None].to(torch.uint8)
+
+
+def load_prevs(data, size, teacher):
+    """The previous frame's teacher mask from .cache/train-data/<source>_<teacher>_prev/<stem>.png (N1HW uint8) and
+    whether a source has one (N bool). Sources without a prev dir get zeros and False: their previous mask is made by
+    fake_prev."""
+    prevs, has = [], []
+    for entry in data:
+        source, list_file, *limit = entry.split(":")
+        lines = (KIRINUKI / list_file).read_text().split()
+        d = ORG / f".cache/train-data/{source}_{teacher}_prev"
+        for line in lines[:int(limit[0])] if limit else lines:
+            prevs.append(np.asarray(Image.open(d / f"{Path(line).stem}.png").convert("L").resize((size, size), Image.BILINEAR)) if d.exists()
+                         else np.zeros((size, size), np.uint8))
+            has.append(d.exists())
+    return torch.from_numpy(np.stack(prevs))[:, None].contiguous(), torch.tensor(has)
 
 
 def block(cin, cout, stride):
@@ -147,12 +164,15 @@ def rects(n, h, w, g, lo, hi, dev):
     return inside[:, None].float().to(dev)
 
 
-def fake_prev(y, g, box=None, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, drop_box=0.0, drop=0.0, add=0.0):
+def fake_prev(y, g, box=None, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, drop_box=0.0, drop=0.0, add=0.0, real=None, has=None):
     """A previous-frame mask made from this frame's target y (N1HW in [0, 1]): a random affine move, a random grow or
     shrink by up to `morph` pixels and a blur, or empty for a share `empty` of the batch. Shares of the batch also lose
     the hand boxes `box` (drop_box), lose a random rectangle (drop) or gain one (add), so the student learns to take
     back a part the previous frame lost and to let go of one it wrongly kept."""
     n, dev = len(y), y.device
+    keep_real = None
+    if real is not None:
+        keep_real = has.to(dev)[:, None, None, None]
     coin = lambda q: (torch.rand(n, generator=g) < q).to(dev)[:, None, None, None].float()
     if box is not None and drop_box:
         y = y * (1 - coin(drop_box) * box)
@@ -169,6 +189,15 @@ def fake_prev(y, g, box=None, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph
     if j:
         m = F.max_pool2d(m, 2 * abs(j) + 1, 1, abs(j)) if j > 0 else -F.max_pool2d(-m, 2 * abs(j) + 1, 1, abs(j))
     m = F.avg_pool2d(m, 5, 1, 2, count_include_pad=False)
+    if keep_real is not None:
+        r = real
+        if box is not None and drop_box:
+            r = r * (1 - coin(drop_box) * box)
+        if drop:
+            r = r * (1 - coin(drop) * rects(n, *r.shape[-2:], g, 0.1, 0.35, dev))
+        if add:
+            r = torch.maximum(r, coin(add) * rects(n, *r.shape[-2:], g, 0.05, 0.2, dev))
+        m = torch.where(keep_real, r, m)
     keep = (torch.rand(n, generator=g) >= empty).to(dev)[:, None, None, None]
     return m * keep
 
@@ -181,12 +210,13 @@ def build(args):
     return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
 
 
-def batches(x, y, batch, device, shuffle, generator=None, w=None):
+def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
     order = torch.randperm(len(x), generator=generator) if shuffle else torch.arange(len(x))
     for i in range(0, len(x), batch):
         idx = order[i:i + batch]
         xb, yb = (x[idx].to(device).float() / 127.5 - 1), (y[idx].to(device).float() / 255)
-        yield xb, yb, None if w is None else w[idx].to(device)
+        pb = None if prev is None else (prev[0][idx].to(device).float() / 255, prev[1][idx])
+        yield xb, yb, None if w is None else w[idx].to(device), pb
 
 
 def main():
@@ -230,6 +260,11 @@ def main():
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
     wt = (1 + (args.box_weight - 1) * load_boxes(args.data, args.size, args.teacher).float())[split[args.val:]] if args.box_weight != 1 else None
+    pv = pt = None
+    if args.prev_mask:
+        P, H = load_prevs(args.data, args.size, args.teacher)
+        pv, pt = (P[split[:args.val]], H[split[:args.val]]), (P[split[args.val:]], H[split[args.val:]])
+        print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
@@ -245,8 +280,8 @@ def main():
         total, agree = 0.0, 0.0
         with torch.no_grad():
             vg = torch.Generator().manual_seed(1)
-            for xb, yb, _ in batches(xv, yv, args.batch, device, False):
-                logits = model(torch.cat([xb, fake_prev(yb, vg)], 1) if args.prev_mask else xb)
+            for xb, yb, _, pb in batches(xv, yv, args.batch, device, False, prev=pv):
+                logits = model(torch.cat([xb, fake_prev(yb, vg, real=pb[0], has=pb[1])], 1) if args.prev_mask else xb)
                 total += F.binary_cross_entropy_with_logits(logits, yb, reduction="sum").item()
                 agree += ((logits > 0) == (yb >= 0.5)).float().sum().item()
         n = yv.numel()
@@ -262,14 +297,16 @@ def main():
     for epoch in range(1, args.epochs + 1):
         t = time.time()
         losses = []
-        for xb, yb, wb in batches(xt, yt, args.batch, device, True, g, wt):
+        for xb, yb, wb, pb in batches(xt, yt, args.batch, device, True, g, wt, pt):
             if args.flip:
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
                 xb, yb = torch.where(f, xb.flip(-1), xb), torch.where(f, yb.flip(-1), yb)
                 wb = None if wb is None else torch.where(f, wb.flip(-1), wb)
+                pb = None if pb is None else (torch.where(f, pb[0].flip(-1), pb[0]), pb[1])
             if args.prev_mask:
                 box = None if wb is None else (wb > 1).float()
-                xb = torch.cat([xb, fake_prev(yb, g, box, args.prev_empty, drop_box=args.prev_drop_box, drop=args.prev_drop, add=args.prev_add)], 1)
+                xb = torch.cat([xb, fake_prev(yb, g, box, args.prev_empty, drop_box=args.prev_drop_box, drop=args.prev_drop, add=args.prev_add,
+                                          real=pb[0], has=pb[1])], 1)
             loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()
