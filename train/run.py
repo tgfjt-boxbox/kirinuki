@@ -236,6 +236,8 @@ def main():
     ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
     ap.add_argument("--self-prev", action="store_true",
                     help="for samples with a <source>_prevframes image, the previous mask is the student's own output on that frame (#292)")
+    ap.add_argument("--warm",
+                    help="start from this --init selfie_segmenter run's student.pt; a --prev-mask model's prev conv still starts at zero (#309)")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
     ap.add_argument("--name", default="smoke")
@@ -261,7 +263,11 @@ def main():
         print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
-    model = build(vars(args)).to(device)
+    model = build(vars(args))
+    if args.warm:
+        missing, unexpected = model.load_state_dict(torch.load(Path(args.warm) / "student.pt", map_location="cpu"), strict=False)
+        assert not unexpected and all(k.startswith("prev.") for k in missing), (missing, unexpected)
+    model = model.to(device)
     params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
     steps = args.epochs * -(-len(xt) // args.batch)
