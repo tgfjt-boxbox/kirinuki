@@ -12,6 +12,13 @@ const sizeOf = (source) => [
   source.videoHeight || source.naturalHeight || source.height,
 ];
 
+// The video model's previous mask is emptied, as on a first frame, when the frame changes this much from the last one: the
+// mean |difference| of the two frames shrunk to GRAY_W x GRAY_H gray in [0, 1]. A new person or a cut keeps the last
+// person's shape for about 5 frames otherwise (#304); on the camera clips the video model was tested on, no frame comes
+// near it (largest 0.043, against 0.14 and more at a cut, #306).
+const SCENE_CHANGE = 0.06;
+const GRAY_W = 32, GRAY_H = 24;
+
 let liteRtLoaded;
 
 // LiteRT.js throws if it is loaded a second time, so every instance in the page shares the first load.
@@ -31,7 +38,8 @@ const resizeShader = (size, previous) => /* wgsl */ `
 @group(0) @binding(1) var smp: sampler;
 @group(0) @binding(2) var<storage, read_write> rgb: array<f32>;
 ${previous ? `@group(0) @binding(3) var<storage, read> last: array<f32>;
-@group(0) @binding(4) var<storage, read> conv: array<f32, 30>;` : ""}
+@group(0) @binding(4) var<storage, read> conv: array<f32, 30>;
+@group(0) @binding(5) var<storage, read> keep: array<f32, 1>;` : ""}
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= ${size}u || id.y >= ${size}u) { return; }
@@ -45,17 +53,56 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   }
   let o = (id.y * ${size}u + id.x) * 3u;
   var c = sum / f32(n.x * n.y);
-${previous ? `  var d = vec3f(conv[27], conv[28], conv[29]);
+${previous ? `  var m = vec3f(0.0);
   for (var k = 0u; k < 9u; k++) {
     let q = vec2i(id.xy) + vec2i(i32(k % 3u), i32(k / 3u)) - 1;
     if (all(q >= vec2i(0)) && all(q < vec2i(${size}))) {
-      d += last[u32(q.y) * ${size}u + u32(q.x)] * vec3f(conv[k], conv[9u + k], conv[18u + k]);
+      m += last[u32(q.y) * ${size}u + u32(q.x)] * vec3f(conv[k], conv[9u + k], conv[18u + k]);
     }
   }
-  c += 0.5 * d;` : ""}
+  c += 0.5 * (vec3f(conv[27], conv[28], conv[29]) + keep[0] * m);` : ""}
   rgb[o] = c.r;
   rgb[o + 1u] = c.g;
   rgb[o + 2u] = c.b;
+}`;
+
+// `cells` shrinks the frame to GRAY_W x GRAY_H gray, one invocation per cell, keeps it for the next frame and leaves each
+// cell's change in `diff`; `decide` sums them in one workgroup and writes keep[0]: 1, or 0 when the frame changed by more
+// than SCENE_CHANGE and the previous mask must not be read.
+const changeShader = /* wgsl */ `
+@group(0) @binding(0) var frame: texture_2d<f32>;
+@group(0) @binding(1) var smp: sampler;
+@group(0) @binding(2) var<storage, read_write> gray: array<f32, ${GRAY_W * GRAY_H}>;
+@group(0) @binding(3) var<storage, read_write> diff: array<f32, ${GRAY_W * GRAY_H}>;
+@group(0) @binding(4) var<storage, read_write> keep: array<f32, 1>;
+var<workgroup> part: array<f32, 256>;
+@compute @workgroup_size(8, 8)
+fn cells(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= ${GRAY_W}u || id.y >= ${GRAY_H}u) { return; }
+  let cell = 1.0 / vec2f(${GRAY_W}.0, ${GRAY_H}.0);
+  let n = max(vec2u(1u), vec2u(ceil(cell * vec2f(textureDimensions(frame)))));
+  var sum = vec3f(0.0);
+  for (var j = 0u; j < n.y; j++) {
+    for (var i = 0u; i < n.x; i++) {
+      sum += textureSampleLevel(frame, smp, (vec2f(id.xy) + (vec2f(f32(i), f32(j)) + 0.5) / vec2f(n)) * cell, 0.0).rgb;
+    }
+  }
+  let c = id.y * ${GRAY_W}u + id.x;
+  let g = dot(sum / f32(n.x * n.y), vec3f(0.299, 0.587, 0.114));
+  diff[c] = abs(g - gray[c]);
+  gray[c] = g;
+}
+@compute @workgroup_size(256)
+fn decide(@builtin(local_invocation_index) t: u32) {
+  var s = 0.0;
+  for (var c = t; c < ${GRAY_W * GRAY_H}u; c += 256u) { s += diff[c]; }
+  part[t] = s;
+  workgroupBarrier();
+  for (var k = 128u; k > 0u; k >>= 1u) {
+    if (t < k) { part[t] += part[t + k]; }
+    workgroupBarrier();
+  }
+  if (t == 0u) { keep[0] = select(1.0, 0.0, part[0] / ${GRAY_W * GRAY_H}.0 > ${SCENE_CHANGE}); }
 }`;
 
 // The person probability stretched to the frame the way upsample() does, so draw() and segment() agree.
@@ -103,10 +150,22 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
     device.queue.writeBuffer(backgroundBuf, 0, new Float32Array([...background, 1]));
     input = new Tensor(rgb, [1, size, size, 3], "float32", environment);
     const resize = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: resizeShader(size, previous) }) } });
-    let convBuf;
+    let convBuf, cells, decide, grayBuf, diffBuf, keepBuf;
     if (previous) {
       convBuf = device.createBuffer({ size: 30 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
       device.queue.writeBuffer(convBuf, 0, convParams(previous));
+      grayBuf = device.createBuffer({ size: GRAY_W * GRAY_H * 4, usage: GPUBufferUsage.STORAGE });
+      diffBuf = device.createBuffer({ size: GRAY_W * GRAY_H * 4, usage: GPUBufferUsage.STORAGE });
+      keepBuf = device.createBuffer({ size: 4, usage: GPUBufferUsage.STORAGE });
+      const module = device.createShaderModule({ code: changeShader });
+      const layout = device.createBindGroupLayout({
+        entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, texture: {} }, { binding: 1, visibility: GPUShaderStage.COMPUTE, sampler: {} },
+          ...[2, 3, 4].map((binding) => ({ binding, visibility: GPUShaderStage.COMPUTE, buffer: { type: "storage" } }))],
+      });
+      const pipeline = (entryPoint) => device.createComputePipeline({
+        layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }), compute: { module, entryPoint },
+      });
+      [cells, decide] = [pipeline("cells"), pipeline("decide")];
     }
     const format = navigator.gpu.getPreferredCanvasFormat();
     const module = device.createShaderModule({ code: compositeShader(size) });
@@ -118,7 +177,7 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
     const context = canvas.getContext("webgpu");
     context.configure({ device, format, alphaMode: "opaque" });
 
-    let frame, resizeGroup, compositeGroup;
+    let frame, resizeGroup, compositeGroup, changeGroup;
     function upload(source) {
       const [width, height] = sizeOf(source);
       if (!frame) {
@@ -127,12 +186,20 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
         });
         const view = frame.createView();
+        const sampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
         resizeGroup = device.createBindGroup({
           layout: resize.getBindGroupLayout(0),
-          entries: [{ binding: 0, resource: view }, { binding: 1, resource: device.createSampler({ magFilter: "linear", minFilter: "linear" }) },
-            { binding: 2, resource: { buffer: rgb } },
-            ...(previous ? [{ binding: 3, resource: { buffer: mask } }, { binding: 4, resource: { buffer: convBuf } }] : [])],
+          entries: [{ binding: 0, resource: view }, { binding: 1, resource: sampler }, { binding: 2, resource: { buffer: rgb } },
+            ...(previous ? [{ binding: 3, resource: { buffer: mask } }, { binding: 4, resource: { buffer: convBuf } },
+              { binding: 5, resource: { buffer: keepBuf } }] : [])],
         });
+        if (previous) {
+          changeGroup = device.createBindGroup({
+            layout: cells.getBindGroupLayout(0),
+            entries: [{ binding: 0, resource: view }, { binding: 1, resource: sampler }, { binding: 2, resource: { buffer: grayBuf } },
+              { binding: 3, resource: { buffer: diffBuf } }, { binding: 4, resource: { buffer: keepBuf } }],
+          });
+        }
         compositeGroup = device.createBindGroup({
           layout: composite.getBindGroupLayout(0),
           entries: [{ binding: 0, resource: view }, { binding: 1, resource: { buffer: mask } }, { binding: 2, resource: { buffer: backgroundBuf } }],
@@ -146,6 +213,13 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
       upload(source);
       const enc = device.createCommandEncoder();
       const pass = enc.beginComputePass();
+      if (previous) {
+        pass.setPipeline(cells);
+        pass.setBindGroup(0, changeGroup);
+        pass.dispatchWorkgroups(Math.ceil(GRAY_W / 8), Math.ceil(GRAY_H / 8));
+        pass.setPipeline(decide);
+        pass.dispatchWorkgroups(1);
+      }
       pass.setPipeline(resize);
       pass.setBindGroup(0, resizeGroup);
       pass.dispatchWorkgroups(Math.ceil(size / 8), Math.ceil(size / 8));
@@ -220,6 +294,7 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
   const conv = previous && convParams(previous);
   const last = new Float32Array(size * size);
   const padded = new Float32Array((size + 2) * (size + 2));
+  const gray = new Float32Array(GRAY_W * GRAY_H);
 
   // The model takes RGB in [0, 1] and ends in a logistic, so its one channel is the person probability.
   async function person(source) {
@@ -230,7 +305,10 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
       input[j + 1] = px[i + 1] / 255;
       input[j + 2] = px[i + 2] / 255;
     }
-    if (conv) addPrevious(input, last, size, conv, padded);
+    if (conv) {
+      if (changed(input, size, gray)) last.fill(0);
+      addPrevious(input, last, size, conv, padded);
+    }
     const tensor = new Tensor(input, [1, size, size, 3]);
     const [out] = await model.run(tensor);
     tensor.delete();
@@ -257,6 +335,25 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
   }
 
   return { person, draw, close: () => model.delete() };
+}
+
+// The CPU twin of changeShader, on the size x size input instead of the frame: true when the frame changed by more than
+// SCENE_CHANGE from the one `gray` holds, which it then replaces.
+function changed(input, size, gray) {
+  const cw = size / GRAY_W, ch = size / GRAY_H;
+  let diff = 0;
+  for (let c = 0; c < gray.length; c++) {
+    const x0 = Math.floor((c % GRAY_W) * cw), x1 = Math.floor((c % GRAY_W + 1) * cw);
+    const y0 = Math.floor(Math.floor(c / GRAY_W) * ch), y1 = Math.floor((Math.floor(c / GRAY_W) + 1) * ch);
+    let sum = 0;
+    for (let y = y0; y < y1; y++) {
+      for (let o = (y * size + x0) * 3, e = (y * size + x1) * 3; o < e; o += 3) sum += 0.299 * input[o] + 0.587 * input[o + 1] + 0.114 * input[o + 2];
+    }
+    const g = sum / ((x1 - x0) * (y1 - y0));
+    diff += Math.abs(g - gray[c]);
+    gray[c] = g;
+  }
+  return diff / gray.length > SCENE_CHANGE;
 }
 
 // The CPU twin of resizeShader's `previous` term: `last` is read through a zero border, as the conv pads.
