@@ -19,4 +19,4 @@ python3 bench/browser/serve_latency.py OUT.json --port PORT --root SITE --mask-d
 agent/chrome-headless --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=CLIP.y4m --dump-dom http://127.0.0.1:PORT/demo/index.html#selftest
 ```
 
-`#selftest,default` で既定の重み、`--disable-gpu --disable-webgl --disable-webgpu` を足すと CPU の経路。生の結果は `demo_video.json`、`demo_default.json`、`demo_nogpu.json`。
+`#selftest,default` で既定の重み（#304 から、既定が既定の重みになり、動画用は `#selftest,video`）、`--disable-gpu --disable-webgl --disable-webgpu` を足すと CPU の経路。生の結果は `demo_video.json`、`demo_default.json`、`demo_nogpu.json`。
