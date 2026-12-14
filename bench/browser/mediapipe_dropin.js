@@ -9,7 +9,11 @@ const MODELS = { kirinuki: "../../npm/kirinuki.tflite", selfie_segmenter: "../..
 async function main() {
   const out = { userAgent: navigator.userAgent, set, delegate, model, frames: 0, images: 0, size: null, ms: [], errors: [] };
   try {
-    const text = async (url) => (await (await fetch(url)).text()).split(/\s+/).filter(Boolean);
+    const text = async (url) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+      return (await res.text()).split(/\s+/).filter(Boolean);
+    };
     const seq = await text(`../../data/${set}/seq.txt`);
     const keep = new Set(await text(`../../data/${set}/ids.txt`));
     const fileset = await FilesetResolver.forVisionTasks("./vendor/package/wasm");

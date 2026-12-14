@@ -83,7 +83,9 @@ const segmenter = await ImageSegmenter.createFromOptions(fileset, {
   baseOptions: { modelAssetPath: "kirinuki.tflite", delegate: "GPU" },  // selfie_segmenter.tflite の代わり
   runningMode: "VIDEO", outputConfidenceMasks: true, outputCategoryMask: false,
 });
-const person = segmenter.segmentForVideo(video, timestamp).confidenceMasks[0];  // 人の確率
+const result = segmenter.segmentForVideo(video, timestamp);
+const person = result.confidenceMasks[0].getAsFloat32Array();  // 人の確率
+result.close();                                                // マスクを使い終えたら毎フレーム解放する
 ```
 
 0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 99.7% になり、`segmentForVideo` の p95 は 10.0 ms から 15.0 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-mediapipe-dropin
