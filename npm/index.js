@@ -72,10 +72,17 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("kirinuki: WebGPU found no GPU adapter.");
   const device = await adapter.requestDevice({ requiredFeatures: adapter.features.has("shader-f16") ? ["shader-f16"] : [] });
+  let environment, model, input;
+  const release = () => {
+    input?.delete();
+    model?.delete();
+    environment?.delete();
+    device.destroy();
+  };
   try {
     await loadRuntime(litertWasmUrl);
-    const environment = await Environment.create({ webGpuDevice: device });
-    const model = await loadAndCompile(modelUrl, { accelerator: "webgpu", environment });
+    environment = await Environment.create({ webGpuDevice: device });
+    model = await loadAndCompile(modelUrl, { accelerator: "webgpu", environment });
     const [, size] = model.getInputDetails()[0].shape;
     const bytes = size * size * 4;
     const rgb = device.createBuffer({ size: bytes * 3, usage: GPUBufferUsage.STORAGE });
@@ -83,7 +90,7 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
     const readback = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const backgroundBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(backgroundBuf, 0, new Float32Array([...background, 1]));
-    const input = new Tensor(rgb, [1, size, size, 3], "float32", environment);
+    input = new Tensor(rgb, [1, size, size, 3], "float32", environment);
     const resize = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: resizeShader(size) }) } });
     const format = navigator.gpu.getPreferredCanvasFormat();
     const module = device.createShaderModule({ code: compositeShader(size) });
@@ -150,13 +157,10 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
         pass.draw(3);
         pass.end();
       }),
-      close() {
-        model.delete();
-        device.destroy();
-      },
+      close: release,
     };
   } catch (e) {
-    device.destroy();
+    release();
     throw e;
   }
 }
@@ -241,7 +245,7 @@ export async function createKirinuki(canvas, options = {}) {
     backend = "cpu";
     impl = await cpuBackend(canvas, settings);
   }
-  let width, height, last = Promise.resolve();
+  let width, height, closed = false, last = Promise.resolve();
 
   // The GPU backend reuses its buffers for every frame, so a call starts only after the one before it ends.
   function serial(source, work) {
@@ -273,8 +277,13 @@ export async function createKirinuki(canvas, options = {}) {
     async draw(source) {
       await serial(source, impl.draw);
     },
+    // Waits for the call in flight, which still uses the model.
     close() {
-      impl.close();
+      last = last.then(() => {
+        if (!closed) impl.close();
+        closed = true;
+      });
+      return last;
     },
   };
 }

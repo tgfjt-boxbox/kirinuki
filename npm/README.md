@@ -17,7 +17,7 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 ほかのメソッドとプロパティ:
 
 - `segment(source)`: 合成せずに、入力と同じ大きさの人の確率（`{ width, height, person: Float32Array }`）を返す。GPU の経路では、マスクを CPU に読み戻すぶん `draw` より遅い
-- `close()`: モデルを解放する
+- `close()`: 実行中の `draw` と `segment` が終わるのを待って、モデルを解放する
 - `backend`: 選ばれた経路。`"gpu"` か `"cpu"`
 
 ## GPU が使えないとき
