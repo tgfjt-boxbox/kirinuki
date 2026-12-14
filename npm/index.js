@@ -182,39 +182,86 @@ function upsample(small, size, w, h) {
   return person;
 }
 
+// For each of `size` outputs along an axis of `length` source pixels, the `taps` source indices and weights that
+// resizeShader averages: n bilinear taps over the output pixel's footprint, clamped at the edges like a WebGPU sampler.
+function footprint(length, size) {
+  const n = Math.max(1, Math.ceil(length / size)), taps = 2 * n;
+  const index = new Int32Array(size * taps), weight = new Float32Array(size * taps);
+  for (let x = 0; x < size; x++)
+    for (let i = 0; i < n; i++) {
+      const t = ((x + (i + 0.5) / n) / size) * length - 0.5;
+      const a = Math.floor(t), f = t - a, o = x * taps + 2 * i;
+      index[o] = Math.min(Math.max(a, 0), length - 1);
+      index[o + 1] = Math.min(Math.max(a + 1, 0), length - 1);
+      weight[o] = (1 - f) / n;
+      weight[o + 1] = f / n;
+    }
+  return { taps, index, weight };
+}
+
 async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
   await loadRuntime(litertWasmUrl);
   const model = await loadAndCompile(modelUrl, { accelerator: "wasm" });
   const [, size] = model.getInputDetails()[0].shape;
-  const small = Object.assign(document.createElement("canvas"), { width: size, height: size })
-    .getContext("2d", { willReadFrequently: true });
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("kirinuki: the output canvas already has a context of another kind.");
   const input = new Float32Array(size * size * 3);
   const bg = background.map((c) => c * 255);
 
+  let columns, rows, rowPass;
+
+  // The resize of resizeShader in two passes, rows first, so the CPU feeds the model what the GPU backend does. The frame
+  // is read through the output canvas, and draw() blends into the same pixels.
+  function resize(source) {
+    const { width: w, height: h } = canvas;
+    if (!columns) [columns, rows, rowPass] = [footprint(w, size), footprint(h, size), new Float32Array(h * size * 3)];
+    ctx.drawImage(source, 0, 0, w, h);
+    const image = ctx.getImageData(0, 0, w, h);
+    const px = image.data;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < size; x++) {
+        let r = 0, g = 0, b = 0;
+        for (let t = x * columns.taps, end = t + columns.taps; t < end; t++) {
+          const o = (y * w + columns.index[t]) * 4, wt = columns.weight[t];
+          r += px[o] * wt;
+          g += px[o + 1] * wt;
+          b += px[o + 2] * wt;
+        }
+        const o = (y * size + x) * 3;
+        rowPass[o] = r;
+        rowPass[o + 1] = g;
+        rowPass[o + 2] = b;
+      }
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        let r = 0, g = 0, b = 0;
+        for (let t = y * rows.taps, end = t + rows.taps; t < end; t++) {
+          const o = (rows.index[t] * size + x) * 3, wt = rows.weight[t];
+          r += rowPass[o] * wt;
+          g += rowPass[o + 1] * wt;
+          b += rowPass[o + 2] * wt;
+        }
+        const o = (y * size + x) * 3;
+        input[o] = r / 255;
+        input[o + 1] = g / 255;
+        input[o + 2] = b / 255;
+      }
+    return image;
+  }
+
   // The model takes RGB in [0, 1] and ends in a logistic, so its one channel is the person probability.
-  async function person(source) {
-    small.drawImage(source, 0, 0, size, size);
-    const px = small.getImageData(0, 0, size, size).data;
-    for (let i = 0, j = 0; i < px.length; i += 4, j += 3) {
-      input[j] = px[i] / 255;
-      input[j + 1] = px[i + 1] / 255;
-      input[j + 2] = px[i + 2] / 255;
-    }
+  async function infer(source) {
+    const image = resize(source);
     const tensor = new Tensor(input, [1, size, size, 3]);
     const [out] = await model.run(tensor);
     tensor.delete();
-    const result = upsample(out.toTypedArray(), size, canvas.width, canvas.height);
+    const person = upsample(out.toTypedArray(), size, canvas.width, canvas.height);
     out.delete();
-    return result;
+    return { image, person };
   }
 
   async function draw(source) {
-    const p = await person(source);
-    const { width, height } = canvas;
-    ctx.drawImage(source, 0, 0, width, height);
-    const image = ctx.getImageData(0, 0, width, height);
+    const { image, person: p } = await infer(source);
     const px = image.data;
     for (let i = 0, o = 0; i < p.length; i++, o += 4) {
       const q = 1 - p[i];
@@ -225,7 +272,7 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background }) {
     ctx.putImageData(image, 0, 0);
   }
 
-  return { person, draw, close: () => model.delete() };
+  return { person: async (source) => (await infer(source)).person, draw, close: () => model.delete() };
 }
 
 const BACKENDS = { gpu: gpuBackend, cpu: cpuBackend };
