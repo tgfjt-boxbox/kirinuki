@@ -198,6 +198,22 @@ def build(args):
     return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
 
 
+def zoom_crop(x, y, w, share, zmax, g, hard):
+    """Blow a random `share` of the batch up by a factor in [1, zmax] around a random point, so people (and raised forearms)
+    are cut by the frame edge as they are on a webcam close up (#323). The target and loss weights follow the same window."""
+    n = len(x)
+    s = 1 / torch.where(torch.rand(n, generator=g) < share, 1 + torch.rand(n, generator=g) * (zmax - 1), torch.ones(n))
+    theta = torch.zeros(n, 2, 3)
+    theta[:, 0, 0], theta[:, 1, 1] = s, s
+    theta[:, 0, 2], theta[:, 1, 2] = (torch.rand(n, generator=g) * 2 - 1) * (1 - s), (torch.rand(n, generator=g) * 2 - 1) * (1 - s)
+    grid = F.affine_grid(theta.to(x.device), list(x.shape), align_corners=False)
+    x = F.grid_sample(x, grid, mode="bilinear", padding_mode="border", align_corners=False)
+    y = F.grid_sample(y, grid, mode="bilinear", padding_mode="border", align_corners=False)
+    if hard:
+        y = (y >= 0.5).to(y.dtype)
+    return x, y, None if w is None else F.grid_sample(w, grid, mode="nearest", padding_mode="border", align_corners=False)
+
+
 def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
     order = torch.randperm(len(x), generator=generator) if shuffle else torch.arange(len(x))
     for i in range(0, len(x), batch):
@@ -227,6 +243,8 @@ def main():
                     help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
     ap.add_argument("--box-weight", type=float, default=1.0, help="multiply the loss inside the teacher's hand boxes by this")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
+    ap.add_argument("--zoom", type=float, default=0.0, help="share of each training batch blown up and cropped by zoom_crop (#323)")
+    ap.add_argument("--zoom-max", type=float, default=2.0, help="largest zoom factor for --zoom")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
@@ -259,6 +277,7 @@ def main():
             pt = pt + (I, rows[split[args.val:]])
             print(f"previous frames for --self-prev: {int((pt[3] >= 0).sum())}", flush=True)
         print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
+    assert not (args.zoom and args.prev_mask), "--zoom does not move the previous mask"
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
@@ -302,6 +321,8 @@ def main():
                         fs = f[pb[2].to(device)]
                         q = q + (pb[2], torch.where(fs, pb[3].flip(-1), pb[3]))
                     pb = q
+            if args.zoom:
+                xb, yb, wb = zoom_crop(xb, yb, wb, args.zoom, args.zoom_max, g, args.hard_targets)
             if args.self_prev and pb is not None and len(pb) == 4 and len(pb[3]):
                 # the student's own output on frame t-k, fed its teacher's previous mask, becomes frame t's previous mask
                 sel = pb[2].to(device)
