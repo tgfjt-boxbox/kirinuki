@@ -126,8 +126,11 @@ class MulticlassPerson(nn.Module):
         super().__init__()
         self.net = TFLiteModule(TFLITE["multiclass"])
         if prune:
-            from prune import prune as thin, tensor_shapes
-            thin(self.net, tensor_shapes(TFLITE["multiclass"]), prune)
+            self.thin(prune)
+
+    def thin(self, ratio):
+        from prune import prune, tensor_shapes
+        prune(self.net, tensor_shapes(TFLITE["multiclass"]), ratio)
 
     def forward(self, x):
         logits = self.net(x.permute(0, 2, 3, 1))
@@ -198,7 +201,9 @@ def build(args):
         return PrevMaskPerson(args.get("size", 256))
     if args.get("init") == "selfie_segmenter":
         return SegmenterPerson(args.get("size", 256))
-    return MulticlassPerson(args.get("prune", 0.0)) if args.get("init") == "multiclass" else Student(args["width"])
+    if args.get("init") == "multiclass":
+        return MulticlassPerson(0.0 if args.get("_gradual") else args.get("prune", 0.0))
+    return Student(args["width"])
 
 
 def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
@@ -236,6 +241,8 @@ def main():
                          "--width is ignored)")
     ap.add_argument("--prune", type=float, default=0.0,
                     help="with --init multiclass, keep this share of the channels of every group of 96 or more (train/prune.py, #316)")
+    ap.add_argument("--prune-over", type=float, default=0.0,
+                    help="reach --prune in 16 equal steps over this many epochs of training instead of at the start")
     ap.add_argument("--prev-mask", action="store_true",
                     help="selfie_segmenter that also takes the previous frame's mask (#273), trained on fake_prev of the target")
     ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
@@ -266,12 +273,15 @@ def main():
         print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
-    model = build(vars(args)).to(device)
-    params = sum(p.numel() for p in model.parameters())
+    model = build({**vars(args), "_gradual": args.prune_over > 0}).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
-    steps = args.epochs * -(-len(xt) // args.batch)
-    decay = {"constant": lambda step: 1.0, "cosine": lambda step: 0.5 * (1 + math.cos(math.pi * step / steps))}
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, decay[args.schedule])
+    per_epoch = -(-len(xt) // args.batch)
+    steps = args.epochs * per_epoch
+    decay = {"constant": lambda step: 1.0, "cosine": lambda step: 0.5 * (1 + math.cos(math.pi * step / steps))}[args.schedule]
+    thin_at = {round(args.prune_over * per_epoch * j / 16): 1 - (1 - args.prune) * j / 16 for j in range(1, 17)} \
+        if args.prune_over > 0 else {}
+    step = 0
+    params = sum(p.numel() for p in model.parameters())
     print(f"device {device} train {len(xt)} val {len(xv)} params {params} load {time.time() - t0:.1f}s", flush=True)
 
     def val_loss():
@@ -317,17 +327,23 @@ def main():
                 pb = (real, pb[2] | pb[1])
             if args.prev_mask:
                 xb = torch.cat([xb, fake_prev(yb, g, args.prev_empty, real=pb[0], has=pb[1])], 1)
+            if step in thin_at:
+                model.thin(thin_at[step])
+                opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
+            for group in opt.param_groups:
+                group["lr"] = args.lr * decay(step)
             loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
-            sched.step()
+            step += 1
             losses.append(loss.item())
         vb, va = val_loss()
         history.append({"epoch": epoch, "train_bce": float(np.mean(losses)), "val_bce": vb, "val_pixel_agreement": va, "seconds": time.time() - t})
         print(f"epoch {epoch} train_bce {np.mean(losses):.4f} val_bce {vb:.4f} val_agree {va:.4f} {time.time() - t:.1f}s", flush=True)
+        params = sum(p.numel() for p in model.parameters())
         if args.save_every and epoch % args.save_every == 0 and epoch < args.epochs:
             save(OUT / f"{args.name}_e{epoch}", model, args, device, params, history)
 

@@ -55,7 +55,7 @@ def channel_groups(net, shapes):
         elif name in ("ADD", "MUL"):
             for t in ins:
                 if str(param(t)) in net.params:
-                    if tuple(net.params[str(param(t))].shape) == (last(outs[0]),):
+                    if net.params[str(param(t))].dim() == 1 and len(net.params[str(param(t))]) > 1:
                         union(out, ("p", param(t), 0))
                 elif last(t) == last(outs[0]):
                     union(out, ("t", t, -1))
@@ -73,7 +73,9 @@ def channel_groups(net, shapes):
 
 def prune(net, shapes, ratio, minimum=96, multiple=8):
     """Keep round(ratio * C) channels (a multiple of `multiple`) of each tied group of C >= minimum channels that holds a
-    weight and is neither the graph's input nor its output. Returns {group size: kept}."""
+    weight and is neither the graph's input nor its output. C is the group's size in the source graph, so calling this
+    again with a smaller ratio thins further and ends at the same shapes as one call. shapes is the source graph's.
+    Returns {group size: kept}."""
     io = {("t", net.inputs[0], -1), ("t", net.outputs[0], -1)}
     kept, share = {}, {}
     for slots in channel_groups(net, shapes).values():
@@ -82,17 +84,18 @@ def prune(net, shapes, ratio, minimum=96, multiple=8):
             continue
         size = net.params[str(ws[0][0])].shape[ws[0][1]]
         assert all(net.params[str(k)].shape[ax] == size for k, ax in ws), f"group {slots} mixes sizes"
-        if size < minimum:
+        source = net.__dict__.setdefault("source_sizes", {}).setdefault(min(ws), size)
+        k = max(multiple, int(round(source * ratio / multiple)) * multiple)
+        if source < minimum or k >= size:
             continue
-        k = max(multiple, int(round(size * ratio / multiple)) * multiple)
-        score = torch.zeros(size)
+        score = torch.zeros(size, device=net.params[str(ws[0][0])].device)
         for key, ax in ws:
             w = net.params[str(key)].detach().abs().movedim(ax, 0).reshape(size, -1).sum(1)
             score += w / w.mean().clamp_min(1e-12)
         idx = torch.sort(torch.topk(score, k).indices).values
         for key, ax in ws:
             net.params[str(key)] = nn.Parameter(net.params[str(key)].detach().index_select(ax, idx).clone())
-        kept[size] = k
+        kept[source] = k
         share.update({s[1]: (k, size) for s in slots if s[0] == "t"})
     original = {}
     for name, ins, outs, _ in net.ops:

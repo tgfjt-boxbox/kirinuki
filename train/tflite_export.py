@@ -10,8 +10,10 @@ shapes, and quantization alone. A --prune run changes shapes, so its graph is re
 tensors, buffers and metadata, with each tensor's shape and data taken from the thinned module.
 """
 import importlib
+import io
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import flatbuffers
@@ -197,7 +199,20 @@ def rebuild(net, source, half=True):
     FB.Model.AddBuffers(b, bv)
     FB.Model.AddMetadata(b, mv)
     b.Finish(FB.Model.End(b), file_identifier=b"TFL3")
-    return bytes(b.Output())
+    return with_associated_files(bytes(b.Output()), source)
+
+
+def with_associated_files(flat, source):
+    """flat followed by a zip of the files packed after source's flatbuffer (MediaPipe reads labels.txt from there)."""
+    try:
+        old = zipfile.ZipFile(source)
+    except zipfile.BadZipFile:
+        return flat
+    out = io.BytesIO(flat)
+    with zipfile.ZipFile(out, "a") as z:
+        for info in old.infolist():
+            z.writestr(info, old.read(info))
+    return out.getvalue()
 
 
 def check(state, source, out, images, net=None):
