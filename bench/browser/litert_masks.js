@@ -6,7 +6,8 @@ import { FilesetResolver, HandLandmarker } from "./vendor/package/vision_bundle.
 const MASK_MAX = 1024;
 const HAND_K = 6;
 const FEATHER = 8;
-const NO_PERSON = new Float32Array(SIZE * SIZE).fill(1);
+// Built per call so that it follows setSize() in litert_core.js
+const noPerson = () => new Float32Array(SIZE * SIZE).fill(1);
 const [source, list, framing, path = "cpu", modelName = "selfie_multiclass_256x256"] = location.hash.slice(1).split("/");
 const SOURCES = {
   hagrid: { list: `../../data/hagrid_v1/${list}.txt`, url: (line) => `../../data/hagrid_v1/${line}` },
@@ -78,7 +79,7 @@ async function main() {
           // each the same way, to split a difference between the resolution, the first pass, and the second pass.
           if (bg.box) boxes[stem] = bg.box;
           if (bg.hands?.length) boxes[stem] = bg.hands.map((h) => h.box);
-          const pass = path === "first" ? { ...bg, box: null } : path === "second" ? { ...bg, first: NO_PERSON } : bg;
+          const pass = path === "first" ? { ...bg, box: null } : path === "second" ? { ...bg, first: noPerson() } : bg;
           const fw = frame.naturalWidth ?? frame.width, fh = frame.naturalHeight ?? frame.height;
           const feather = [640 / FEATHER, 640 / FEATHER * fh / fw];
           const at = path === "hand" ? (u, v) => handZoomedAt(pass, u, v, feather) : (u, v) => zoomedAt(pass, u, v);
