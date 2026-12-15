@@ -1,0 +1,566 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "results": [
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.5,
+    "p95": 14
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.3,
+    "p95": 14
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 2.6,
+    "p95": 2.8
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 3.1,
+    "p95": 3.8
+   }
+  },
+  {
+   "model": "hyb8_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 7.4,
+    "p95": 9.9
+   }
+  },
+  {
+   "model": "hyb8_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 7.1,
+    "p95": 9.6
+   }
+  },
+  {
+   "model": "hyb8_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 2.3,
+    "p95": 2.4
+   }
+  },
+  {
+   "model": "hyb8_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 4.2,
+    "p95": 4.6
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 13.9
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.5,
+    "p95": 14
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 6.1,
+    "p95": 7.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 3.5,
+    "p95": 3.7
+   }
+  },
+  {
+   "model": "hyb8_512",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.49,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 11.6,
+    "p95": 16.3
+   }
+  },
+  {
+   "model": "hyb8_512",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.49,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 11.3,
+    "p95": 16.3
+   }
+  },
+  {
+   "model": "hyb8_512",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.49,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 7.5,
+    "p95": 8.1
+   }
+  },
+  {
+   "model": "hyb8_512",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.49,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 5.8,
+    "p95": 7.8
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 13.6
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.7,
+    "p95": 14.3
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 5.7,
+    "p95": 6.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 7.1,
+    "p95": 7.4
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 4.4,
+    "p95": 7.8
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 7.5,
+    "p95": 7.7
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 2.2,
+    "p95": 2.4
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 2.3,
+    "p95": 2.6
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.2,
+    "p95": 13.3
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.3,
+    "p95": 13.4
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 5.4,
+    "p95": 5.6
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 6.3,
+    "p95": 7.2
+   }
+  },
+  {
+   "model": "selfie_multiclass_256x256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.487,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.5,
+    "p95": 0.7
+   },
+   "with_readback_ms": {
+    "p50": 22.8,
+    "p95": 24.7
+   }
+  },
+  {
+   "model": "selfie_multiclass_256x256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.487,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.5,
+    "p95": 0.6
+   },
+   "with_readback_ms": {
+    "p50": 22.6,
+    "p95": 24.7
+   }
+  },
+  {
+   "model": "selfie_multiclass_256x256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.487,
+   "multiclass": true,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.5,
+    "p95": 0.6
+   },
+   "with_readback_ms": {
+    "p50": 9,
+    "p95": 10.3
+   }
+  },
+  {
+   "model": "selfie_multiclass_256x256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.487,
+   "multiclass": true,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.5,
+    "p95": 0.6
+   },
+   "with_readback_ms": {
+    "p50": 9,
+    "p95": 9.4
+   }
+  }
+ ],
+ "gpu": "apple metal-3"
+}

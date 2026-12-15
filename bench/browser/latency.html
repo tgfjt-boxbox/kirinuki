@@ -7,7 +7,6 @@ import { FilesetResolver, ImageSegmenter } from "./vendor/package/vision_bundle.
 
 const [hashModel, hashMode, hashInput, hashRepeat] = location.hash.slice(1).split("/");
 const MODELS = hashModel ? hashModel.split(",") : ["selfie_multiclass_256x256", "selfie_segmenter", "selfie_segmenter_landscape"];
-const PERSON_IS_ONE_MINUS = new Set(["selfie_multiclass_256x256"]);
 const MODES = hashMode ? hashMode.split(",") : ["GPU", "GPU_TEXTURE", "GPU_COMPOSITE", "CPU"];
 const INPUTS = hashInput ? [hashInput] : ["static", "moving"];
 const REPEAT = Number(hashRepeat) || 1;
@@ -135,7 +134,11 @@ async function measure(fileset, img, model, mode, input) {
     outputConfidenceMasks: true,
     outputCategoryMask: false,
   });
-  const composite = mode === "GPU_COMPOSITE" ? compositor(gl, PERSON_IS_ONE_MINUS.has(model)) : null;
+  // A multiclass-shaped graph answers with its 6 classes, and MediaPipe's first confidence mask is then the background,
+  // not the person; a selfie_segmenter-shaped one answers with the person alone. The count tells them apart, so a
+  // thinned multiclass export (#318) needs no name of its own here. It is known only once a frame has run, so the
+  // compositor, which bakes the inversion into its shader, is built on the first frame (inside the warmup).
+  let composite = null, personIsOneMinus = false;
   const call = [], withReadback = [];
   let ts = 0, personShare = 0, agreement = null, errors = 0;
   for (let i = 0; i < WARMUP + FRAMES; i++) {
@@ -148,6 +151,8 @@ async function measure(fileset, img, model, mode, input) {
       t1 = performance.now();
       const masks = result.confidenceMasks;
       if (!masks || masks.length === 0) { errors++; return; }
+      personIsOneMinus = masks.length > 1;
+      if (mode === "GPU_COMPOSITE" && !composite) composite = compositor(gl, personIsOneMinus);
       if (mode === "GPU_TEXTURE") {
         masks[0].getAsWebGLTexture();
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
@@ -160,16 +165,16 @@ async function measure(fileset, img, model, mode, input) {
       t2 = performance.now();
       if (i === WARMUP + FRAMES - 1) {
         const data = masks[0].getAsFloat32Array();
-        if (composite) agreement = +compositeMaskAgreement(gl, ctx, data, PERSON_IS_ONE_MINUS.has(model)).toFixed(4);
+        if (composite) agreement = +compositeMaskAgreement(gl, ctx, data, personIsOneMinus).toFixed(4);
         let n = 0;
-        for (const v of data) n += (PERSON_IS_ONE_MINUS.has(model) ? 1 - v : v) >= 0.5;
+        for (const v of data) n += (personIsOneMinus ? 1 - v : v) >= 0.5;
         personShare = n / data.length;
       }
     });
     if (i >= WARMUP) { call.push(t1 - t0); withReadback.push(t2 - t0); }
   }
   seg.close();
-  return { model, mode, input, frames: FRAMES, errors, person_share: +personShare.toFixed(4),
+  return { model, mode, input, frames: FRAMES, errors, person_share: +personShare.toFixed(4), multiclass: personIsOneMinus,
     ...(composite ? { composite_mask_agreement: agreement } : {}),
     call_ms: { p50: +pct(call, 0.5).toFixed(2), p95: +pct(call, 0.95).toFixed(2) },
     with_readback_ms: { p50: +pct(withReadback, 0.5).toFixed(2), p95: +pct(withReadback, 0.95).toFixed(2) } };
