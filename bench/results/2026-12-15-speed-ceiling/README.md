@@ -8,7 +8,7 @@
 - 速さだけが知りたいので、**重みは学習していなくてよい**。幅を変えた版は `train/tflite_widen.py`（#288）の Net2Net なので元と同じ関数を計算し、どの入力でも person の面積比が 0.492〜0.495 で一致する。間引いた multiclass は学習していないので面積比は意味を持たない（0.96 前後）
 - MediaPipe: `bench/browser/latency.html#MODELS/GPU,GPU_COMPOSITE/moving/REPEAT`。`GPU` はマスクを `getAsFloat32Array` で CPU に読み戻すまで、`GPU_COMPOSITE` はマスクをテクスチャのまま受け取り WebGL2 で背景と合成して 1 画素 `readPixels` するまで（合格条件はこちら）
 - LiteRT.js: `bench/browser/speed_ceiling.html#MODELS/moving/REPEAT`（この Issue で足した）。npm のパッケージと同じ道（フレームを GPU に上げ、GPU で縮小・推論・背景確率、マスクだけ読み戻し、WebGL2 で合成）
-- **モデルの並びに `hyb8` を交互に挟んだ。** GPU が混んでいればベースラインの側にも出る。学習は 51 分前に止まっており、`runs/.lock-gpu` は空いていた
+- **モデルの並びに `hyb8` を交互に挟んだ。** GPU が混んでいればベースラインの側にも出る。計測の前の 51 分間、学習は動いていなかった
 - 回数は表の `runs` 列（`hyb8` は全部の回を合わせた数）。値は回ごとの p50・p95 の平均
 
 ## 表
