@@ -1,0 +1,485 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "input": "moving",
+ "repeat": 2,
+ "results": [
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 1,
+    "p95": 2.1
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 3.2
+   }
+  },
+  {
+   "model": "w125_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 571471,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 1,
+    "p95": 1.8
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 2.7
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.2
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2.1
+   }
+  },
+  {
+   "model": "w15_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 701295,
+   "frames": 100,
+   "person_share": 0.4924,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "w175_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 852543,
+   "frames": 100,
+   "person_share": 0.4924,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "w20_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 1026079,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 2
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "w225_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 1220751,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 1,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 2
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.9
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 3
+   }
+  },
+  {
+   "model": "w175_256",
+   "input": "moving",
+   "side": 256,
+   "kind": "selfie_segmenter",
+   "size_bytes": 852543,
+   "frames": 100,
+   "person_share": 0.4942,
+   "segment_ms": {
+    "p50": 0.8,
+    "p95": 0.9
+   },
+   "with_readback_ms": {
+    "p50": 1.4,
+    "p95": 1.5
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 1.9
+   }
+  },
+  {
+   "model": "w225_256",
+   "input": "moving",
+   "side": 256,
+   "kind": "selfie_segmenter",
+   "size_bytes": 1220751,
+   "frames": 100,
+   "person_share": 0.4942,
+   "segment_ms": {
+    "p50": 0.8,
+    "p95": 0.9
+   },
+   "with_readback_ms": {
+    "p50": 1.4,
+    "p95": 1.5
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2.1
+   }
+  },
+  {
+   "model": "w125_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 571471,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 1,
+    "p95": 1.2
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 2.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.2
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "w15_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 701295,
+   "frames": 100,
+   "person_share": 0.4924,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 1.9
+   }
+  },
+  {
+   "model": "w175_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 852543,
+   "frames": 100,
+   "person_share": 0.4924,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1.1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 1.9
+   }
+  },
+  {
+   "model": "w20_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 1026079,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 1,
+    "p95": 1.2
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 2.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 2
+   }
+  },
+  {
+   "model": "w225_384",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 1220751,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 1,
+    "p95": 1.2
+   },
+   "with_readback_ms": {
+    "p50": 1.9,
+    "p95": 2.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.8,
+    "p95": 1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 1.9
+   }
+  },
+  {
+   "model": "w175_256",
+   "input": "moving",
+   "side": 256,
+   "kind": "selfie_segmenter",
+   "size_bytes": 852543,
+   "frames": 100,
+   "person_share": 0.4942,
+   "segment_ms": {
+    "p50": 0.8,
+    "p95": 0.9
+   },
+   "with_readback_ms": {
+    "p50": 1.3,
+    "p95": 1.4
+   }
+  },
+  {
+   "model": "hyb8",
+   "input": "moving",
+   "side": 384,
+   "kind": "selfie_segmenter",
+   "size_bytes": 249537,
+   "frames": 100,
+   "person_share": 0.4923,
+   "segment_ms": {
+    "p50": 0.9,
+    "p95": 1
+   },
+   "with_readback_ms": {
+    "p50": 1.8,
+    "p95": 1.9
+   }
+  },
+  {
+   "model": "w225_256",
+   "input": "moving",
+   "side": 256,
+   "kind": "selfie_segmenter",
+   "size_bytes": 1220751,
+   "frames": 100,
+   "person_share": 0.4942,
+   "segment_ms": {
+    "p50": 0.8,
+    "p95": 0.9
+   },
+   "with_readback_ms": {
+    "p50": 1.4,
+    "p95": 1.5
+   }
+  }
+ ],
+ "errors": [],
+ "gpu": "apple metal-3"
+}

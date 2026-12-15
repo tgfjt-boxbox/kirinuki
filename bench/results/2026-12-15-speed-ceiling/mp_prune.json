@@ -1,0 +1,706 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "results": [
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 13.8
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.5,
+    "p95": 14.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 4.6,
+    "p95": 4.7
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 5.7,
+    "p95": 6.2
+   }
+  },
+  {
+   "model": "w175_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.2,
+    "p95": 13.3
+   }
+  },
+  {
+   "model": "w175_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.1,
+    "p95": 13.6
+   }
+  },
+  {
+   "model": "w175_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 6,
+    "p95": 7.1
+   }
+  },
+  {
+   "model": "w175_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 2.5,
+    "p95": 2.7
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.7,
+    "p95": 13.4
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.7,
+    "p95": 14
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 5.8,
+    "p95": 6.3
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 6,
+    "p95": 7.1
+   }
+  },
+  {
+   "model": "w225_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 8.9,
+    "p95": 14.7
+   }
+  },
+  {
+   "model": "w225_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.8,
+    "p95": 14.5
+   }
+  },
+  {
+   "model": "w225_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 3,
+    "p95": 3.1
+   }
+  },
+  {
+   "model": "w225_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4948,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 5.7,
+    "p95": 6.6
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.3,
+    "p95": 14
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 13.9
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 6.1,
+    "p95": 7
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 6.9,
+    "p95": 7.5
+   }
+  },
+  {
+   "model": "mcp20_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9983,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 10.9,
+    "p95": 14.8
+   }
+  },
+  {
+   "model": "mcp20_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9983,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 10.9,
+    "p95": 14.8
+   }
+  },
+  {
+   "model": "mcp20_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9983,
+   "multiclass": true,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 5.1,
+    "p95": 5.2
+   }
+  },
+  {
+   "model": "mcp20_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9983,
+   "multiclass": true,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 7.2,
+    "p95": 7.7
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.2,
+    "p95": 13.8
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.7,
+    "p95": 14.1
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 6.7,
+    "p95": 7.4
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 2.6,
+    "p95": 2.8
+   }
+  },
+  {
+   "model": "mcp32_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9642,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.6
+   },
+   "with_readback_ms": {
+    "p50": 12,
+    "p95": 17.6
+   }
+  },
+  {
+   "model": "mcp32_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9642,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 12.2,
+    "p95": 18
+   }
+  },
+  {
+   "model": "mcp32_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9642,
+   "multiclass": true,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 7.4,
+    "p95": 8.5
+   }
+  },
+  {
+   "model": "mcp32_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9642,
+   "multiclass": true,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 8,
+    "p95": 8.4
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.6,
+    "p95": 14.2
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.3,
+    "p95": 13.8
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 2.6,
+    "p95": 2.8
+   }
+  },
+  {
+   "model": "hyb8",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4938,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 4,
+    "p95": 5.6
+   }
+  },
+  {
+   "model": "mcp45_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9575,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 12.7,
+    "p95": 19.8
+   }
+  },
+  {
+   "model": "mcp45_256",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9575,
+   "multiclass": true,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 12.7,
+    "p95": 22.6
+   }
+  },
+  {
+   "model": "mcp45_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9575,
+   "multiclass": true,
+   "composite_mask_agreement": 0.9999,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 5,
+    "p95": 5.1
+   }
+  },
+  {
+   "model": "mcp45_256",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.9575,
+   "multiclass": true,
+   "composite_mask_agreement": 0.9999,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 7.6,
+    "p95": 7.9
+   }
+  }
+ ],
+ "gpu": "apple metal-3"
+}

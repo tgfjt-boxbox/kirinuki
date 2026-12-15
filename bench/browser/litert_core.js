@@ -1,6 +1,19 @@
 import { Tensor } from "./vendor/litertjs/core/dist/index.js";
 
-export const SIZE = 256;
+// The square side the model takes and returns. Every other module reads it through this binding, and the ones that bake
+// it into a shader or a buffer size do so inside their factory functions, so a page that runs a model of another side
+// calls setSize(modelSide(model)) once, before it builds a compositor or a gpuSegmenter (#318).
+export let SIZE = 256;
+
+export function setSize(side) {
+  SIZE = side;
+}
+
+export const modelSide = (model) => {
+  const [n, h, w, c] = model.getInputDetails()[0].shape;
+  if (n !== 1 || h !== w || c !== 3) throw new Error(`input shape ${[n, h, w, c]} is not one square RGB image`);
+  return h;
+};
 
 // The two MediaPipe models differ in input range and output, and the graph's output channel count tells them apart, fine-tuned
 // exports included. MediaPipe feeds multiclass RGB in [-1, 1] ([0, 1] drops the mask agreement to person IoU 0.985) and takes
