@@ -309,12 +309,12 @@ def main():
             print(f"previous frames for --self-prev: {int((pt[3] >= 0).sum())}", flush=True)
         print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
-    assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
+    assert args.init in ("scratch", "selfie_segmenter", "multiclass") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build({**vars(args), "_gradual": args.prune_over > 0}).to(device)
     teacher = None
     if args.feat_kd:
         assert args.prune and not args.prune_over, "--feat-kd copies the unthinned multiclass into a net thinned once by --prune"
-        teacher = MulticlassPerson().to(device).eval().requires_grad_(False)
+        teacher = MulticlassPerson(size=args.size).to(device).eval().requires_grad_(False)
         outs = {o[0] for name, _, o, _ in model.net.ops if name in ("CONV_2D", "DEPTHWISE_CONV_2D", "ADD")}
         model.net.tap = teacher.net.tap = sorted(set(model.net.kept_channels) & outs)
         print(f"--feat-kd taps {len(model.net.tap)} tensors", flush=True)
