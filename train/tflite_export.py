@@ -6,20 +6,26 @@ A --prev-mask run also writes OUT.prev.json, its `prev` conv in the form of npm/
 With images, MediaPipe runs OUT.tflite on each and its confidence masks are compared with the PyTorch run.
 Every trainable weight is a float32 or float16 tensor of the original graph (train/tflite_torch.py keys them by tensor
 index), so the export overwrites each tensor's buffer bytes in place, in the tensor's own type, and leaves the graph,
-shapes, and quantization alone.
+shapes, and quantization alone. A --prune run changes shapes, so its graph is rebuilt instead: the same operators,
+tensors, buffers and metadata, with each tensor's shape and data taken from the thinned module.
 """
+import importlib
 import json
 import sys
 from pathlib import Path
 
+import flatbuffers
+import numpy as np
 import tflite
 import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
-from run import TFLITE  # noqa: E402
+from run import TFLITE, build  # noqa: E402
 from tflite_torch import TFLiteModule, compare  # noqa: E402
 
 PREFIX = "net.params."
+FB = type("FB", (), {n: importlib.import_module(f"tflite.{n}")
+                     for n in ("Buffer", "Tensor", "Operator", "SubGraph", "OperatorCode", "Metadata", "Model")})
 DTYPE = {tflite.TensorType.FLOAT32: "<f4", tflite.TensorType.FLOAT16: "<f2"}
 
 
@@ -42,9 +48,162 @@ def export(state, source):
     return bytes(buf), len(seen)
 
 
-def check(state, source, out, images):
-    net = TFLiteModule(source).eval()
-    net.params.load_state_dict({k[len(PREFIX):]: v for k, v in state.items()})
+def traced_shapes(net):
+    """{tensor: shape} of every activation of net (a TFLiteModule) run on one zero input of the graph's input size."""
+    x = torch.zeros(1, 256, 256, 3)
+    net.batch, env = 1, {net.inputs[0]: x}
+    with torch.no_grad():
+        for name, ins, outs, o in net.ops:
+            env[outs[0]] = getattr(net, f"op_{name.lower()}")([net.tensor(env, i) if i >= 0 else None for i in ins], o)
+    return {i: tuple(v.shape) for i, v in env.items()}
+
+
+def copy_options(b, name, opts):
+    """Write opts (a builtin options table reader) again through b, field by field from its module's Add* functions."""
+    mod = sys.modules[type(opts).__module__]
+    adds = [f[3:] for f in dir(mod) if f.startswith("Add") and hasattr(opts, f[3:])]
+    vectors = {f: b.CreateNumpyVector(getattr(opts, f + "AsNumpy")().astype(np.int32)) for f in adds
+               if hasattr(opts, f + "AsNumpy") and not getattr(opts, f + "IsNone")()}
+    mod.Start(b)
+    for f in adds:
+        if f in vectors:
+            getattr(mod, "Add" + f)(b, vectors[f])
+        elif not hasattr(opts, f + "AsNumpy"):
+            getattr(mod, "Add" + f)(b, getattr(opts, f)())
+    return mod.End(b)
+
+
+def rebuild(net, source, half=True):
+    """The tflite at source with net's (a thinned TFLiteModule's) shapes and weights, every other field kept. With half,
+    float32 conv weights and biases are stored as float16 behind a DEQUANTIZE, as selfie_segmenter stores its weights.
+    Tensors other than the input and output are renamed t<index>: multiclass's names (op paths joined by ;) are 72 KB."""
+    m = tflite.Model.GetRootAsModel(source.read_bytes(), 0)
+    g = m.Subgraphs(0)
+    act = traced_shapes(net)
+    npdt = {tflite.TensorType.FLOAT32: np.float32, tflite.TensorType.FLOAT16: np.float16, tflite.TensorType.INT32: np.int32}
+    buffers = [m.Buffers(j).DataAsNumpy() for j in range(m.BuffersLength())]
+    buffers = [x.tobytes() if isinstance(x, np.ndarray) else b"" for x in buffers]
+    tensors = []
+    for i in range(g.TensorsLength()):
+        t = g.Tensors(i)
+        v = net.params[str(i)].detach().cpu().numpy() if str(i) in net.params else \
+            np.asarray(getattr(net, f"const{i}")) if hasattr(net, f"const{i}") else None
+        if v is not None:
+            buffers[t.Buffer()] = v.astype(npdt[t.Type()]).tobytes()
+        shape = v.shape if v is not None else act.get(i, tuple(t.ShapeAsNumpy()))
+        sig = None if t.ShapeSignatureIsNone() else [-1 if o == -1 else n for o, n in zip(t.ShapeSignatureAsNumpy(), shape)]
+        name = t.Name() if i in (*g.InputsAsNumpy(), *g.OutputsAsNumpy()) else f"t{i}".encode()
+        tensors.append({"name": name, "shape": shape, "sig": sig, "type": t.Type(), "buffer": t.Buffer()})
+    codes = [(c.DeprecatedBuiltinCode(), c.BuiltinCode(), c.Version(), c.CustomCode())
+             for c in (m.OperatorCodes(j) for j in range(m.OperatorCodesLength()))]
+    ops = [(op.OpcodeIndex(), list(op.InputsAsNumpy()), list(op.OutputsAsNumpy()), op.BuiltinOptionsType(), opts, name)
+           for op, (name, _, _, opts) in zip((g.Operators(k) for k in range(g.OperatorsLength())), net.ops)]
+    if half:
+        deq = tflite.BuiltinOperator.DEQUANTIZE
+        codes.append((deq, deq, 1, None))
+        buffers.append(b"")
+        empty, weights = len(buffers) - 1, set()
+        for code, ins, _, _, _, name in ops:
+            if name in ("CONV_2D", "DEPTHWISE_CONV_2D", "TRANSPOSE_CONV"):
+                weights |= {i for i in ins[1:] if i >= 0 and tensors[i]["type"] == tflite.TensorType.FLOAT32 and buffers[tensors[i]["buffer"]]}
+        for i in sorted(weights):
+            t = tensors[i]
+            buffers.append(np.frombuffer(buffers[t["buffer"]], np.float32).astype(np.float16).tobytes())
+            tensors.append(dict(t, name=t["name"] + b"/float16", type=tflite.TensorType.FLOAT16, buffer=len(buffers) - 1))
+            buffers[t["buffer"]], t["buffer"] = b"", empty
+            ops.insert(0, (len(codes) - 1, [len(tensors) - 1], [i], 0, None, "DEQUANTIZE"))
+
+    b = flatbuffers.Builder(1 << 20)
+    vec = lambda xs: b.CreateNumpyVector(np.asarray(xs, np.int32))
+
+    def table_vector(start, items):
+        start(b, len(items))
+        for x in reversed(items):
+            b.PrependUOffsetTRelative(x)
+        return b.EndVector()
+
+    def buffer(raw):
+        d = None
+        if raw:
+            b.StartVector(1, len(raw), 16)
+            b.head -= len(raw)
+            b.Bytes[b.head:b.head + len(raw)] = raw
+            d = b.EndVector()
+        FB.Buffer.Start(b)
+        if d is not None:
+            FB.Buffer.AddData(b, d)
+        return FB.Buffer.End(b)
+
+    def tensor(t):
+        name, shp = b.CreateString(t["name"]), vec(t["shape"])
+        sig = None if t["sig"] is None else vec(t["sig"])
+        FB.Tensor.Start(b)
+        FB.Tensor.AddShape(b, shp)
+        if sig is not None:
+            FB.Tensor.AddShapeSignature(b, sig)
+        FB.Tensor.AddType(b, t["type"])
+        FB.Tensor.AddBuffer(b, t["buffer"])
+        FB.Tensor.AddName(b, name)
+        return FB.Tensor.End(b)
+
+    def operator(code, ins, outs, otype, opts, name):
+        o = copy_options(b, name, opts) if opts is not None else None
+        iv, ov = vec(ins), vec(outs)
+        FB.Operator.Start(b)
+        FB.Operator.AddOpcodeIndex(b, code)
+        FB.Operator.AddInputs(b, iv)
+        FB.Operator.AddOutputs(b, ov)
+        if o is not None:
+            FB.Operator.AddBuiltinOptionsType(b, otype)
+            FB.Operator.AddBuiltinOptions(b, o)
+        return FB.Operator.End(b)
+
+    def opcode(dep, code, version, custom):
+        c = b.CreateString(custom) if custom else None
+        FB.OperatorCode.Start(b)
+        FB.OperatorCode.AddDeprecatedBuiltinCode(b, min(dep, 127))
+        FB.OperatorCode.AddBuiltinCode(b, code)
+        FB.OperatorCode.AddVersion(b, version)
+        if c is not None:
+            FB.OperatorCode.AddCustomCode(b, c)
+        return FB.OperatorCode.End(b)
+
+    def metadata(md):
+        name = b.CreateString(md.Name())
+        FB.Metadata.Start(b)
+        FB.Metadata.AddName(b, name)
+        FB.Metadata.AddBuffer(b, md.Buffer())
+        return FB.Metadata.End(b)
+
+    bv = table_vector(FB.Model.StartBuffersVector, [buffer(x) for x in buffers])
+    tv = table_vector(FB.SubGraph.StartTensorsVector, [tensor(t) for t in tensors])
+    ov = table_vector(FB.SubGraph.StartOperatorsVector, [operator(*op) for op in ops])
+    gin, gout, gname = vec(g.InputsAsNumpy()), vec(g.OutputsAsNumpy()), b.CreateString(g.Name() or b"")
+    FB.SubGraph.Start(b)
+    FB.SubGraph.AddTensors(b, tv)
+    FB.SubGraph.AddInputs(b, gin)
+    FB.SubGraph.AddOutputs(b, gout)
+    FB.SubGraph.AddOperators(b, ov)
+    FB.SubGraph.AddName(b, gname)
+    sv = table_vector(FB.Model.StartSubgraphsVector, [FB.SubGraph.End(b)])
+    cv = table_vector(FB.Model.StartOperatorCodesVector, [opcode(*c) for c in codes])
+    mv = table_vector(FB.Model.StartMetadataVector, [metadata(m.Metadata(j)) for j in range(m.MetadataLength())])
+    desc = b.CreateString(m.Description() or b"")
+    FB.Model.Start(b)
+    FB.Model.AddVersion(b, m.Version())
+    FB.Model.AddOperatorCodes(b, cv)
+    FB.Model.AddSubgraphs(b, sv)
+    FB.Model.AddDescription(b, desc)
+    FB.Model.AddBuffers(b, bv)
+    FB.Model.AddMetadata(b, mv)
+    b.Finish(FB.Model.End(b), file_identifier=b"TFL3")
+    return bytes(b.Output())
+
+
+def check(state, source, out, images, net=None):
+    if net is None:
+        net = TFLiteModule(source).eval()
+        net.params.load_state_dict({k[len(PREFIX):]: v for k, v in state.items()})
     worst, agree = 0.0, []
     for _, diff, a in compare(net, out, images):
         worst = max(worst, float(diff.max()))
@@ -58,12 +217,21 @@ def main():
     if "prev.weight" in state:
         prev = {"weight": state.pop("prev.weight").flatten().tolist(), "bias": state.pop("prev.bias").tolist()}
         out.with_suffix(".prev.json").write_text(json.dumps(prev) + "\n")
-    source = TFLITE[json.loads((run / "history.json").read_text())["args"]["init"]]
-    data, n = export(state, source)
-    out.write_bytes(data)
-    print(f"wrote {out} with {n} tensors from {run}")
+    args = json.loads((run / "history.json").read_text())["args"]
+    source = TFLITE[args["init"]]
+    net = None
+    if args.get("prune"):
+        model = build(args)
+        model.load_state_dict(state)
+        net = model.net.eval()
+        out.write_bytes(rebuild(net, source))
+        print(f"wrote {out} ({out.stat().st_size} bytes), rebuilt with the thinned shapes of {run}")
+    else:
+        data, n = export(state, source)
+        out.write_bytes(data)
+        print(f"wrote {out} with {n} tensors from {run}")
     if images:
-        check(state, source, out, images)
+        check(state, source, out, images, net)
 
 
 if __name__ == "__main__":

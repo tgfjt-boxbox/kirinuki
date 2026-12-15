@@ -122,9 +122,12 @@ class MulticlassPerson(nn.Module):
     """selfie_multiclass_256x256 with trainable weights. Returns the person logit: sigmoid of it is 1 - softmax background,
     the person probability eval_person_iou.MODELS takes from multiclass."""
 
-    def __init__(self):
+    def __init__(self, prune=0.0):
         super().__init__()
         self.net = TFLiteModule(TFLITE["multiclass"])
+        if prune:
+            from prune import prune as thin, tensor_shapes
+            thin(self.net, tensor_shapes(TFLITE["multiclass"]), prune)
 
     def forward(self, x):
         logits = self.net(x.permute(0, 2, 3, 1))
@@ -195,7 +198,7 @@ def build(args):
         return PrevMaskPerson(args.get("size", 256))
     if args.get("init") == "selfie_segmenter":
         return SegmenterPerson(args.get("size", 256))
-    return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
+    return MulticlassPerson(args.get("prune", 0.0)) if args.get("init") == "multiclass" else Student(args["width"])
 
 
 def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
@@ -231,6 +234,8 @@ def main():
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
                          "--width is ignored)")
+    ap.add_argument("--prune", type=float, default=0.0,
+                    help="with --init multiclass, keep this share of the channels of every group of 96 or more (train/prune.py, #316)")
     ap.add_argument("--prev-mask", action="store_true",
                     help="selfie_segmenter that also takes the previous frame's mask (#273), trained on fake_prev of the target")
     ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
