@@ -206,6 +206,16 @@ def build(args):
     return Student(args["width"])
 
 
+def feature_loss(student, teacher):
+    """Mean over the tapped tensors of the squared gap between a thinned net's activation and the same channels of the
+    unthinned net's, each over the unthinned activation's variance (#324)."""
+    total = 0.0
+    for t, s in student.taps.items():
+        u = teacher.taps[t].index_select(-1, student.kept_channels[t].to(s.device))
+        total = total + (s - u).pow(2).mean() / u.var().clamp_min(1e-6)
+    return total / len(student.taps)
+
+
 def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
     order = torch.randperm(len(x), generator=generator) if shuffle else torch.arange(len(x))
     for i in range(0, len(x), batch):
@@ -243,6 +253,8 @@ def main():
                     help="with --init multiclass, keep this share of the channels of every group of 96 or more (train/prune.py, #316)")
     ap.add_argument("--prune-over", type=float, default=0.0,
                     help="reach --prune in 16 equal steps over this many epochs of training instead of at the start")
+    ap.add_argument("--feat-kd", type=float, default=0.0,
+                    help="with --prune, add this weight times feature_loss against the unthinned multiclass at every conv and ADD output (#324)")
     ap.add_argument("--prev-mask", action="store_true",
                     help="selfie_segmenter that also takes the previous frame's mask (#273), trained on fake_prev of the target")
     ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
@@ -274,6 +286,13 @@ def main():
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build({**vars(args), "_gradual": args.prune_over > 0}).to(device)
+    teacher = None
+    if args.feat_kd:
+        assert args.prune and not args.prune_over, "--feat-kd copies the unthinned multiclass into a net thinned once by --prune"
+        teacher = MulticlassPerson().to(device).eval().requires_grad_(False)
+        outs = {o[0] for name, _, o, _ in model.net.ops if name in ("CONV_2D", "DEPTHWISE_CONV_2D", "ADD")}
+        model.net.tap = teacher.net.tap = sorted(set(model.net.kept_channels) & outs)
+        print(f"--feat-kd taps {len(model.net.tap)} tensors", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
     per_epoch = -(-len(xt) // args.batch)
     steps = args.epochs * per_epoch
@@ -305,7 +324,7 @@ def main():
     g = torch.Generator().manual_seed(args.seed)
     for epoch in range(1, args.epochs + 1):
         t = time.time()
-        losses = []
+        losses, kd_losses = [], []
         for xb, yb, wb, pb in batches(xt, yt, args.batch, device, True, g, wt, pt):
             if args.flip:
                 f = (torch.rand(len(xb), generator=g) < 0.5).to(device)[:, None, None, None]
@@ -335,13 +354,19 @@ def main():
             loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()
+            if teacher is not None:
+                with torch.no_grad():
+                    teacher(xb)
+                kd = feature_loss(model.net, teacher.net)
+                kd_losses.append(kd.item())
+                loss = loss + args.feat_kd * kd
             opt.zero_grad()
             loss.backward()
             opt.step()
             step += 1
             losses.append(loss.item())
         vb, va = val_loss()
-        history.append({"epoch": epoch, "train_bce": float(np.mean(losses)), "val_bce": vb, "val_pixel_agreement": va, "seconds": time.time() - t})
+        history.append({"epoch": epoch, "train_bce": float(np.mean(losses)), "train_feat_kd": float(np.mean(kd_losses or [0])), "val_bce": vb, "val_pixel_agreement": va, "seconds": time.time() - t})
         print(f"epoch {epoch} train_bce {np.mean(losses):.4f} val_bce {vb:.4f} val_agree {va:.4f} {time.time() - t:.1f}s", flush=True)
         params = sum(p.numel() for p in model.parameters())
         if args.save_every and epoch % args.save_every == 0 and epoch < args.epochs:

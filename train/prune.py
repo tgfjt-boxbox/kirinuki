@@ -97,6 +97,10 @@ def prune(net, shapes, ratio, minimum=96, multiple=8):
             net.params[str(key)] = nn.Parameter(net.params[str(key)].detach().index_select(ax, idx).clone())
         kept[source] = k
         share.update({s[1]: (k, size) for s in slots if s[0] == "t"})
+        for kind, t, _ in slots:
+            if kind == "t":
+                before = net.__dict__.setdefault("kept_channels", {}).get(t)
+                net.kept_channels[t] = idx if before is None else before[idx.to(before.device)]
     original = {}
     for name, ins, outs, _ in net.ops:
         c = {"RESHAPE": ins[1] if len(ins) > 1 else None, "TRANSPOSE_CONV": ins[0]}.get(name)

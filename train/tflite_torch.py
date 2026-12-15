@@ -88,6 +88,7 @@ class TFLiteModule(nn.Module):
         for name, ins, outs, o in self.ops:
             a = [self.tensor(env, i) if i >= 0 else None for i in ins]
             env[outs[0]] = getattr(self, f"op_{name.lower()}")(a, o)
+        self.taps = {t: env[t] for t in getattr(self, "tap", ())}
         return env[self.outputs[0]]
 
     def op_conv_2d(self, a, o):
