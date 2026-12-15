@@ -122,11 +122,33 @@ class MulticlassPerson(nn.Module):
     """selfie_multiclass_256x256 with trainable weights. Returns the person logit: sigmoid of it is 1 - softmax background,
     the person probability eval_person_iou.MODELS takes from multiclass."""
 
-    def __init__(self, prune=0.0):
+    def __init__(self, prune=0.0, size=256):
         super().__init__()
         self.net = TFLiteModule(TFLITE["multiclass"])
+        if size != 256:
+            self.resize(size)
         if prune:
             self.thin(prune)
+
+    def resize(self, size):
+        """Make the graph take size x size: the attention blocks fold 4x4 pixel patches, so the patch counts in their
+        reshapes and the decoder's resize sizes follow the input; the weights do not change."""
+        assert size % 64 == 0, f"multiclass takes a multiple of 64, not {size}"
+        k = size // 64  # feature side at 1/16 is 4k, at 1/8 is 8k
+        net = self.net
+        reshapes = {20: [-1, 4, 2 * k, 512], 22: [-1, 4 * k * k, 16, 128], 29: [1, 16, 1, 4 * k * k], 31: [1, 16, 4 * k * k, 1],
+                    45: [1, 16, 1, 4 * k * k], 47: [1, 16, 4 * k * k, 1], 57: [-1, 2 * k, 4, 512], 59: [-1, 8 * k, 8 * k, 128],
+                    68: [-1, 4, k, 768], 70: [-1, k * k, 16, 192], 77: [1, 16, 1, k * k], 79: [1, 16, k * k, 1],
+                    93: [1, 16, 1, k * k], 95: [1, 16, k * k, 1], 109: [1, 16, 1, k * k], 111: [1, 16, k * k, 1],
+                    125: [1, 16, 1, k * k], 127: [1, 16, k * k, 1], 137: [-1, k, 4, 768], 139: [-1, 4 * k, 4 * k, 192]}
+        for j, shape in reshapes.items():
+            name, ins, outs, o = net.ops[j]
+            assert name == "RESHAPE", f"multiclass op {j} is {name}"
+            setattr(net, f"const{100000 + j}", np.array(shape, np.int32))
+            net.ops[j] = (name, [ins[0], 100000 + j], outs, o)
+        for c in (176, 177, 178):
+            setattr(net, f"const{c}", getattr(net, f"const{c}") * size // 256)
+        net.const175 = np.array([1, size, size, net.const175[3]], np.int32)
 
     def thin(self, ratio):
         from prune import prune, tensor_shapes
@@ -202,7 +224,7 @@ def build(args):
     if args.get("init") == "selfie_segmenter":
         return SegmenterPerson(args.get("size", 256))
     if args.get("init") == "multiclass":
-        return MulticlassPerson(0.0 if args.get("_gradual") else args.get("prune", 0.0))
+        return MulticlassPerson(0.0 if args.get("_gradual") else args.get("prune", 0.0), args.get("size", 256))
     return Student(args["width"])
 
 
