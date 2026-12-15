@@ -136,16 +136,19 @@ class MulticlassPerson(nn.Module):
         assert size % 64 == 0, f"multiclass takes a multiple of 64, not {size}"
         k = size // 64  # feature side at 1/16 is 4k, at 1/8 is 8k
         net = self.net
+        net.size = size
+        from prune import tensor_shapes
+        base = len(tensor_shapes(TFLITE["multiclass"]))  # new shape constants become tensors after the file's own
         reshapes = {20: [-1, 4, 2 * k, 512], 22: [-1, 4 * k * k, 16, 128], 29: [1, 16, 1, 4 * k * k], 31: [1, 16, 4 * k * k, 1],
                     45: [1, 16, 1, 4 * k * k], 47: [1, 16, 4 * k * k, 1], 57: [-1, 2 * k, 4, 512], 59: [-1, 8 * k, 8 * k, 128],
                     68: [-1, 4, k, 768], 70: [-1, k * k, 16, 192], 77: [1, 16, 1, k * k], 79: [1, 16, k * k, 1],
                     93: [1, 16, 1, k * k], 95: [1, 16, k * k, 1], 109: [1, 16, 1, k * k], 111: [1, 16, k * k, 1],
                     125: [1, 16, 1, k * k], 127: [1, 16, k * k, 1], 137: [-1, k, 4, 768], 139: [-1, 4 * k, 4 * k, 192]}
-        for j, shape in reshapes.items():
+        for n, (j, shape) in enumerate(reshapes.items()):
             name, ins, outs, o = net.ops[j]
             assert name == "RESHAPE", f"multiclass op {j} is {name}"
-            setattr(net, f"const{100000 + j}", np.array(shape, np.int32))
-            net.ops[j] = (name, [ins[0], 100000 + j], outs, o)
+            setattr(net, f"const{base + n}", np.array(shape, np.int32))
+            net.ops[j] = (name, [ins[0], base + n], outs, o)
         for c in (176, 177, 178):
             setattr(net, f"const{c}", getattr(net, f"const{c}") * size // 256)
         net.const175 = np.array([1, size, size, net.const175[3]], np.int32)

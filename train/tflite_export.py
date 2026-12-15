@@ -52,7 +52,8 @@ def export(state, source):
 
 def traced_shapes(net):
     """{tensor: shape} of every activation of net (a TFLiteModule) run on one zero input of the graph's input size."""
-    x = torch.zeros(1, 256, 256, 3)
+    size = getattr(net, "size", 256)
+    x = torch.zeros(1, size, size, 3)
     net.batch, env = 1, {net.inputs[0]: x}
     with torch.no_grad():
         for name, ins, outs, o in net.ops:
@@ -96,10 +97,15 @@ def rebuild(net, source, half=True):
         sig = None if t.ShapeSignatureIsNone() else [-1 if o == -1 else n for o, n in zip(t.ShapeSignatureAsNumpy(), shape)]
         name = t.Name() if i in (*g.InputsAsNumpy(), *g.OutputsAsNumpy()) else f"t{i}".encode()
         tensors.append({"name": name, "shape": shape, "sig": sig, "type": t.Type(), "buffer": t.Buffer()})
+    while hasattr(net, f"const{len(tensors)}"):  # shape constants a resized net added (MulticlassPerson.resize)
+        v = np.asarray(getattr(net, f"const{len(tensors)}"), np.int32)
+        buffers.append(v.tobytes())
+        tensors.append({"name": f"t{len(tensors)}".encode(), "shape": v.shape, "sig": None, "type": tflite.TensorType.INT32,
+                        "buffer": len(buffers) - 1})
     codes = [(c.DeprecatedBuiltinCode(), c.BuiltinCode(), c.Version(), c.CustomCode())
              for c in (m.OperatorCodes(j) for j in range(m.OperatorCodesLength()))]
-    ops = [(op.OpcodeIndex(), list(op.InputsAsNumpy()), list(op.OutputsAsNumpy()), op.BuiltinOptionsType(), opts, name)
-           for op, (name, _, _, opts) in zip((g.Operators(k) for k in range(g.OperatorsLength())), net.ops)]
+    ops = [(op.OpcodeIndex(), [int(i) for i in ins], list(op.OutputsAsNumpy()), op.BuiltinOptionsType(), opts, name)
+           for op, (name, ins, _, opts) in zip((g.Operators(k) for k in range(g.OperatorsLength())), net.ops)]
     if half:
         deq = tflite.BuiltinOperator.DEQUANTIZE
         codes.append((deq, deq, 1, None))
