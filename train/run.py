@@ -356,7 +356,7 @@ def main():
         r = torch.load(Path(args.resume) / "resume.pt", map_location=device)
         model.load_state_dict(torch.load(Path(args.resume) / "student.pt", map_location=device))
         opt.load_state_dict(r["opt"])
-        g.set_state(r["gen"])
+        g.set_state(r["gen"].cpu())
         step, start = r["step"], r["epoch"] + 1
         history = json.loads((Path(args.resume) / "history.json").read_text())["history"]
         print(f"resumed {args.resume} at epoch {start} step {step}", flush=True)
