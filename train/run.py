@@ -33,6 +33,7 @@ SOURCES = {
     "greenscreen": lambda line: ORG / ".cache/kirinuki/gs/all/frames" / f"{line}.jpg",
     "hpaste2": lambda line: ORG / ".cache/train-data/hpaste2_frames" / f"{line}.jpg",
     "ipn": lambda line: ORG / ".cache/train-data/ipn_frames" / f"{line}.jpg",
+    "commons": lambda line: ORG / ".cache/train-data/commons_frames" / f"{line}.jpg",
 }
 
 
@@ -225,6 +226,7 @@ def main():
                     help="cosine decays the learning rate from --lr to 0 over all training steps")
     ap.add_argument("--hard-targets", action="store_true",
                     help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
+    ap.add_argument("--freeze-first", type=int, default=0, help="keep the first N parameter tensors (graph order) at their init")
     ap.add_argument("--box-weight", type=float, default=1.0, help="multiply the loss inside the teacher's hand boxes by this")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
@@ -263,7 +265,9 @@ def main():
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    for p in list(model.parameters())[:args.freeze_first]:
+        p.requires_grad_(False)
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr)
     steps = args.epochs * -(-len(xt) // args.batch)
     decay = {"constant": lambda step: 1.0, "cosine": lambda step: 0.5 * (1 + math.cos(math.pi * step / steps))}
     sched = torch.optim.lr_scheduler.LambdaLR(opt, decay[args.schedule])
