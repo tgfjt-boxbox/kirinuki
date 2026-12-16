@@ -6,8 +6,9 @@ A --prev-mask run also writes OUT.prev.json, its `prev` conv in the form of npm/
 With images, MediaPipe runs OUT.tflite on each and its confidence masks are compared with the PyTorch run.
 Every trainable weight is a float32 or float16 tensor of the original graph (train/tflite_torch.py keys them by tensor
 index), so the export overwrites each tensor's buffer bytes in place, in the tensor's own type, and leaves the graph,
-shapes, and quantization alone. A --prune run changes shapes, so its graph is rebuilt instead: the same operators,
-tensors, buffers and metadata, with each tensor's shape and data taken from the thinned module.
+shapes, and quantization alone. A --prune or --widen run changes shapes, so its graph is rebuilt instead: the same
+operators, tensors, buffers and metadata, with each tensor's shape and data taken from the module. A --size run is
+written at 256 either way; train/tflite_resize.py takes it to its size.
 """
 import importlib
 import io
@@ -104,7 +105,9 @@ def rebuild(net, source, half=True):
                         "buffer": len(buffers) - 1})
     codes = [(c.DeprecatedBuiltinCode(), c.BuiltinCode(), c.Version(), c.CustomCode())
              for c in (m.OperatorCodes(j) for j in range(m.OperatorCodesLength()))]
-    ops = [(op.OpcodeIndex(), [int(i) for i in ins], list(op.OutputsAsNumpy()), op.BuiltinOptionsType(), opts, name)
+    assert len(net.ops) == g.OperatorsLength(), "net does not run the source graph's operators"
+    ops = [(op.OpcodeIndex(), [int(i) for i in ins], list(op.OutputsAsNumpy()), op.BuiltinOptionsType(),
+            op.CustomOptionsAsNumpy().tobytes() if isinstance(opts, tuple) else opts, name)
            for op, (name, ins, _, opts) in zip((g.Operators(k) for k in range(g.OperatorsLength())), net.ops)]
     if half:
         deq = tflite.BuiltinOperator.DEQUANTIZE
@@ -155,7 +158,8 @@ def rebuild(net, source, half=True):
         return FB.Tensor.End(b)
 
     def operator(code, ins, outs, otype, opts, name):
-        o = copy_options(b, name, opts) if opts is not None else None
+        custom = b.CreateNumpyVector(np.frombuffer(opts, np.uint8)) if isinstance(opts, bytes) else None
+        o = copy_options(b, name, opts) if opts is not None and custom is None else None
         iv, ov = vec(ins), vec(outs)
         FB.Operator.Start(b)
         FB.Operator.AddOpcodeIndex(b, code)
@@ -164,6 +168,8 @@ def rebuild(net, source, half=True):
         if o is not None:
             FB.Operator.AddBuiltinOptionsType(b, otype)
             FB.Operator.AddBuiltinOptions(b, o)
+        if custom is not None:
+            FB.Operator.AddCustomOptions(b, custom)
         return FB.Operator.End(b)
 
     def opcode(dep, code, version, custom):
@@ -221,6 +227,15 @@ def with_associated_files(flat, source):
     return out.getvalue()
 
 
+def widened(source, first_trainable, factor):
+    """A TFLiteModule of source, final LOGISTIC kept, with the shapes of a --widen run (train/widen.py)."""
+    from prune import tensor_shapes
+    from widen import widen
+    net = TFLiteModule(source).eval()
+    widen(net, tensor_shapes(source), first_trainable, factor)
+    return net
+
+
 def check(state, source, out, images, net=None):
     if net is None:
         net = TFLiteModule(source).eval()
@@ -247,6 +262,11 @@ def main():
         net = model.net.eval()
         out.write_bytes(rebuild(net, source))
         print(f"wrote {out} ({out.stat().st_size} bytes), rebuilt with the thinned shapes of {run}")
+    elif args.get("widen"):
+        net = widened(source, args["freeze_first"], args["widen"])
+        net.params.load_state_dict({k[len(PREFIX):]: v for k, v in state.items()})
+        out.write_bytes(rebuild(net, source))
+        print(f"wrote {out} ({out.stat().st_size} bytes), rebuilt with the widened shapes of {run}")
     else:
         data, n = export(state, source)
         out.write_bytes(data)

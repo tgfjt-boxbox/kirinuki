@@ -8,7 +8,7 @@ Needs the `tflite` package (flatbuffer schema bindings, Apache-2.0) in .venv: pi
 
 usage: .venv/bin/python -I train/tflite_torch.py MODEL.tflite IMAGE...
 compares the module's probabilities (softmax over classes, or the output itself for a 1-channel model) with MediaPipe's
-confidence masks for each 256x256-resized image.
+confidence masks for each image resized to the module's `size` (256 unless set).
 """
 import math
 import sys
@@ -203,7 +203,8 @@ def compare(net, path, images):
     seg = mp.tasks.vision.ImageSegmenter.create_from_options(mp.tasks.vision.ImageSegmenterOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=str(path)), output_confidence_masks=True))
     for p in images:
-        rgb = np.asarray(Image.open(p).convert("RGB").resize((256, 256), Image.BILINEAR))
+        size = getattr(net, "size", 256)
+        rgb = np.asarray(Image.open(p).convert("RGB").resize((size, size), Image.BILINEAR))
         ref = np.stack([np.squeeze(m.numpy_view(), -1) for m in seg.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))).confidence_masks], -1)
         multi = ref.shape[-1] > 1
         # MediaPipe feeds multiclass [-1, 1] and selfie_segmenter [0, 1]; both found by agreement with it (#94).
