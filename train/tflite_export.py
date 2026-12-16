@@ -6,7 +6,7 @@ A --prev-mask run also writes OUT.prev.json, its `prev` conv in the form of npm/
 With images, MediaPipe runs OUT.tflite on each and its confidence masks are compared with the PyTorch run.
 Every trainable weight is a float32 or float16 tensor of the original graph (train/tflite_torch.py keys them by tensor
 index), so the export overwrites each tensor's buffer bytes in place, in the tensor's own type, and leaves the graph,
-shapes, and quantization alone. A --prune or --widen run changes shapes, so its graph is rebuilt instead: the same
+shapes, and quantization alone. A --widen run changes shapes, so its graph is rebuilt instead: the same
 operators, tensors, buffers and metadata, with each tensor's shape and data taken from the module. A --size run is
 written at 256 either way; train/tflite_resize.py takes it to its size.
 """
@@ -23,7 +23,7 @@ import tflite
 import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
-from run import TFLITE, build  # noqa: E402
+from run import TFLITE  # noqa: E402
 from tflite_torch import TFLiteModule, compare  # noqa: E402
 
 PREFIX = "net.params."
@@ -256,13 +256,7 @@ def main():
     args = json.loads((run / "history.json").read_text())["args"]
     source = TFLITE[args["init"]]
     net = None
-    if args.get("prune"):
-        model = build(args)
-        model.load_state_dict(state)
-        net = model.net.eval()
-        out.write_bytes(rebuild(net, source))
-        print(f"wrote {out} ({out.stat().st_size} bytes), rebuilt with the thinned shapes of {run}")
-    elif args.get("widen"):
+    if args.get("widen"):
         net = widened(source, args["freeze_first"], args["widen"])
         net.params.load_state_dict({k[len(PREFIX):]: v for k, v in state.items()})
         out.write_bytes(rebuild(net, source))
