@@ -14,9 +14,10 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-WEIGHT_AXES = {"CONV_2D": (0, 3), "DEPTHWISE_CONV_2D": (3, 3), "TRANSPOSE_CONV": (0, 3)}
+WEIGHT_AXES = {"CONV_2D": (0, 3), "DEPTHWISE_CONV_2D": (3, 3), "TRANSPOSE_CONV": (0, 3),
+               "Convolution2DTransposeBias": (0, 3)}
 PASS = {"RESHAPE", "TRANSPOSE", "SOFTMAX", "SUM", "RESIZE_BILINEAR", "RESIZE_NEAREST_NEIGHBOR", "RELU", "HARD_SWISH",
-        "LOGISTIC"}
+        "LOGISTIC", "AVERAGE_POOL_2D", "MEAN", "MEAN_GLOBAL"}
 
 
 def dequantized(net):
