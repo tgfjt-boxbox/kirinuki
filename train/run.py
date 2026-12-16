@@ -33,6 +33,7 @@ SOURCES = {
     "greenscreen": lambda line: ORG / ".cache/kirinuki/gs/all/frames" / f"{line}.jpg",
     "hpaste2": lambda line: ORG / ".cache/train-data/hpaste2_frames" / f"{line}.jpg",
     "ipn": lambda line: ORG / ".cache/train-data/ipn_frames" / f"{line}.jpg",
+    "commons": lambda line: ORG / ".cache/train-data/commons_frames" / f"{line}.jpg",
 }
 
 
@@ -134,13 +135,19 @@ class MulticlassPerson(nn.Module):
 class SegmenterPerson(nn.Module):
     """selfie_segmenter with trainable weights. Returns the person logit, the input of the graph's final LOGISTIC.
     At another input size the graph's size constants (global pools, RESIZE_BILINEAR sizes) follow it, as
-    train/tflite_resize.py does to the tflite, so the output is size x size."""
+    train/tflite_resize.py does to the tflite, so the output is size x size. With widen, the decoder's channel groups whose
+    weights all come at or after position first_trainable widen by that factor (train/widen.py, #328)."""
 
-    def __init__(self, size=256):
+    def __init__(self, size=256, widen=0.0, first_trainable=0):
         super().__init__()
         self.net = TFLiteModule(TFLITE["selfie_segmenter"])
         assert size % 16 == 0, f"selfie_segmenter takes a multiple of 16, not {size}"
+        if widen:
+            from prune import tensor_shapes
+            from widen import widen as widen_net
+            widen_net(self.net, tensor_shapes(TFLITE["selfie_segmenter"]), first_trainable, widen)
         if size != 256:
+            self.net.size = size
             self.net.ops = [("MEAN_GLOBAL" if n == "AVERAGE_POOL_2D" else n, i, o, opt) for n, i, o, opt in self.net.ops]
             self.net.op_mean_global = lambda a, o: a[0].mean(dim=(1, 2), keepdim=True)
             for n, i, _, _ in self.net.ops:
@@ -159,8 +166,8 @@ class PrevMaskPerson(SegmenterPerson):
     zero at the start, maps it onto the RGB input, the same as a 4th input channel of the first conv. A 3-channel input
     is a first frame: the previous mask is empty."""
 
-    def __init__(self, size=256):
-        super().__init__(size)
+    def __init__(self, size=256, widen=0.0, first_trainable=0):
+        super().__init__(size, widen, first_trainable)
         self.prev = nn.Conv2d(1, 3, 3, padding=1)
         nn.init.zeros_(self.prev.weight)
         nn.init.zeros_(self.prev.bias)
@@ -191,10 +198,12 @@ def fake_prev(y, g, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, real=N
 
 
 def build(args):
+    seg = (args.get("size", 256), args.get("widen", 0.0), args.get("freeze_first", 0))
+    assert not seg[1] or seg[2], "--widen keeps the frozen part's shapes, so it needs --freeze-first"
     if args.get("prev_mask"):
-        return PrevMaskPerson(args.get("size", 256))
+        return PrevMaskPerson(*seg)
     if args.get("init") == "selfie_segmenter":
-        return SegmenterPerson(args.get("size", 256))
+        return SegmenterPerson(*seg)
     return MulticlassPerson() if args.get("init") == "multiclass" else Student(args["width"])
 
 
@@ -225,6 +234,10 @@ def main():
                     help="cosine decays the learning rate from --lr to 0 over all training steps")
     ap.add_argument("--hard-targets", action="store_true",
                     help="cut the teacher probability at 0.5 into 0 or 1 after resizing, so the student does not learn a soft edge")
+    ap.add_argument("--freeze-first", type=int, default=0, help="keep the first N parameter tensors (graph order) at their init")
+    ap.add_argument("--widen", type=float, default=0.0,
+                    help="with --init selfie_segmenter, widen the channel groups after --freeze-first by this factor, output "
+                         "unchanged at the start (train/widen.py, #328)")
     ap.add_argument("--box-weight", type=float, default=1.0, help="multiply the loss inside the teacher's hand boxes by this")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
@@ -260,10 +273,13 @@ def main():
             print(f"previous frames for --self-prev: {int((pt[3] >= 0).sum())}", flush=True)
         print(f"real previous masks: train {int(pt[1].sum())} val {int(pv[1].sum())}", flush=True)
     assert not args.prev_mask or args.init == "selfie_segmenter", "--prev-mask builds on selfie_segmenter"
+    assert not args.widen or args.init == "selfie_segmenter", "--widen builds on selfie_segmenter"
     assert args.init in ("scratch", "selfie_segmenter") or args.size == 256, f"{args.init} takes 256x256 input"
     model = build(vars(args)).to(device)
     params = sum(p.numel() for p in model.parameters())
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    for p in list(model.parameters())[:args.freeze_first]:
+        p.requires_grad_(False)
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr)
     steps = args.epochs * -(-len(xt) // args.batch)
     decay = {"constant": lambda step: 1.0, "cosine": lambda step: 0.5 * (1 + math.cos(math.pi * step / steps))}
     sched = torch.optim.lr_scheduler.LambdaLR(opt, decay[args.schedule])
