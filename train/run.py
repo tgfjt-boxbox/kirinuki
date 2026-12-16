@@ -251,6 +251,9 @@ def main():
                     help="for samples with a <source>_prevframes image, the previous mask is the student's own output on that frame (#292)")
     ap.add_argument("--save-every", type=int, default=0,
                     help="also write the run dir NAME_eK after every K-th epoch, so one run gives the whole epoch curve")
+    ap.add_argument("--resume", default="",
+                    help="continue the run dir that --save-every wrote (NAME_eK) from epoch K+1, with its optimizer, schedule and shuffle state; "
+                         "pass the same arguments as the first call")
     ap.add_argument("--name", default="smoke")
     args = ap.parse_args()
 
@@ -304,7 +307,17 @@ def main():
     history = [{"epoch": 0, "val_bce": val_loss()[0], "val_bce_floor": floor, "val_majority_agreement": majority}]
     print(f"epoch 0 val_bce {history[0]['val_bce']:.4f} floor {floor:.4f} majority_agree {majority:.4f}", flush=True)
     g = torch.Generator().manual_seed(args.seed)
-    for epoch in range(1, args.epochs + 1):
+    start = 1
+    if args.resume:
+        r = torch.load(Path(args.resume) / "resume.pt", map_location=device)
+        model.load_state_dict(torch.load(Path(args.resume) / "student.pt", map_location=device))
+        opt.load_state_dict(r["opt"])
+        sched.load_state_dict(r["sched"])
+        g.set_state(r["gen"].cpu())
+        start = r["epoch"] + 1
+        history = json.loads((Path(args.resume) / "history.json").read_text())["history"]
+        print(f"resumed {args.resume} at epoch {start}", flush=True)
+    for epoch in range(start, args.epochs + 1):
         t = time.time()
         losses = []
         for xb, yb, wb, pb in batches(xt, yt, args.batch, device, True, g, wt, pt):
@@ -341,6 +354,8 @@ def main():
         print(f"epoch {epoch} train_bce {np.mean(losses):.4f} val_bce {vb:.4f} val_agree {va:.4f} {time.time() - t:.1f}s", flush=True)
         if args.save_every and epoch % args.save_every == 0 and epoch < args.epochs:
             save(OUT / f"{args.name}_e{epoch}", model, args, device, params, history)
+            torch.save({"opt": opt.state_dict(), "sched": sched.state_dict(), "gen": g.get_state(), "epoch": epoch},
+                       OUT / f"{args.name}_e{epoch}" / "resume.pt")
 
     save(OUT / args.name, model, args, device, params, history)
 
