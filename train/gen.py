@@ -1,0 +1,144 @@
+"""Generate webcam-style training frames with an Apache-2.0 text-to-image model (#331).
+
+Run through agent/train-mps: `--gen SET START COUNT [BATCH]` writes .cache/train-out/gen/SET/<prefix><index>.jpg (640x480)
+and appends one JSON line per image (index, seed, prompt) to .cache/train-out/gen/SET/manifest.jsonl. SET names a row of SETS.
+Image <index> depends only on SET and <index>, so a stopped run continues by skipping the files that exist.
+The person, clothes and noise seed come from <index> alone, so the same index in two sets shows the same person.
+The model (FLUX.2 klein 4B, Apache-2.0) and its Python packages are read from GEN_ROOT, both outside git.
+"""
+import json
+import os
+import random
+import sys
+import time
+from pathlib import Path
+
+ORG = Path(__file__).resolve().parents[2]
+GEN_ROOT = ORG / ".cache/kirinuki/x40"
+
+PEOPLE = ["young woman", "young man", "middle-aged woman", "middle-aged man", "elderly woman", "elderly man",
+          "teenage girl", "teenage boy", "woman in her thirties", "man in his thirties",
+          "woman with long hair", "man with a beard", "woman with curly hair", "bald man", "woman with short hair",
+          "man with long hair", "woman wearing a hijab", "man wearing glasses", "woman wearing glasses"]
+ORIGINS = ["East Asian", "South Asian", "Black", "white", "Hispanic", "Middle Eastern", "Southeast Asian", "Japanese"]
+CLOTHES = ["a white long-sleeved shirt", "a dark hoodie", "a short-sleeved t-shirt", "a knitted sweater", "a suit jacket",
+           "a plaid shirt", "a sleeveless top", "a loose cardigan", "a striped shirt", "a denim jacket", "a black turtleneck",
+           "a bright red sweatshirt", "a beige blouse", "a grey t-shirt"]
+EXTRAS = ["", "", "", "", "wearing over-ear headphones", "wearing a headset with a microphone", "wearing a baseball cap",
+          "wearing earbuds", "with hair tied back", "wearing a beanie"]
+ROOMS = ["a home office with a bookshelf", "a bedroom", "a living room with a sofa", "a kitchen", "an open-plan office",
+         "a room with a plain white wall", "a room with a window behind, backlit", "a dim room lit by the monitor", "a cluttered desk room",
+         "a meeting room with a whiteboard", "a room with plants and posters", "a wooden-walled room", "a dorm room",
+         "a room with curtains and a lamp", "a garage workshop", "a cafe"]
+LOOKS = ["laptop webcam footage, slightly noisy", "a frame from a video call", "webcam photo, soft indoor light",
+         "low-resolution webcam frame, flat lighting", "a frame from a livestream, sharp", "phone front camera video frame"]
+# (weight, framing, actions)
+WEBCAM = [
+    (30, "upper body, facing the camera", [
+        "showing a peace sign with one hand next to the face", "holding up an open palm toward the camera",
+        "pointing one index finger up", "giving a thumbs up", "making an OK sign with one hand", "waving one hand",
+        "showing the rock gesture with one hand", "holding up two fingers", "holding up three fingers", "showing a fist",
+        "showing both open palms next to the shoulders", "making peace signs with both hands", "raising both arms above the head",
+        "holding up four fingers", "pointing at the camera", "making a stop gesture with one hand"]),
+    (25, "close to the camera, forearms entering the frame from the bottom edge", [
+        "reaching one open hand toward the lens, the hand large in the frame", "holding both hands up close to the camera",
+        "spreading the fingers of one hand right in front of the camera", "gesturing with both hands while talking, hands large in the frame",
+        "counting on the fingers close to the camera", "one forearm with a sleeve crossing the lower corner of the frame, hand raised",
+        "both forearms coming up from the bottom corners of the frame, palms open",
+        "moving one hand quickly in front of the chest, the hand motion-blurred", "clapping the hands in front of the chest",
+        "adjusting the camera with one arm stretched to the edge of the frame"]),
+    (20, "head and shoulders, facing the camera", [
+        "listening quietly", "talking", "smiling", "looking slightly to the side", "resting the chin on one hand",
+        "touching the hair with one hand", "leaning toward the camera", "laughing", "tilting the head", "one hand covering the mouth"]),
+    (15, "upper body, facing the camera", [
+        "holding a coffee mug", "holding a smartphone next to the face", "holding up a book", "holding a water bottle",
+        "holding a pen and a notebook", "showing a small box to the camera", "holding a sheet of paper up", "drinking from a glass",
+        "holding a game controller", "holding a banana", "holding a stuffed toy", "holding a tablet"]),
+    (10, "standing two meters from the camera, body visible down to the knees", [
+        "showing a peace sign with one raised hand", "holding up an open palm", "giving a thumbs up", "pointing one finger up",
+        "making an OK sign", "waving", "arms crossed", "hands on the hips"]),
+]
+
+
+GESTURES = [
+    "showing a peace sign", "showing an open palm", "pointing one index finger up", "holding up two fingers pressed together",
+    "holding up three fingers", "holding up four fingers", "making an OK sign", "showing the rock gesture", "giving a thumbs up",
+    "giving a thumbs down", "holding up a fist", "making a phone-call gesture with thumb and little finger",
+    "making a stop gesture with the palm forward", "holding one finger to the lips", "showing a peace sign with the back of the hand"]
+SIDES = ["with the right hand raised beside the head", "with the left hand raised beside the head",
+         "with one hand raised at shoulder height", "with one hand held in front of the chest", "with both hands raised"]
+DISTANT = [
+    (55, "standing about two meters from the camera, small in the frame, body visible down to the thighs",
+     [f"{g} {s}" for g in GESTURES for s in SIDES]),
+    (45, "sitting on a chair about one and a half meters from the camera, the upper body small in the frame",
+     [f"{g} {s}" for g in GESTURES for s in SIDES]),
+]
+HOME_LOOKS = ["phone front camera selfie, handheld, slightly tilted", "a frame from a video call on a phone",
+              "laptop webcam footage, slightly noisy", "low-resolution webcam frame, flat lighting", "selfie video frame, dim indoor light"]
+HOME_ROOMS = ["a living room, on a sofa with large patterned cushions right behind", "bed, against white pillows and a floral blanket",
+              "the driver's seat of a car, the headrest and side window right behind", "front of floral wallpaper, close to the wall",
+              "bed, leaning on a quilted leather headboard", "an armchair with a knitted blanket over its back",
+              "front of a wardrobe with hanging clothes", "a truck cabin with seats and a curtain behind",
+              "a child's room with toys and stuffed animals right behind", "front of heavy patterned curtains",
+              "a hallway with coats on hooks right behind", "a kitchen, close to a tiled wall with shelves",
+              "front of a carpet hanging on the wall", "a bedroom with a pile of laundry on the bed behind",
+              "the back seat of a car", "a room with a bunk bed and bedding right behind", "front of a wall crowded with framed pictures",
+              "a sofa bed with a fur throw and pillows", "a balcony with laundry hanging behind", "a room with a large plush toy on the sofa behind"]
+HOME = [
+    (70, "head and shoulders, close to the camera, the background close behind", [
+        "with a neutral face", "smiling", "with the mouth open in surprise", "frowning", "with the eyes closed", "looking at the camera",
+        "looking away", "talking", "yawning", "raising the eyebrows"]),
+    (30, "upper body, close to the camera, the background close behind", [
+        "with a neutral face", "smiling", "resting the head on one hand", "holding the phone at arm's length", "waving one hand",
+        "showing a peace sign", "arms crossed", "scratching the head"]),
+]
+# set name -> (file prefix, scenes, rooms, looks)
+SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS)}
+
+
+def prompt(name, index):
+    _, scenes, rooms, looks = SETS[name]
+    rng = random.Random(index)
+    _, framing, actions = rng.choices(scenes, weights=[s[0] for s in scenes])[0]
+    who = rng.choice(PEOPLE)
+    origin = rng.choice(ORIGINS)
+    article = "an" if origin[0] in "AEIOU" else "a"
+    extra = rng.choice(EXTRAS)
+    return (f"{rng.choice(looks)}. {article} {origin} {who} in {rng.choice(CLOTHES)}{', ' + extra if extra else ''}, {framing}, "
+            f"{rng.choice(actions)}, in {rng.choice(rooms)}. Natural skin, realistic hands with five fingers, candid, unposed.")
+
+
+def main(argv):
+    name, start, count = argv[0], int(argv[1]), int(argv[2])
+    batch = int(argv[3]) if len(argv) > 3 else 4
+    prefix = SETS[name][0]
+    out = ORG / ".cache/train-out/gen" / name
+    out.mkdir(parents=True, exist_ok=True)
+    todo = [i for i in range(start, start + count) if not (out / f"{prefix}{i:05d}.jpg").exists()]
+    if not todo:
+        print("nothing to do", flush=True)
+        return
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["USE_HUB_KERNELS"] = "NO"
+    sys.path.append(str(GEN_ROOT / "site"))
+    import torch
+    from diffusers import Flux2KleinPipeline
+
+    t0 = time.time()
+    pipe = Flux2KleinPipeline.from_pretrained(GEN_ROOT / "model", dtype=torch.bfloat16).to("mps")
+    pipe.set_progress_bar_config(disable=True)
+    print(f"loaded {time.time() - t0:.0f}s, {len(todo)} to do", flush=True)
+    for k in range(0, len(todo), batch):
+        idx = todo[k:k + batch]
+        prompts = [prompt(name, i) for i in idx]
+        gens = [torch.Generator("cpu").manual_seed(i) for i in idx]
+        images = pipe(prompt=prompts, height=480, width=640, num_inference_steps=4, guidance_scale=1.0, generator=gens).images
+        with open(out / "manifest.jsonl", "a") as f:
+            for i, p, im in zip(idx, prompts, images):
+                im.save(out / f"{prefix}{i:05d}.jpg", quality=92)
+                f.write(json.dumps({"index": i, "seed": i, "prompt": p}) + "\n")
+                f.flush()
+        done = k + len(idx)
+        if done % 40 < batch:
+            print(f"{done}/{len(todo)} {(time.time() - t0) / done:.2f}s/image", flush=True)
+    print("done", flush=True)
