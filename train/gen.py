@@ -3,6 +3,7 @@
 Run through agent/train-mps: `--gen SET START COUNT [BATCH]` writes .cache/train-out/gen/SET/<prefix><index>.jpg (640x480)
 and appends one JSON line per image (index, seed, prompt) to .cache/train-out/gen/SET/manifest.jsonl. SET names a row of SETS.
 Image <index> depends only on SET and <index>, so a stopped run continues by skipping the files that exist.
+The person, clothes and noise seed come from <index> alone, so the same index in two sets shows the same person.
 The model (FLUX.2 klein 4B, Apache-2.0) and its Python packages are read from GEN_ROOT, both outside git.
 """
 import json
@@ -136,6 +137,7 @@ def main(argv):
             for i, p, im in zip(idx, prompts, images):
                 im.save(out / f"{prefix}{i:05d}.jpg", quality=92)
                 f.write(json.dumps({"index": i, "seed": i, "prompt": p}) + "\n")
+                f.flush()
         done = k + len(idx)
         if done % 40 < batch:
             print(f"{done}/{len(todo)} {(time.time() - t0) / done:.2f}s/image", flush=True)
