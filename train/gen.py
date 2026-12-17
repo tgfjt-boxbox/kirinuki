@@ -72,25 +72,45 @@ DISTANT = [
     (45, "sitting on a chair about one and a half meters from the camera, the upper body small in the frame",
      [f"{g} {s}" for g in GESTURES for s in SIDES]),
 ]
-# set name -> (file prefix, scenes)
-SETS = {"webcam": ("g", WEBCAM), "distant": ("d", DISTANT)}
+HOME_LOOKS = ["phone front camera selfie, handheld, slightly tilted", "a frame from a video call on a phone",
+              "laptop webcam footage, slightly noisy", "low-resolution webcam frame, flat lighting", "selfie video frame, dim indoor light"]
+HOME_ROOMS = ["a living room, on a sofa with large patterned cushions right behind", "bed, against white pillows and a floral blanket",
+              "the driver's seat of a car, the headrest and side window right behind", "front of floral wallpaper, close to the wall",
+              "bed, leaning on a quilted leather headboard", "an armchair with a knitted blanket over its back",
+              "front of a wardrobe with hanging clothes", "a truck cabin with seats and a curtain behind",
+              "a child's room with toys and stuffed animals right behind", "front of heavy patterned curtains",
+              "a hallway with coats on hooks right behind", "a kitchen, close to a tiled wall with shelves",
+              "front of a carpet hanging on the wall", "a bedroom with a pile of laundry on the bed behind",
+              "the back seat of a car", "a room with a bunk bed and bedding right behind", "front of a wall crowded with framed pictures",
+              "a sofa bed with a fur throw and pillows", "a balcony with laundry hanging behind", "a room with a large plush toy on the sofa behind"]
+HOME = [
+    (70, "head and shoulders, close to the camera, the background close behind", [
+        "with a neutral face", "smiling", "with the mouth open in surprise", "frowning", "with the eyes closed", "looking at the camera",
+        "looking away", "talking", "yawning", "raising the eyebrows"]),
+    (30, "upper body, close to the camera, the background close behind", [
+        "with a neutral face", "smiling", "resting the head on one hand", "holding the phone at arm's length", "waving one hand",
+        "showing a peace sign", "arms crossed", "scratching the head"]),
+]
+# set name -> (file prefix, scenes, rooms, looks)
+SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS)}
 
 
-def prompt(scenes, index):
+def prompt(name, index):
+    _, scenes, rooms, looks = SETS[name]
     rng = random.Random(index)
     _, framing, actions = rng.choices(scenes, weights=[s[0] for s in scenes])[0]
     who = rng.choice(PEOPLE)
     origin = rng.choice(ORIGINS)
     article = "an" if origin[0] in "AEIOU" else "a"
     extra = rng.choice(EXTRAS)
-    return (f"{rng.choice(LOOKS)}. {article} {origin} {who} in {rng.choice(CLOTHES)}{', ' + extra if extra else ''}, {framing}, "
-            f"{rng.choice(actions)}, in {rng.choice(ROOMS)}. Natural skin, realistic hands with five fingers, candid, unposed.")
+    return (f"{rng.choice(looks)}. {article} {origin} {who} in {rng.choice(CLOTHES)}{', ' + extra if extra else ''}, {framing}, "
+            f"{rng.choice(actions)}, in {rng.choice(rooms)}. Natural skin, realistic hands with five fingers, candid, unposed.")
 
 
 def main(argv):
     name, start, count = argv[0], int(argv[1]), int(argv[2])
     batch = int(argv[3]) if len(argv) > 3 else 4
-    prefix, scenes = SETS[name]
+    prefix = SETS[name][0]
     out = ORG / ".cache/train-out/gen" / name
     out.mkdir(parents=True, exist_ok=True)
     todo = [i for i in range(start, start + count) if not (out / f"{prefix}{i:05d}.jpg").exists()]
@@ -109,7 +129,7 @@ def main(argv):
     print(f"loaded {time.time() - t0:.0f}s, {len(todo)} to do", flush=True)
     for k in range(0, len(todo), batch):
         idx = todo[k:k + batch]
-        prompts = [prompt(scenes, i) for i in idx]
+        prompts = [prompt(name, i) for i in idx]
         gens = [torch.Generator("cpu").manual_seed(i) for i in idx]
         images = pipe(prompt=prompts, height=480, width=640, num_inference_steps=4, guidance_scale=1.0, generator=gens).images
         with open(out / "manifest.jsonl", "a") as f:
