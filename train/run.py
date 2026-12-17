@@ -368,4 +368,8 @@ def save(out, model, args, device, params, history):
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--gen"]:
+        import gen
+        gen.main(sys.argv[2:])
+    else:
+        main()
