@@ -92,19 +92,49 @@ HOME = [
         "with a neutral face", "smiling", "resting the head on one hand", "holding the phone at arm's length", "waving one hand",
         "showing a peace sign", "arms crossed", "scratching the head"]),
 ]
-# set name -> (file prefix, scenes, rooms, looks)
-SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS)}
+PALMS = [
+    (60, "very close to the camera, both hands large at the left and right edges of the frame, cut off by the frame edges", [
+        "raising both open palms beside the face, wrists and forearms reaching the bottom edge",
+        "holding both spread hands up at the sides of the face, the forearms entering from the bottom corners",
+        "showing both palms to the lens, one hand touching the side edge of the frame",
+        "raising both hands with the fingers spread, the hands as large as the face",
+        "waving both hands next to the head, the forearms bare"]),
+    (40, "close to the camera, one hand large at the edge of the frame, cut off by the frame edge", [
+        "raising one open palm beside the face, the forearm reaching the bottom corner",
+        "holding one spread hand near the side edge of the frame, the wrist cut off by the bottom edge",
+        "showing a peace sign with a large hand at the frame edge", "pointing up with a large hand at the frame edge"]),
+]
+BIG = [
+    (35, "very close to the camera, one hand very large in the frame", [
+        "pointing at the lens with the index finger", "showing a fist to the lens", "giving a thumbs up right in front of the lens",
+        "making an OK sign in front of the lens", "showing the back of the hand", "reaching toward the lens with the fingers curled",
+        "holding up two fingers in front of the face", "covering half of the face with one open hand", "pinching the fingers in front of the lens"]),
+    (35, "close to the camera, both hands large in the frame", [
+        "making a heart shape with both hands", "both fists raised beside the face", "interlocking the fingers in front of the chin",
+        "both hands framing the face", "crossing both forearms in front of the chest", "both hands reaching toward the camera",
+        "counting on the fingers of both hands", "pressing both palms together in front of the chest"]),
+    (30, "close to the camera, a large hand entering from the bottom or side edge of the frame, cut off by the edge", [
+        "raising a hand from the bottom edge with the fingers spread", "a hand swiping across the frame, slightly motion-blurred",
+        "a forearm crossing the frame diagonally from the corner", "waving a large hand at the side edge of the frame",
+        "showing a peace sign from the bottom corner"]),
+]
+PALM_CLOTHES = ["a short-sleeved t-shirt", "a sleeveless top", "a grey sweatshirt with the sleeves pushed up", "a tank top",
+                "a white crew-neck sweatshirt with rolled-up sleeves", "a polo shirt", "a short-sleeved shirt"]
+# set name -> (file prefix, scenes, rooms, looks[, clothes])
+SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS),
+        "palms": ("p", PALMS, ROOMS, LOOKS, PALM_CLOTHES), "bighands": ("k", BIG, ROOMS, LOOKS)}
 
 
 def prompt(name, index):
-    _, scenes, rooms, looks = SETS[name]
+    _, scenes, rooms, looks, *clothes = SETS[name]
+    clothes = clothes[0] if clothes else CLOTHES
     rng = random.Random(index)
     _, framing, actions = rng.choices(scenes, weights=[s[0] for s in scenes])[0]
     who = rng.choice(PEOPLE)
     origin = rng.choice(ORIGINS)
     article = "an" if origin[0] in "AEIOU" else "a"
     extra = rng.choice(EXTRAS)
-    return (f"{rng.choice(looks)}. {article} {origin} {who} in {rng.choice(CLOTHES)}{', ' + extra if extra else ''}, {framing}, "
+    return (f"{rng.choice(looks)}. {article} {origin} {who} in {rng.choice(clothes)}{', ' + extra if extra else ''}, {framing}, "
             f"{rng.choice(actions)}, in {rng.choice(rooms)}. Natural skin, realistic hands with five fingers, candid, unposed.")
 
 
