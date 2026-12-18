@@ -92,19 +92,35 @@ HOME = [
         "with a neutral face", "smiling", "resting the head on one hand", "holding the phone at arm's length", "waving one hand",
         "showing a peace sign", "arms crossed", "scratching the head"]),
 ]
-# set name -> (file prefix, scenes, rooms, looks)
-SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS)}
+PALMS = [
+    (60, "very close to the camera, both hands large at the left and right edges of the frame, cut off by the frame edges", [
+        "raising both open palms beside the face, wrists and forearms reaching the bottom edge",
+        "holding both spread hands up at the sides of the face, the forearms entering from the bottom corners",
+        "showing both palms to the lens, one hand touching the side edge of the frame",
+        "raising both hands with the fingers spread, the hands as large as the face",
+        "waving both hands next to the head, the forearms bare"]),
+    (40, "close to the camera, one hand large at the edge of the frame, cut off by the frame edge", [
+        "raising one open palm beside the face, the forearm reaching the bottom corner",
+        "holding one spread hand near the side edge of the frame, the wrist cut off by the bottom edge",
+        "showing a peace sign with a large hand at the frame edge", "pointing up with a large hand at the frame edge"]),
+]
+PALM_CLOTHES = ["a short-sleeved t-shirt", "a sleeveless top", "a grey sweatshirt with the sleeves pushed up", "a tank top",
+                "a white crew-neck sweatshirt with rolled-up sleeves", "a polo shirt", "a short-sleeved shirt"]
+# set name -> (file prefix, scenes, rooms, looks[, clothes])
+SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS),
+        "palms": ("p", PALMS, ROOMS, LOOKS, PALM_CLOTHES)}
 
 
 def prompt(name, index):
-    _, scenes, rooms, looks = SETS[name]
+    _, scenes, rooms, looks, *clothes = SETS[name]
+    clothes = clothes[0] if clothes else CLOTHES
     rng = random.Random(index)
     _, framing, actions = rng.choices(scenes, weights=[s[0] for s in scenes])[0]
     who = rng.choice(PEOPLE)
     origin = rng.choice(ORIGINS)
     article = "an" if origin[0] in "AEIOU" else "a"
     extra = rng.choice(EXTRAS)
-    return (f"{rng.choice(looks)}. {article} {origin} {who} in {rng.choice(CLOTHES)}{', ' + extra if extra else ''}, {framing}, "
+    return (f"{rng.choice(looks)}. {article} {origin} {who} in {rng.choice(clothes)}{', ' + extra if extra else ''}, {framing}, "
             f"{rng.choice(actions)}, in {rng.choice(rooms)}. Natural skin, realistic hands with five fingers, candid, unposed.")
 
 
