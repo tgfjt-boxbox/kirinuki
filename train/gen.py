@@ -120,9 +120,17 @@ BIG = [
 ]
 PALM_CLOTHES = ["a short-sleeved t-shirt", "a sleeveless top", "a grey sweatshirt with the sleeves pushed up", "a tank top",
                 "a white crew-neck sweatshirt with rolled-up sleeves", "a polo shirt", "a short-sleeved shirt"]
+BLEND_ROOMS = ["front of a plain white wall, the clothes also white", "front of a black wall, the clothes also black",
+               "a dim room, the clothes black and fading into the shadows", "front of a beige wall, the clothes also beige",
+               "front of a grey wall, the clothes also grey", "front of a dark brown wood bookshelf, the clothes also dark brown",
+               "a room backlit by a bright window that washes out the edges of the hair and shoulders", "front of a navy curtain, the clothes also navy",
+               "front of a cream sofa, the clothes also cream", "a dark car interior at night, the clothes also black",
+               "front of a dark green wall, the clothes also dark green", "front of a light blue wall, the clothes also light blue"]
+BLEND_CLOTHES = ["plain clothes", "a plain long-sleeved top", "a plain sweater", "a plain t-shirt"]
 # set name -> (file prefix, scenes, rooms, looks[, clothes])
 SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS),
-        "palms": ("p", PALMS, ROOMS, LOOKS, PALM_CLOTHES), "bighands": ("k", BIG, ROOMS, LOOKS)}
+        "palms": ("p", PALMS, ROOMS, LOOKS, PALM_CLOTHES), "bighands": ("k", BIG, ROOMS, LOOKS),
+        "blend": ("b", WEBCAM, BLEND_ROOMS, LOOKS, BLEND_CLOTHES)}
 
 
 def prompt(name, index):
