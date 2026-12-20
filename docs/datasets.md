@@ -27,6 +27,7 @@
 | 公開素材 `office-peace.png` | 目で見る確認用 | ChatGPT で生成した画像 | OpenAI の利用規約に "you ... own the Output. We hereby assign to you all our right, title, and interest, if any, in and to Output" | なし | 使う | https://openai.com/policies/row-terms-of-use/（Effective: January 1, 2026） |
 | FLUX.2 klein 4B（`black-forest-labs/FLUX.2-klein-4B`、リビジョン `e7b7dc27`）で生成した画像 | 学習の画像（#331）。プロンプトと種は `train/gen.py` が 1 枚ずつ記録する | モデルは Apache 2.0 | モデルカードに `license: apache-2.0`、"Open weights available for commercial use under the Apache 2.0 license"。Apache 2.0 は出力に条件を付けない。同じ系列の 9B は非商用なので使わない | なし（モデルを再配布するときだけライセンス文を付ける。画像は自分で作ったものとして扱う） | 使う。生成モデルの学習データの出どころは確かめられない（#331 に書いた） | https://huggingface.co/black-forest-labs/FLUX.2-klein-4B （2026-12-18 に確認） |
 
+- 生成した画像の正解は `train/teacher.py`（先生 `zr75`、#335）が付ける。使うモデルは selfie_segmenter・selfie_multiclass・HandLandmarker（どれも Apache-2.0）だけで、微調整しない
 - HaGRID 2.0 で出していた指の生存率は、v1 で測り直した（`docs/baselines.md`）。2.0 の画像を取るスクリプトは v1 に置き換えた
 - v1 のミラーは train_val 分割から取っている。v1 を学習に使う段になったら、評価に使った名前（`data/hagrid_v1/peace_300.txt` と、#37 の `palm_100.txt`、`one_100.txt`、`two_up_100.txt`、`ok_100.txt`、`rock_100.txt`）を学習から外す
 - 種・エポック・レシピを選ぶときは、学習にも評価にも使わない選択用の一覧（`select_peace_300.txt`、`select_palm_300.txt`、#78）で選ぶ。`peace_300` と `palm_300` は、選んだあとの報告にだけ使う。選択用の一覧は `scripts/select_list.py` が作り、`scripts/train_list.py` は学習の一覧からこれも外す
