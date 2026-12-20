@@ -1,17 +1,16 @@
 kirinuki のコード（このパッケージの js）は MIT License。全文は LICENSE にある。
 
-同梱するモデル kirinuki.tflite（249,537 バイト、入力 384×384）は CC BY-SA 4.0。
-  https://creativecommons.org/licenses/by-sa/4.0/
-  Google の selfie_segmenter（Apache License 2.0、全文は LICENSE-Apache-2.0.txt。モデルカード「MediaPipe Selfie Segmentation」2021-05-06）を初期値にした。
+同梱するモデル kirinuki.tflite（249,537 バイト、入力 384×384）は Apache License 2.0。全文は LICENSE-Apache-2.0.txt。
+  Google の selfie_segmenter（Apache License 2.0。モデルカード「MediaPipe Selfie Segmentation」2021-05-06）を初期値にした。
   変更: 重みを微調整し、入力と出力の大きさを 256×256 から 384×384 に書き換えた。
-  学習に使ったデータ: EasyPortrait（https://github.com/hukenovs/easyportrait 、BY-SA 相当の独自ライセンス）、
-  HaGRID v1（https://github.com/hukenovs/hagrid 、同じ形式のライセンス）。
-  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-13-hyb8-seeds の再現の手順（学習の名前 hyb8bw4_384_s0）。
-  HaGRID の手を EasyPortrait の画像に貼った見本も、この2つのデータだけから作った。
-  学習の目標の一部に、元の selfie_segmenter の出力と、MediaPipe HandLandmarker（Apache License 2.0）が見つけた手の位置を使った。
+  学習の画像: FLUX.2 klein 4B（https://huggingface.co/black-forest-labs/FLUX.2-klein-4B 、Apache License 2.0）で生成した 8,400 枚だけ。
+  学習の目標: selfie_segmenter、selfie_multiclass_256x256、MediaPipe HandLandmarker（どれも Apache License 2.0）の出力から作った。
+  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75 の再現の手順（学習の名前 gzr75_384_s2）。
 
 同梱する動画用のモデル kirinuki-video.tflite（249,537 バイト、入力 384×384）と kirinuki-video.json（前のフレームの出力を読む畳み込みの重み）は CC BY-SA 4.0。
-  上の kirinuki.tflite と同じ初期値、同じデータに加えて、IPN Hand（https://github.com/GibranBenitez/IPN-hand 、CC BY 4.0、
+  Google の selfie_segmenter（Apache License 2.0）を初期値にした。変更: 重みを微調整し、入力と出力の大きさを 384×384 に書き換え、前のフレームの出力を読む畳み込みを足した。
+  学習に使ったデータ: EasyPortrait（https://github.com/hukenovs/easyportrait 、BY-SA 相当の独自ライセンス）、
+  HaGRID v1（https://github.com/hukenovs/hagrid 、同じ形式のライセンス）、IPN Hand（https://github.com/GibranBenitez/IPN-hand 、CC BY 4.0、
   Benitez-Garcia et al., "IPN Hand: A Video Dataset and Benchmark for Real-Time Continuous Hand Gesture Recognition", ICPR 2020）の
   train の組の動画から取ったフレームで学習した。
   学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-video の再現の手順（学習の名前 selfp8bw4_384_s2）。
