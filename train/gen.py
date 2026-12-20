@@ -141,7 +141,7 @@ BLEND_CLOTHES = ["plain clothes", "a plain long-sleeved top", "a plain sweater",
 # set name -> (file prefix, scenes, rooms, looks[, clothes])
 SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS),
         "palms": ("p", PALMS, ROOMS, LOOKS, PALM_CLOTHES), "bighands": ("k", BIG, ROOMS, LOOKS),
-        "blend": ("b", WEBCAM, BLEND_ROOMS, LOOKS, BLEND_CLOTHES), "far": ("f", FAR, ROOMS, LOOKS)}
+        "blend": ("b", WEBCAM, BLEND_ROOMS, LOOKS, BLEND_CLOTHES), "far": ("r", FAR, ROOMS, LOOKS)}
 
 
 def prompt(name, index):

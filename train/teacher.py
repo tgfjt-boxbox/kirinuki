@@ -11,7 +11,7 @@ PyTorch ports at 256 with no fine-tuning. For each frame:
 
 usage (from kirinuki/): .venv/bin/python -I train/teacher.py NAME K N
 labels shard K of N of .cache/train-out/gen/NAME/[a-z]*.jpg (train/gen.py) and writes, under .cache/train-data/:
-commons_frames/<id>.jpg, commons_teacher_zr75/<id>.png (person probability) and commons_teacher_zr75_box/<id>.png
+commons_frames/<id>.jpg (stops if <id>.jpg holds another image), commons_teacher_zr75/<id>.png (person probability) and commons_teacher_zr75_box/<id>.png
 (255 inside each hand box grown 1.3x, for --box-weight). Train on them with run.py --data commons:LIST --teacher teacher_zr75.
 """
 import sys
@@ -93,9 +93,12 @@ def main():
         if idx % n != k or (te / f"{f.stem}.png").exists():
             continue
         a = np.asarray(Image.open(f).convert("RGB"))
+        frame = fr / f"{f.stem}.jpg"
+        if frame.exists() and np.abs(np.asarray(Image.open(frame).convert("RGB"), np.int16) - a).mean() > 2:
+            sys.exit(f"{frame} is another image than {f}: give the set a prefix that no other source in commons_frames uses")
         t, bx = teach(a)
-        if not (fr / f"{f.stem}.jpg").exists():
-            Image.fromarray(a).save(fr / f"{f.stem}.jpg", quality=92)
+        if not frame.exists():
+            Image.fromarray(a).save(frame, quality=92)
         Image.fromarray(t).save(te / f"{f.stem}.png")
         Image.fromarray(bx).save(bxd / f"{f.stem}.png")
         done += 1
