@@ -30,16 +30,16 @@ const kirinuki = await createKirinuki(canvas, { video: true });
 
 | 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
 | --- | --- | --- | --- |
-| 既定 | 0.965 | 0.986 | 5.3 / 9.8 ms |
-| `video: true` | **0.976** | 0.986 | 5.3 / 10.5 ms（場面の切り替えの判定を含む） |
+| 既定 | 0.967 | 0.986 | 5.3 / 9.6 ms |
+| `video: true` | **0.976** | 0.986 | 5.4 / 10.9 ms（場面の切り替えの判定を含む） |
 
 - 1つのインスタンスには、1つの映像のフレームを順に渡す。作った直後は前のフレームがないものとして始まる。別の映像に切り替えるときは作り直す
-- 前のフレームから画面が大きく変わったとき（人が入れ替わる、場面が切り替わる）は、前の出力を読まずに最初のフレームと同じように推定する。32×24 に縮めた灰色の画素の差の平均が 0.06 を越えたときで、手がとても近い動画 2 本ではこれが一度も起きない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-scene-reset
-- 静止画や、互いに関係のない画像には使わない。前のフレームがないときの正確さは、既定の重みより少し低い
-- 学習に使っていない人の写真を動かした連続（EasyPortrait、2 つの標本で 7,200 フレーム）では、平均の IoU が既定の重みと同じか低い（差は +0.000〜−0.014）。人が入れ替わった直後の 4 フレームは、既定の重みの 0.947〜0.951 に対して 0.938〜0.954。この連続には両手が体の前を横切る場面がないので、`video: true` の得は出ない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-scene-reset と https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-ep-sequence
+- 前のフレームから画面が大きく変わったとき（人が入れ替わる、場面が切り替わる）は、前の出力を読まずに最初のフレームと同じように推定する。32×24 に縮めた灰色の画素の差の平均が 0.06 を越えたときで、手がとても近い動画 2 本ではこれが一度も起きない
+- 静止画や、互いに関係のない画像には使わない
+- 既定の重みを 2026-12-20 に替えた。人が入れ替わる連続での、今の既定の重みとの比べ直しはまだしていない（#338）
 - 指は既定の重みより少し消えやすい（手がとても近い 2 本の動画の 929 本のうち 100% に対して 98.9% が残る）。輪郭の誤差も既定の重みより大きい
 - 同じ作り方で学んだ4つの重みの平均では、この場面は 0.939、指は 97.0%。既定の重みの作り方の4つの平均（0.964 と 100%）より低い。同梱したのは4つの中で一番良かった1つ。動画用の重みは、まだ前の作り方の既定の重みに合わせて学んだもの
-- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-video
+- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
 
 ## GPU が使えないとき
 
@@ -50,12 +50,10 @@ CPU の経路では、推論を LiteRT.js の WASM、合成を 2D の canvas で
 
 | 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
 | --- | --- | --- |
-| GPU の経路（WebGPU） | 0.9 / 1.2 ms | 1 |
-| CPU の経路（WebGL と GPU を切った Chrome） | 11.6 / 12.4 ms | 0.9965 |
+| GPU の経路（WebGPU） | 0.8 / 1.1 ms | 1 |
+| CPU の経路（WebGL と GPU を切った Chrome） | 8.0 / 8.4 ms | 0.9964 |
 
-この表は、同じ形の前の重み（2026-12-14）で測った。
-
-CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-webgpu
+CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
 
 ## selfie_segmenter と同じ 250 KB で、指を残す
 
@@ -91,7 +89,7 @@ const person = result.confidenceMasks[0].getAsFloat32Array();  // 人の確率
 result.close();                                                // マスクを使い終えたら毎フレーム解放する
 ```
 
-0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 100% になり、`segmentForVideo` の p95 は 10.0 ms から 15.5 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-mediapipe-dropin 、今の重みの数字は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
+0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 100% になり、`segmentForVideo` の p95 は 10.0 ms から 15.5 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
 
 ### 苦手な場面
 
@@ -99,7 +97,7 @@ result.close();                                                // マスクを�
 
 ### 測り方
 
-3つのモデルを同じ条件で比べるため、処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。このパッケージの WebGPU の経路でも、手がとても近い動画での正確さは同じだった（前の重みで人物 IoU 0.9789 対 0.9786、2026-12-14-npm-webgpu）。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
+3つのモデルを同じ条件で比べるため、処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。このパッケージの経路で順に流したときの正確さは、「動画では `video: true`」の表にある。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
 
 - kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
 - selfie_segmenter と multiclass の処理時間: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model
