@@ -1,11 +1,14 @@
 """Generate webcam-style training frames with an Apache-2.0 text-to-image model (#331).
 
-Run through agent/train-mps: `--gen SET START COUNT [BATCH]` writes .cache/train-out/gen/SET/<prefix><index>.jpg (640x480)
+Run through agent/train-mps: `--gen SET START COUNT [BATCH [CHUNK]]` writes .cache/train-out/gen/SET/<prefix><index>.jpg (640x480)
 and appends one JSON line per image (index, seed, prompt) to .cache/train-out/gen/SET/manifest.jsonl. SET names a row of SETS.
 Image <index> depends only on SET and <index>, so a stopped run continues by skipping the files that exist.
 The person, clothes and noise seed come from <index> alone, so the same index in two sets shows the same person.
+With CHUNK, the text encoder and the transformer (7.5 GB each) are never in memory together: the prompts of CHUNK images
+are encoded, the encoder is dropped, and the transformer generates them. This halves the peak for a machine short on memory.
 The model (FLUX.2 klein 4B, Apache-2.0) and its Python packages are read from GEN_ROOT, both outside git.
 """
+import gc
 import json
 import os
 import random
@@ -171,20 +174,41 @@ def main(argv):
     from diffusers import Flux2KleinPipeline
 
     t0 = time.time()
-    pipe = Flux2KleinPipeline.from_pretrained(GEN_ROOT / "model", dtype=torch.bfloat16).to("mps")
-    pipe.set_progress_bar_config(disable=True)
-    print(f"loaded {time.time() - t0:.0f}s, {len(todo)} to do", flush=True)
-    for k in range(0, len(todo), batch):
-        idx = todo[k:k + batch]
-        prompts = [prompt(name, i) for i in idx]
-        gens = [torch.Generator("cpu").manual_seed(i) for i in idx]
-        images = pipe(prompt=prompts, height=480, width=640, num_inference_steps=4, guidance_scale=1.0, generator=gens).images
-        with open(out / "manifest.jsonl", "a") as f:
-            for i, p, im in zip(idx, prompts, images):
-                im.save(out / f"{prefix}{i:05d}.jpg", quality=92)
-                f.write(json.dumps({"index": i, "seed": i, "prompt": p}) + "\n")
-                f.flush()
-        done = k + len(idx)
-        if done % 40 < batch:
-            print(f"{done}/{len(todo)} {(time.time() - t0) / done:.2f}s/image", flush=True)
+    chunk = int(argv[4]) if len(argv) > 4 else len(todo)
+    load = lambda **skip: Flux2KleinPipeline.from_pretrained(GEN_ROOT / "model", dtype=torch.bfloat16, **skip).to("mps")
+    pipe = None if len(argv) > 4 else load()
+    done = 0
+    for c in range(0, len(todo), chunk):
+        part = todo[c:c + chunk]
+        embeds = {}
+        if len(argv) > 4:
+            pipe = load(transformer=None, vae=None)
+            with torch.no_grad():
+                for k in range(0, len(part), batch):
+                    idx = part[k:k + batch]
+                    embeds[idx[0]] = pipe.encode_prompt([prompt(name, i) for i in idx], device="mps")[0].cpu()
+            del pipe
+            gc.collect()
+            torch.mps.empty_cache()
+            pipe = load(text_encoder=None, tokenizer=None)
+        pipe.set_progress_bar_config(disable=True)
+        print(f"loaded {time.time() - t0:.0f}s, {len(todo) - done} to do", flush=True)
+        for k in range(0, len(part), batch):
+            idx = part[k:k + batch]
+            prompts = [prompt(name, i) for i in idx]
+            gens = [torch.Generator("cpu").manual_seed(i) for i in idx]
+            text = {"prompt_embeds": embeds[idx[0]].to("mps")} if embeds else {"prompt": prompts}
+            images = pipe(**text, height=480, width=640, num_inference_steps=4, guidance_scale=1.0, generator=gens).images
+            with open(out / "manifest.jsonl", "a") as f:
+                for i, p, im in zip(idx, prompts, images):
+                    im.save(out / f"{prefix}{i:05d}.jpg", quality=92)
+                    f.write(json.dumps({"index": i, "seed": i, "prompt": p}) + "\n")
+                    f.flush()
+            done += len(idx)
+            if done % 40 < batch:
+                print(f"{done}/{len(todo)} {(time.time() - t0) / done:.2f}s/image", flush=True)
+        if len(argv) > 4:
+            del pipe
+            gc.collect()
+            torch.mps.empty_cache()
     print("done", flush=True)
