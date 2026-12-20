@@ -92,6 +92,14 @@ HOME = [
         "with a neutral face", "smiling", "resting the head on one hand", "holding the phone at arm's length", "waving one hand",
         "showing a peace sign", "arms crossed", "scratching the head"]),
 ]
+FAR = [
+    (50, "seen in a wide-angle shot of a large hall, the whole body tiny in the frame, far from the camera, lots of empty floor and ceiling around",
+     [f"{g} {s}" for g in GESTURES for s in SIDES]),
+    (30, "seen from far away across a big open-plan office, the whole body tiny in the frame, about six meters from the camera",
+     [f"{g} {s}" for g in GESTURES for s in SIDES]),
+    (20, "one of three people standing far away at the back of a wide room, all tiny in the frame",
+     [f"{g} {s}" for g in GESTURES for s in SIDES]),
+]
 PALMS = [
     (60, "very close to the camera, both hands large at the left and right edges of the frame, cut off by the frame edges", [
         "raising both open palms beside the face, wrists and forearms reaching the bottom edge",
@@ -130,7 +138,7 @@ BLEND_CLOTHES = ["plain clothes", "a plain long-sleeved top", "a plain sweater",
 # set name -> (file prefix, scenes, rooms, looks[, clothes])
 SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS),
         "palms": ("p", PALMS, ROOMS, LOOKS, PALM_CLOTHES), "bighands": ("k", BIG, ROOMS, LOOKS),
-        "blend": ("b", WEBCAM, BLEND_ROOMS, LOOKS, BLEND_CLOTHES)}
+        "blend": ("b", WEBCAM, BLEND_ROOMS, LOOKS, BLEND_CLOTHES), "far": ("f", FAR, ROOMS, LOOKS)}
 
 
 def prompt(name, index):
