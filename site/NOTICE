@@ -4,7 +4,7 @@
   変更はしていない。推論（GPU では WebGPU、GPU が使えないときは WASM）に使う。npm のパッケージには LICENSE ファイルが入っていないため、package.json の "license" に従って全文をここに置く。
   配置: bench/browser/vendor/litertjs/
   出典: https://www.npmjs.com/package/@litertjs/core
-- kirinuki.tflite（kirinuki のモデル）は Apache License 2.0。kirinuki-video.tflite・kirinuki-video.json（動画用。デモはこちらを使う）は CC BY-SA 4.0。出典と学習のデータは npm/NOTICE
+- kirinuki.tflite（kirinuki のモデル）と kirinuki-video.tflite・kirinuki-video.json（動画用。デモはこちらを使う）は Apache License 2.0。出典と学習のデータは npm/NOTICE
   配置: npm/
 
 kirinuki 自体のコード（demo/ と npm/ の js）は MIT License。

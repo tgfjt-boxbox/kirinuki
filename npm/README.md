@@ -26,20 +26,21 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 const kirinuki = await createKirinuki(canvas, { video: true });
 ```
 
-`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。両手が体の前を横切る場面で、手と腕が消えにくくなる。
+`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが減り、両手が体の前を横切る場面で、手と腕が少し消えにくくなる。
 
 | 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
 | --- | --- | --- | --- |
 | 既定 | 0.967 | 0.986 | 5.3 / 9.6 ms |
-| `video: true` | **0.976** | 0.986 | 5.4 / 10.9 ms（場面の切り替えの判定を含む） |
+| `video: true` | **0.970** | 0.985 | 5.4 / 10.9 ms（場面の切り替えの判定を含む） |
 
 - 1つのインスタンスには、1つの映像のフレームを順に渡す。作った直後は前のフレームがないものとして始まる。別の映像に切り替えるときは作り直す
 - 前のフレームから画面が大きく変わったとき（人が入れ替わる、場面が切り替わる）は、前の出力を読まずに最初のフレームと同じように推定する。32×24 に縮めた灰色の画素の差の平均が 0.06 を越えたときで、手がとても近い動画 2 本ではこれが一度も起きない
 - 静止画や、互いに関係のない画像には使わない
-- 既定の重みを 2026-12-20 に替えた。人が入れ替わる連続での、今の既定の重みとの比べ直しはまだしていない（#338）
-- 指は既定の重みより少し消えやすい（手がとても近い 2 本の動画の 929 本のうち 100% に対して 98.9% が残る）。輪郭の誤差も既定の重みより大きい
-- 同じ作り方で学んだ4つの重みの平均では、この場面は 0.939、指は 97.0%。既定の重みの作り方の4つの平均（0.964 と 100%）より低い。同梱したのは4つの中で一番良かった1つ。動画用の重みは、まだ前の作り方の既定の重みに合わせて学んだもの
-- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
+- 手話の動画の動かない部分のちらつきは、既定の重みより約 3 割少ない（同じ作り方の 4 つの重みの平均で 2.54‰ から 1.73‰。Python で測った）
+- 指は既定の重みと同じく、手がとても近い 2 本の動画の 929 本をすべて残す。輪郭の誤差は既定の重みより約 4% 大きい
+- 同じ作り方で学んだ4つの重みの平均でも、この場面は既定の重みの作り方の4つの平均を上回る（0.973 と 0.966。Python で測った）。同梱したのは、評価の前に決めておいた種0
+- 人が入れ替わる連続での、既定の重みとの比べ直しはまだしていない
+- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-21-npm-video-gzp
 
 ## GPU が使えないとき
 
@@ -124,4 +125,4 @@ const kirinuki = await createKirinuki(canvas, {
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル `kirinuki.tflite` は Apache License 2.0。Apache License 2.0 のモデルと、自分で生成した画像だけで学んだ。動画用の `kirinuki-video.tflite`（と `kirinuki-video.json`）は CC BY-SA 4.0。依存の LiteRT.js と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
+モデル `kirinuki.tflite` と、動画用の `kirinuki-video.tflite`（と `kirinuki-video.json`）は Apache License 2.0。どちらも Apache License 2.0 のモデルと、自分で生成した画像だけで学んだ。依存の LiteRT.js と、モデルの初期値の selfie_segmenter も Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
