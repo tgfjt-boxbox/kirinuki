@@ -30,15 +30,15 @@ const kirinuki = await createKirinuki(canvas, { video: true });
 
 | 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
 | --- | --- | --- | --- |
-| 既定 | 0.909 | 0.986 | 5.3 / 9.8 ms |
+| 既定 | 0.965 | 0.986 | 5.3 / 9.8 ms |
 | `video: true` | **0.976** | 0.986 | 5.3 / 10.5 ms（場面の切り替えの判定を含む） |
 
 - 1つのインスタンスには、1つの映像のフレームを順に渡す。作った直後は前のフレームがないものとして始まる。別の映像に切り替えるときは作り直す
 - 前のフレームから画面が大きく変わったとき（人が入れ替わる、場面が切り替わる）は、前の出力を読まずに最初のフレームと同じように推定する。32×24 に縮めた灰色の画素の差の平均が 0.06 を越えたときで、手がとても近い動画 2 本ではこれが一度も起きない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-scene-reset
 - 静止画や、互いに関係のない画像には使わない。前のフレームがないときの正確さは、既定の重みより少し低い
 - 学習に使っていない人の写真を動かした連続（EasyPortrait、2 つの標本で 7,200 フレーム）では、平均の IoU が既定の重みと同じか低い（差は +0.000〜−0.014）。人が入れ替わった直後の 4 フレームは、既定の重みの 0.947〜0.951 に対して 0.938〜0.954。この連続には両手が体の前を横切る場面がないので、`video: true` の得は出ない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-scene-reset と https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-ep-sequence
-- 指は既定の重みより少し消えやすい（手がとても近い 2 本の動画の 929 本のうち 99.7% に対して 98.9% が残る）。輪郭の誤差も約 3% 大きい
-- 同じ作り方で学んだ4つの重みの平均では、この場面は 0.939、指は 97.0%（既定の重みは 0.900 と 99.7%）。同梱したのは4つの中で一番良かった1つ
+- 指は既定の重みより少し消えやすい（手がとても近い 2 本の動画の 929 本のうち 100% に対して 98.9% が残る）。輪郭の誤差も既定の重みより大きい
+- 同じ作り方で学んだ4つの重みの平均では、この場面は 0.939、指は 97.0%。既定の重みの作り方の4つの平均（0.964 と 100%）より低い。同梱したのは4つの中で一番良かった1つ。動画用の重みは、まだ前の作り方の既定の重みに合わせて学んだもの
 - 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-video
 
 ## GPU が使えないとき
@@ -53,6 +53,8 @@ CPU の経路では、推論を LiteRT.js の WASM、合成を 2D の canvas で
 | GPU の経路（WebGPU） | 0.9 / 1.2 ms | 1 |
 | CPU の経路（WebGL と GPU を切った Chrome） | 11.6 / 12.4 ms | 0.9965 |
 
+この表は、同じ形の前の重み（2026-12-14）で測った。
+
 CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-webgpu
 
 ## selfie_segmenter と同じ 250 KB で、指を残す
@@ -62,16 +64,17 @@ kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作っ�
 | | selfie_segmenter | selfie_multiclass_256x256 | kirinuki |
 | --- | --- | --- | --- |
 | 容量 | 250 KB | 16.4 MB | 250 KB |
-| 1フレームの処理時間（640×480、中央値） | 4.9 ms | 25.4 ms | 9.6 ms |
-| ピースサインの指が残る割合 | 66% | 91% | **95%** |
-| 人物の切り抜きの正確さ（EasyPortrait 4,000 枚） | 0.971 | **0.980** | 0.976 |
-| 人物の切り抜きの正確さ（手がカメラにとても近い動画） | 0.963 | **0.983** | 0.979 |
+| 1フレームの処理時間（640×480、中央値） | 4.9 ms | 25.4 ms | 9.7 ms |
+| ピースサインの指が残る割合 | 66% | **91%** | 89% |
+| 人物の切り抜きの正確さ（EasyPortrait 4,000 枚） | 0.971 | **0.980** | 0.960 |
+| 人物の切り抜きの正確さ（手がカメラにとても近い動画） | 0.963 | 0.982 | **0.984** |
 
 切り抜きの正確さは IoU で測った。IoU は、モデルの切り抜きと正解が重なる割合を 0 から 1 で表す。1 は完全な一致。
 
 - 指を残したいなら、kirinuki を使う。selfie_segmenter は、ピースサインの指を3本に1本の割合で消す。
-- 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 5 ms 遅い。95% のフレームは 13.4 ms 以内で、30 fps の1フレーム 33 ms の半分に収まる。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.2 ms で終わる（「GPU が使えないとき」の表）。
-- 人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 66 倍で、処理時間は約 2.6 倍になる。
+- 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 5 ms 遅い。95% のフレームは 13.7 ms 以内で、30 fps の1フレーム 33 ms の半分に収まる。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.2 ms で終わる（「GPU が使えないとき」の表）。
+- 手がカメラにとても近い動画では、kirinuki は 929 本の指をすべて残し（multiclass は 97.9%）、人物の切り抜きも multiclass より正確。ピースサインの写真の指は multiclass の方が少し多く残す。
+- 写真のような場面（EasyPortrait）で人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 66 倍で、処理時間は約 2.6 倍になる。
 - 指が消えても困らず、5 ms の差も削りたいなら、selfie_segmenter のままでよい。
 
 ### MediaPipe の ImageSegmenter のまま差し替える
@@ -88,24 +91,24 @@ const person = result.confidenceMasks[0].getAsFloat32Array();  // 人の確率
 result.close();                                                // マスクを使い終えたら毎フレーム解放する
 ```
 
-0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 99.7% になり、`segmentForVideo` の p95 は 10.0 ms から 15.0 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-mediapipe-dropin
+0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 100% になり、`segmentForVideo` の p95 は 10.0 ms から 15.5 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-mediapipe-dropin 、今の重みの数字は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
 
 ### 苦手な場面
 
-両手をカメラのすぐ前で大きく開くと、kirinuki は手のひらの一部を背景にすることがある。この場面の正確さは 0.91 で、multiclass（0.97）より低い。手がとても近い動画は、1人が1つの部屋で撮った映像だけで測った。
+両手をカメラのすぐ前で大きく開くと、kirinuki は手のひらの一部を背景にすることがある。この場面の正確さは 0.96 で、multiclass（0.97）より少し低い。手がとても近い動画は、1人が1つの部屋で撮った映像だけで測った。
 
 ### 測り方
 
-3つのモデルを同じ条件で比べるため、処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。このパッケージの WebGPU の経路でも、手がとても近い動画での正確さは同じ（人物 IoU 0.9789、2026-12-14-npm-webgpu）。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
+3つのモデルを同じ条件で比べるため、処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。このパッケージの WebGPU の経路でも、手がとても近い動画での正確さは同じだった（前の重みで人物 IoU 0.9789 対 0.9786、2026-12-14-npm-webgpu）。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
 
-- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-14-npm-hyb8
+- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
 - selfie_segmenter と multiclass の処理時間: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model
 
 ## 中身
 
 LiteRT.js（`@litertjs/core`）の WebGPU で、kirinuki のモデル `kirinuki.tflite` を動かす。入力の縮小と背景の合成も WebGPU で行い、マスクを CPU に読み戻さない。
 Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 にして微調整したもの。
-入力を 384 にした理由と、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input にある（学習のデータは NOTICE）。
+入力を 384 にした理由は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input に、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75 にある（学習のデータは NOTICE）。
 
 ## wasm とモデルの取得元
 
@@ -123,4 +126,4 @@ const kirinuki = await createKirinuki(canvas, {
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル `kirinuki.tflite` と `kirinuki-video.tflite`（と `kirinuki-video.json`）は CC BY-SA 4.0。依存の LiteRT.js と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
+モデル `kirinuki.tflite` は Apache License 2.0。Apache License 2.0 のモデルと、自分で生成した画像だけで学んだ。動画用の `kirinuki-video.tflite`（と `kirinuki-video.json`）は CC BY-SA 4.0。依存の LiteRT.js と、モデルの初期値の selfie_segmenter は Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
