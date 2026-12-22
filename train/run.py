@@ -52,17 +52,19 @@ def load_pairs(data, size, teacher):
     return x, y
 
 
-def load_boxes(data, size, teacher):
-    """1 inside the hand boxes of .cache/train-data/<source>_<teacher>_box/<stem>.png, 0 where a source has no box dir."""
-    boxes = []
+def load_masks(data, size, teacher, kind="box"):
+    """1 where .cache/train-data/<source>_<teacher>_<kind>/<stem>.png is >= 128, else 0. A source with no such dir is all 0.
+    kind "box" holds the hand boxes and needs a file per sample; kind "ignore" is sparse (a missing file is all 0)."""
+    masks = []
     for entry in data:
         source, list_file, *limit = entry.split(":")
         lines = (KIRINUKI / list_file).read_text().split()
-        d = ORG / f".cache/train-data/{source}_{teacher}_box"
+        d = ORG / f".cache/train-data/{source}_{teacher}_{kind}"
         for line in lines[:int(limit[0])] if limit else lines:
-            b = np.asarray(Image.open(d / f"{Path(line).stem}.png").resize((size, size), Image.NEAREST)) >= 128 if d.exists() else np.zeros((size, size), bool)
-            boxes.append(b)
-    return torch.from_numpy(np.stack(boxes))[:, None].to(torch.uint8)
+            f = d / f"{Path(line).stem}.png"
+            have = f.exists() if kind == "ignore" else d.exists()
+            masks.append(np.asarray(Image.open(f).resize((size, size), Image.NEAREST)) >= 128 if have else np.zeros((size, size), bool))
+    return torch.from_numpy(np.stack(masks))[:, None].to(torch.uint8)
 
 
 def load_prevs(data, size, teacher):
@@ -239,6 +241,8 @@ def main():
                     help="with --init selfie_segmenter, widen the channel groups after --freeze-first by this factor, output "
                          "unchanged at the start (train/widen.py, #328)")
     ap.add_argument("--box-weight", type=float, default=1.0, help="multiply the loss inside the teacher's hand boxes by this")
+    ap.add_argument("--ignore-region", action="store_true",
+                    help="no loss where .cache/train-data/<source>_<teacher>_ignore/<stem>.png is set (samples without a file keep all pixels)")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
@@ -265,7 +269,12 @@ def main():
         y = (y >= 128).to(y.dtype) * 255
     split = torch.randperm(len(x), generator=torch.Generator().manual_seed(args.seed))
     xv, yv, xt, yt = x[split[:args.val]], y[split[:args.val]], x[split[args.val:]], y[split[args.val:]]
-    wt = (1 + (args.box_weight - 1) * load_boxes(args.data, args.size, args.teacher).float())[split[args.val:]] if args.box_weight != 1 else None
+    wt = 1 + (args.box_weight - 1) * load_masks(args.data, args.size, args.teacher).float() if args.box_weight != 1 else None
+    if args.ignore_region:
+        keep = 1 - load_masks(args.data, args.size, args.teacher, "ignore").float()
+        print(f"ignored pixel share: {1 - float(keep.mean()):.4f}", flush=True)
+        wt = keep if wt is None else wt * keep
+    wt = None if wt is None else wt[split[args.val:]]
     pv = pt = None
     if args.prev_mask:
         P, H = load_prevs(args.data, args.size, args.teacher)
