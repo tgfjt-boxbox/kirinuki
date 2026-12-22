@@ -201,19 +201,21 @@ def fake_prev(y, g, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, real=N
 
 def camera(x, g):
     """Webcam-like damage on a batch (N3HW in [-1, 1]), each effect on a random half of the samples: blur, channel gains, gamma,
-    lower contrast, noise. The target stays the one made on the clean image (#353)."""
+    lower contrast, noise. The target stays the one made on the clean image (#353). The blur resizes by size, not scale_factor:
+    scale_factor keeps the unrounded scale and shifts the image off its target."""
     n, dev = len(x), x.device
     r = lambda lo, hi, c=1: (torch.rand(n, c, 1, 1, generator=g) * (hi - lo) + lo).to(dev)
     on = lambda: r(0, 1) < 0.5
     v = (x + 1) / 2
     k = float(torch.rand(1, generator=g)) * 0.5 + 0.35
-    small = F.interpolate(v, scale_factor=k, mode="bilinear", align_corners=False)
+    small = F.interpolate(v, size=[round(d * k) for d in v.shape[-2:]], mode="bilinear", align_corners=False)
     v = torch.where(on(), F.interpolate(small, size=v.shape[-2:], mode="bilinear", align_corners=False), v)
     v = torch.where(on(), v * torch.exp(r(-0.2, 0.2, 3)), v).clamp(0, 1)
     v = torch.where(on(), v.clamp_min(1e-4) ** torch.exp(r(-0.7, 0.7)), v)
     c = r(0.45, 1)
     v = torch.where(on(), v * c + r(0, 1) * (1 - c), v)
-    v = torch.where(on(), v + torch.randn_like(v) * r(0, 0.06), v)
+    noise = torch.Generator(dev).manual_seed(int(torch.randint(2 ** 31, (1,), generator=g)))
+    v = torch.where(on(), v + torch.randn(v.shape, generator=noise, device=dev) * r(0, 0.06), v)
     return v.clamp(0, 1) * 2 - 1
 
 
