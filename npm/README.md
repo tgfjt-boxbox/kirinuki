@@ -26,21 +26,21 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 const kirinuki = await createKirinuki(canvas, { video: true });
 ```
 
-`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが減り、両手が体の前を横切る場面で、手と腕が少し消えにくくなる。
+`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが減る。切り抜きの正確さは既定の重みと同じか、少し低い。
 
 | 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
 | --- | --- | --- | --- |
-| 既定 | 0.967 | 0.986 | 5.2 / 9.7 ms |
-| `video: true` | **0.970** | 0.985 | 5.5 / 11.1 ms（場面の切り替えの判定を含む） |
+| 既定 | 0.970 | **0.987** | 5.5 / 10.0 ms |
+| `video: true` | 0.970 | 0.985 | 5.6 / 11.0 ms（場面の切り替えの判定を含む） |
 
 - 1つのインスタンスには、1つの映像のフレームを順に渡す。作った直後は前のフレームがないものとして始まる。別の映像に切り替えるときは作り直す
 - 前のフレームから画面が大きく変わったとき（人が入れ替わる、場面が切り替わる）は、前の出力を読まずに最初のフレームと同じように推定する。32×24 に縮めた灰色の画素の差の平均が 0.06 を越えたときで、手がとても近い動画 2 本ではこれが一度も起きない
 - 静止画や、互いに関係のない画像には使わない
-- 手話の動画の動かない部分のちらつきは、既定の重みより約 3 割少ない（同じ作り方の 4 つの重みの平均で 2.54‰ から 1.73‰。Python で測った）
-- 指は既定の重みと同じく、手がとても近い 2 本の動画の 929 本をすべて残す。輪郭の誤差は既定の重みより約 4% 大きい
-- 同じ作り方で学んだ4つの重みの平均でも、この場面は既定の重みの作り方の4つの平均を上回る（0.973 と 0.966。Python で測った）。同梱したのは、評価の前に決めておいた種0
+- 手話の動画の動かない部分のちらつきは、既定の重みより約 2 割少ない（同じ作り方の 4 つの重みの平均で 2.18‰ から 1.73‰。Python で測った）
+- 指は既定の重みと同じく、手がとても近い 2 本の動画の 929 本をすべて残す。輪郭の誤差は既定の重みより約 9% 大きい
+- 同じ作り方で学んだ4つの重みの平均では、横切る場面は既定の重みの作り方の4つの平均を少し上回る（0.973 と 0.969。Python で測った）。同梱したのは、評価の前に決めておいた種0
 - 人が入れ替わる連続での、既定の重みとの比べ直しはまだしていない
-- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-21-npm-video-gzp
+- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb
 
 ## GPU が使えないとき
 
@@ -52,9 +52,9 @@ CPU の経路では、推論を LiteRT.js の WASM、合成を 2D の canvas で
 | 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
 | --- | --- | --- |
 | GPU の経路（WebGPU） | 0.8 / 1.1 ms | 1 |
-| CPU の経路（WebGL と GPU を切った Chrome） | 8.0 / 8.4 ms | 0.9964 |
+| CPU の経路（WebGL と GPU を切った Chrome） | 8.8 / 9.1 ms | 0.9963 |
 
-CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
+CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb
 
 ## selfie_segmenter と同じ 250 KB で、指を残す
 
@@ -63,18 +63,18 @@ kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作っ�
 | | selfie_segmenter | selfie_multiclass_256x256 | kirinuki |
 | --- | --- | --- | --- |
 | 容量 | 250 KB | 16.4 MB | 250 KB |
-| 1フレームの処理時間（640×480、中央値） | 4.9 ms | 25.4 ms | 9.7 ms |
-| ピースサインの指が残る割合 | 66% | **91%** | 89% |
+| 1フレームの処理時間（640×480、中央値） | 4.9 ms | 25.4 ms | 9.3 ms |
+| ピースサインの指が残る割合 | 66% | 91% | **92%** |
 | 人物の切り抜きの正確さ（EasyPortrait 4,000 枚） | 0.971 | **0.980** | 0.960 |
-| 人物の切り抜きの正確さ（手がカメラにとても近い動画） | 0.963 | 0.982 | **0.984** |
+| 人物の切り抜きの正確さ（手がカメラにとても近い動画） | 0.963 | 0.982 | **0.985** |
 
 切り抜きの正確さは IoU で測った。IoU は、モデルの切り抜きと正解が重なる割合を 0 から 1 で表す。1 は完全な一致。
 
 - 指を残したいなら、kirinuki を使う。selfie_segmenter は、ピースサインの指を3本に1本の割合で消す。
-- 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 5 ms 遅い。95% のフレームは 13.7 ms 以内で、30 fps の1フレーム 33 ms の半分に収まる。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.2 ms で終わる（「GPU が使えないとき」の表）。
-- 手がカメラにとても近い動画では、kirinuki は 929 本の指をすべて残し（multiclass は 97.9%）、人物の切り抜きも multiclass より正確。ピースサインの写真の指は multiclass の方が少し多く残す。
-- 写真のような場面（EasyPortrait）で人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 66 倍で、処理時間は約 2.6 倍になる。
-- 指が消えても困らず、5 ms の差も削りたいなら、selfie_segmenter のままでよい。
+- 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 4 ms 遅い。95% のフレームは 13.6 ms 以内で、30 fps の1フレーム 33 ms の半分に収まる。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.1 ms で終わる（「GPU が使えないとき」の表）。
+- 手がカメラにとても近い動画では、kirinuki は 929 本の指をすべて残し（multiclass は 97.9%）、人物の切り抜きも multiclass より正確。ピースサインの写真の指も、multiclass と同じかわずかに多く残す。
+- 写真のような場面（EasyPortrait）で人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 66 倍で、処理時間は約 2.7 倍になる。
+- 指が消えても困らず、4 ms の差も削りたいなら、selfie_segmenter のままでよい。
 
 ### MediaPipe の ImageSegmenter のまま差し替える
 
@@ -90,24 +90,24 @@ const person = result.confidenceMasks[0].getAsFloat32Array();  // 人の確率
 result.close();                                                // マスクを使い終えたら毎フレーム解放する
 ```
 
-0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 100% になり、`segmentForVideo` の p95 は 10.0 ms から 15.5 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
+0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 100% になり、`segmentForVideo` の p95 は 10.0 ms から 15.6 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb
 
 ### 苦手な場面
 
-両手をカメラのすぐ前で大きく開くと、kirinuki は手のひらの一部を背景にすることがある。この場面の正確さは 0.96 で、multiclass（0.97）より少し低い。手がとても近い動画は、1人が1つの部屋で撮った映像だけで測った。
+両手をカメラのすぐ前で大きく開くと、kirinuki は手のひらの一部を背景にすることがある。この場面の正確さは 0.967 で、multiclass（0.971）より少し低い。手がとても近い動画は、1人が1つの部屋で撮った映像だけで測った。
 
 ### 測り方
 
 3つのモデルを同じ条件で比べるため、処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。このパッケージの経路で順に流したときの正確さは、「動画では `video: true`」の表にある。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
 
-- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75
+- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb
 - selfie_segmenter と multiclass の処理時間: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model
 
 ## 中身
 
 LiteRT.js（`@litertjs/core`）の WebGPU で、kirinuki のモデル `kirinuki.tflite` を動かす。入力の縮小と背景の合成も WebGPU で行い、マスクを CPU に読み戻さない。
 Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 にして微調整したもの。
-入力を 384 にした理由は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input に、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-20-npm-gzr75 にある（学習のデータは NOTICE）。
+入力を 384 にした理由は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input に、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb にある（学習のデータは NOTICE）。
 
 ## wasm とモデルの取得元
 

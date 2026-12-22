@@ -1,7 +1,9 @@
 """Write a fine-tuned `--init multiclass` or `--init selfie_segmenter` run back into its MediaPipe tflite so LiteRT.js
 and MediaPipe load it.
 
-usage: .venv/bin/python -I train/tflite_export.py RUN_DIR OUT.tflite [IMAGE...]
+usage: .venv/bin/python -I train/tflite_export.py RUN_DIR OUT.tflite [IMAGE...] [--logit-bias B]
+--logit-bias adds B to the person logit, through the bias of selfie_segmenter's last convolution: below 0 the mask takes
+less background as person and loses more fingers, at the same size and speed (#339).
 A --prev-mask run also writes OUT.prev.json, its `prev` conv in the form of npm/kirinuki-video.json.
 With images, MediaPipe runs OUT.tflite on each and its confidence masks are compared with the PyTorch run.
 Every trainable weight is a float32 or float16 tensor of the original graph (train/tflite_torch.py keys them by tensor
@@ -10,6 +12,7 @@ shapes, and quantization alone. A --widen run changes shapes, so its graph is re
 operators, tensors, buffers and metadata, with each tensor's shape and data taken from the module. A --size run is
 written at 256 either way; train/tflite_resize.py takes it to its size.
 """
+import argparse
 import importlib
 import io
 import json
@@ -248,13 +251,24 @@ def check(state, source, out, images, net=None):
 
 
 def main():
-    run, out, images = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("run", type=Path)
+    ap.add_argument("out", type=Path)
+    ap.add_argument("images", nargs="*")
+    ap.add_argument("--logit-bias", type=float, default=0.0)
+    a = ap.parse_args()
+    run, out, images = a.run, a.out, a.images
     state = torch.load(run / "student.pt", map_location="cpu")
     if "prev.weight" in state:
         prev = {"weight": state.pop("prev.weight").flatten().tolist(), "bias": state.pop("prev.bias").tolist()}
         out.with_suffix(".prev.json").write_text(json.dumps(prev) + "\n")
     args = json.loads((run / "history.json").read_text())["args"]
     source = TFLITE[args["init"]]
+    if a.logit_bias:
+        assert args["init"] == "selfie_segmenter", "--logit-bias needs a model with one person logit"
+        last = max((k for k in state if k.startswith(PREFIX)), key=lambda k: int(k[len(PREFIX):]))
+        assert state[last].shape == (1,), f"{last} is not the bias of a one-channel output"
+        state[last] = state[last] + a.logit_bias
     net = None
     if args.get("widen"):
         net = widened(source, args["freeze_first"], args["widen"])

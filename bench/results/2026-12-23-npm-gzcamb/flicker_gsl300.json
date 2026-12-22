@@ -1,0 +1,276 @@
+{
+ "n0": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.38623754528985504,
+   "flips": 1.9043948578595318
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.5903053581382385,
+   "flips": 6.332316488991082
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.3173142244983278,
+   "flips": 9.673161841555183
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 5.263073090858418,
+   "flips": 16.507792903428093
+  },
+  "all": {
+   "still_flicker": 2.1392325546962097,
+   "flips": 8.604416522958473
+  }
+ },
+ "n1": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.4108856779542921,
+   "flips": 1.939875539994426
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.8402705197881828,
+   "flips": 6.574802292363434
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.3361595944816054,
+   "flips": 9.603223853818283
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 5.2967465335841695,
+   "flips": 16.68922449832776
+  },
+  "all": {
+   "still_flicker": 2.2210155814520625,
+   "flips": 8.701781546125975,
+   "still_flicker_minus_n0": {
+    "mean": 0.08167364478568008,
+    "se": 0.027664140749910776,
+    "blocks_lower": 0.375
+   }
+  }
+ },
+ "n2": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.42613834308807136,
+   "flips": 1.9551826400501673
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.6622574379877368,
+   "flips": 6.42272200738573
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.3987924156911928,
+   "flips": 9.601569032190636
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 5.20336886845039,
+   "flips": 16.575934538740245
+  },
+  "all": {
+   "still_flicker": 2.1726392663043477,
+   "flips": 8.638852054591695,
+   "still_flicker_minus_n0": {
+    "mean": 0.03362153151939655,
+    "se": 0.029051150551018957,
+    "blocks_lower": 0.35
+   }
+  }
+ },
+ "n3": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.3586934747770346,
+   "flips": 1.8623928720735785
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.6702702585005573,
+   "flips": 6.3525445059921966
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.4426234148550725,
+   "flips": 9.725952828874023
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 5.2313701923076925,
+   "flips": 16.59533514492754
+  },
+  "all": {
+   "still_flicker": 2.175739335110089,
+   "flips": 8.634056337966834,
+   "still_flicker_minus_n0": {
+    "mean": 0.03623392974736591,
+    "se": 0.029026312051436395,
+    "blocks_lower": 0.5
+   }
+  }
+ },
+ "gzr2": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.24868049749163879,
+   "flips": 1.6525244739409144
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 3.091185026477146,
+   "flips": 7.752425620122632
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.641506845735786,
+   "flips": 9.601982737597549
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 5.529597355769231,
+   "flips": 15.848771077201782
+  },
+  "all": {
+   "still_flicker": 2.6277424313684508,
+   "flips": 8.71392597721572,
+   "still_flicker_minus_n0": {
+    "mean": 0.48867178145953066,
+    "se": 0.12190684203118225,
+    "blocks_lower": 0.375
+   }
+  }
+ },
+ "p0": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.24331321418617616,
+   "flips": 1.6372500348383499
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 2.6356082775919734,
+   "flips": 6.975573961817169
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.2740166875696768,
+   "flips": 9.102629424470457
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 2.9586904264214047,
+   "flips": 10.989986151755852
+  },
+  "all": {
+   "still_flicker": 1.7779071514423077,
+   "flips": 7.176359893220457,
+   "still_flicker_minus_n0": {
+    "mean": -0.359955044450431,
+    "se": 0.21243302761157432,
+    "blocks_lower": 0.675
+   }
+  }
+ },
+ "p1": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.24301926560758083,
+   "flips": 1.635116185897436
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 2.4046735646599777,
+   "flips": 6.886322463768115
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.2329074345039017,
+   "flips": 9.063512489548495
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 2.642543286649944,
+   "flips": 10.507747178093645
+  },
+  "all": {
+   "still_flicker": 1.630785887855351,
+   "flips": 7.023174579326923,
+   "still_flicker_minus_n0": {
+    "mean": -0.5068517458393199,
+    "se": 0.22100026972393014,
+    "blocks_lower": 0.675
+   }
+  }
+ },
+ "p2": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.2534925445930881,
+   "flips": 1.657086120401338
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 2.6320155727424748,
+   "flips": 7.014897749442586
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.2665046683389076,
+   "flips": 9.0663757664437
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 3.059188179347826,
+   "flips": 11.260266426282051
+  },
+  "all": {
+   "still_flicker": 1.8028002412555741,
+   "flips": 7.249656515642419,
+   "still_flicker_minus_n0": {
+    "mean": -0.3353233132782567,
+    "se": 0.204965336403219,
+    "blocks_lower": 0.675
+   }
+  }
+ },
+ "p3": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.23894753344481606,
+   "flips": 1.6271578003065774
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 2.63136235367893,
+   "flips": 7.016596119007804
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.2385142314659978,
+   "flips": 9.072058772296545
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 2.6889000661928653,
+   "flips": 10.637770432692308
+  },
+  "all": {
+   "still_flicker": 1.6994310461956523,
+   "flips": 7.088395781075809,
+   "still_flicker_minus_n0": {
+    "mean": -0.4382942521252395,
+    "se": 0.22936430147429174,
+    "blocks_lower": 0.675
+   }
+  }
+ }
+}
