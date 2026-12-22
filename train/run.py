@@ -199,6 +199,24 @@ def fake_prev(y, g, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, real=N
     return m * keep
 
 
+def camera(x, g):
+    """Webcam-like damage on a batch (N3HW in [-1, 1]), each effect on a random half of the samples: blur, channel gains, gamma,
+    lower contrast, noise. The target stays the one made on the clean image (#353)."""
+    n, dev = len(x), x.device
+    r = lambda lo, hi, c=1: (torch.rand(n, c, 1, 1, generator=g) * (hi - lo) + lo).to(dev)
+    on = lambda: r(0, 1) < 0.5
+    v = (x + 1) / 2
+    k = float(torch.rand(1, generator=g)) * 0.5 + 0.35
+    small = F.interpolate(v, scale_factor=k, mode="bilinear", align_corners=False)
+    v = torch.where(on(), F.interpolate(small, size=v.shape[-2:], mode="bilinear", align_corners=False), v)
+    v = torch.where(on(), v * torch.exp(r(-0.2, 0.2, 3)), v).clamp(0, 1)
+    v = torch.where(on(), v.clamp_min(1e-4) ** torch.exp(r(-0.7, 0.7)), v)
+    c = r(0.45, 1)
+    v = torch.where(on(), v * c + r(0, 1) * (1 - c), v)
+    v = torch.where(on(), v + torch.randn_like(v) * r(0, 0.06), v)
+    return v.clamp(0, 1) * 2 - 1
+
+
 def build(args):
     seg = (args.get("size", 256), args.get("widen", 0.0), args.get("freeze_first", 0))
     assert not seg[1] or seg[2], "--widen keeps the frozen part's shapes, so it needs --freeze-first"
@@ -218,7 +236,7 @@ def batches(x, y, batch, device, shuffle, generator=None, w=None, prev=None):
         if prev is not None and len(prev) == 4:
             r = prev[3][idx]
             pb = pb + (r >= 0, prev[2][r[r >= 0]].to(device).float() / 127.5 - 1)
-        yield xb, yb, None if w is None else w[idx].to(device), pb
+        yield xb, yb, None if w is None else w[idx].to(device).float(), pb
 
 
 def main():
@@ -244,6 +262,8 @@ def main():
     ap.add_argument("--ignore-region", action="store_true",
                     help="no loss where .cache/train-data/<source>_<teacher>_ignore/<stem>.png is set (samples without a file keep all pixels)")
     ap.add_argument("--flip", action="store_true", help="mirror a random half of each training batch left to right")
+    ap.add_argument("--camera-aug", action="store_true",
+                    help="show the student webcam-like damage (blur, colour cast, gamma, low contrast, noise); the target is the clean image's (#353)")
     ap.add_argument("--init", choices=["scratch", *TFLITE], default="scratch",
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
@@ -274,7 +294,7 @@ def main():
         keep = 1 - load_masks(args.data, args.size, args.teacher, "ignore").float()
         print(f"ignored pixel share: {1 - float(keep.mean()):.4f}", flush=True)
         wt = keep if wt is None else wt * keep
-    wt = None if wt is None else wt[split[args.val:]]
+    wt = None if wt is None else wt[split[args.val:]].half()
     pv = pt = None
     if args.prev_mask:
         P, H = load_prevs(args.data, args.size, args.teacher)
@@ -340,6 +360,8 @@ def main():
                         fs = f[pb[2].to(device)]
                         q = q + (pb[2], torch.where(fs, pb[3].flip(-1), pb[3]))
                     pb = q
+            if args.camera_aug:
+                xb = camera(xb, g)
             if args.self_prev and pb is not None and len(pb) == 4 and len(pb[3]):
                 # the student's own output on frame t-k, fed its teacher's previous mask, becomes frame t's previous mask
                 sel = pb[2].to(device)
