@@ -1,0 +1,91 @@
+{
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+ "results": [
+  {
+   "model": "gzcamb03",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.2,
+    "p95": 13.6
+   }
+  },
+  {
+   "model": "gzcamb03",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9,
+    "p95": 12.6
+   }
+  },
+  {
+   "model": "gzcamb03",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 13.6
+   }
+  },
+  {
+   "model": "gzcamb03",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.3,
+    "p95": 12.3
+   }
+  },
+  {
+   "model": "gzcamb03",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 14.2
+   }
+  }
+ ],
+ "gpu": "apple metal-3"
+}
