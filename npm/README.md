@@ -26,7 +26,7 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 const kirinuki = await createKirinuki(canvas, { video: true });
 ```
 
-`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが約 3 割減る。手がとても近い動画では、切り抜きも既定の重みよりわずかに正確。
+`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが約 3 割減る。手がとても近い動画では、切り抜きの正確さ（IoU）も既定の重みよりわずかに高い。
 
 | 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ const kirinuki = await createKirinuki(canvas, { video: true });
 - 指は既定の重みと同じく、手がとても近い 2 本の動画の 929 本をすべて残す。輪郭の誤差は既定の重みより約 2% 小さい
 - 同じ作り方で学んだ4つの重みの平均でも、横切る場面は既定の重みの作り方の4つの平均を少し上回る（0.971 と 0.969。Python で測った）。同梱したのは、評価の前に決めておいた種0
 - 人が入れ替わる連続での、既定の重みとの比べ直しはまだしていない
-- 写真のような場面（EasyPortrait）では、1 枚ずつ測ると既定の重みと差がない（800 枚で 0.961 と 0.962）
+- 写真のような場面（EasyPortrait）では、1 枚ずつ測ると既定の重みよりわずかに低い（800 枚で 0.961 と 0.962）
 - 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-video-gzcbv
 
 ## GPU が使えないとき
