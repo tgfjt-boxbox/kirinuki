@@ -104,4 +104,5 @@
 - 学習用の画像は `scripts/fetch_easyportrait_train.py N` で取る。配布元の v2 の `train.zip`（68.3 GB）を HTTP Range で読み、目次（約4 MB）と名前順の先頭 N 枚だけを取る。正解マスクは手元の `annotations.zip` の `train/` から取る
 - `train.zip` の画像は元の解像度（長い辺が約3000 px）で、マスク（長い辺が最大1920 px）より大きい。縦横比が一致することを確かめてから（許す差は1 px か、マスクの高さの丸めで動く幅のうち大きい方。3840×1819 の画像と 1920×909 のマスクで 1.06 px ずれた）、両方を同じ大きさ（既定は長い辺512 px）に縮める
 - 20枚で取得は77.1 MB だった。目次の4.0 MB と、20枚の圧縮サイズの和72.2 MB で、ほぼ説明できる。test の id との重なりは無い
+- **学習に使うとき、`ep_train` の正解は EasyPortrait の人手のマスクそのもの**（`.cache/train-data/ep_train_teacher_e8zgg4k`、`bench/results/2026-12-01-selfie-ep4k/gt_masks.py` が作る）。`--teacher teacher_hyb*` はこれへの symlink をたどるので、**先生のモデルの出力ではない**。この重みの EasyPortrait の点は「先生がどこまで届くか」としては読めない（#361）
 - 1本の接続では1分に約2枚しか取れない。`--workers`（既定16）の数だけ接続を張る。24本で1,000枚（画像 3.39 GB）が約5分だった（#47）
