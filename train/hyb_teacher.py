@@ -1,6 +1,11 @@
 """usage (from kirinuki/): train/hyb_teacher.py LIMIT START COUNT [NAME GROW] -> .cache/train-data/hagrid_teacher_NAME/<stem>.png
 The original selfie_segmenter at its native 256 everywhere, the e8z4k teacher inside each HandLandmarker hand box grown GROW times about
-its centre; an image with no hand found keeps the e8z4k teacher. Links ep_train and hpaste2 teachers unchanged."""
+its centre; an image with no hand found keeps the e8z4k teacher. Links ep_train and hpaste2 teachers unchanged.
+
+This only labels HaGRID. The ep_train link points at ep_train_teacher_e8zgg4k, which is NOT a model's output: it holds
+EasyPortrait's own human ground-truth masks (bench/results/2026-12-01-selfie-ep4k/gt_masks.py reads
+data/easyportrait_train/masks). So weights trained with --teacher teacher_hyb* learn the EasyPortrait train split from
+its human labels, not from a teacher model; their EasyPortrait score cannot be read as a teacher's reach (#361)."""
 import sys
 from pathlib import Path
 import mediapipe as mp, numpy as np, torch
