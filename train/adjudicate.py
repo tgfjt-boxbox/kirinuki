@@ -7,7 +7,9 @@ takes multiclass's probability. Smaller regions keep zr75. All models are Apache
 usage (from kirinuki/): PYTHONPATH=<sam2 source> .venv/bin/python train/adjudicate.py IDS K N
 labels shard K of N of IDS (commons_frames ids labelled by teacher.py) into .cache/train-data/commons_teacher_zs75/.
 With --no-sam every disputed pixel takes multiclass's probability, without SAM 2.1: teacher `zc75`, in commons_teacher_zc75/.
-SAM 2.1's checkpoint is .cache/sam2/sam2.1_hiera_large.pt. About 7 s per disputed image on 2 CPU threads."""
+The hand boxes stay zr75's: commons_teacher_<name>_box/ becomes a link to them, since train/run.py --box-weight reads a missing
+folder as no hands. SAM 2.1's checkpoint is .cache/sam2/sam2.1_hiera_large.pt and its package needs torchvision. About 7 s per
+disputed image on 2 CPU threads."""
 import sys
 from pathlib import Path
 
@@ -108,6 +110,9 @@ def main():
     predictor = sam_predictor() if use_sam else None
     out = DATA / ("commons_teacher_zs75" if use_sam else "commons_teacher_zc75")
     out.mkdir(exist_ok=True)
+    boxes = out.with_name(f"{out.name}_box")
+    if not boxes.exists():
+        boxes.symlink_to(BOXES.name)
     todo = [i for i in Path(path).read_text().split()[int(k)::int(n)] if not (out / f"{i}.png").exists()]
     for ident in todo:
         Image.fromarray(adjudicate(ident, multiclass, predictor).astype(np.uint8)).save(out / f"{ident}.png")

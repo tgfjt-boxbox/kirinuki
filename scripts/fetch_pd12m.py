@@ -11,7 +11,9 @@ usage: fetch_pd12m.py list RANKED.jsonl             filter the 125 metadata shar
        .venv/bin/python -I scripts/fetch_pd12m.py pick RANKED.jsonl   write data/pd12m/picked.tsv (id, url): framing like
                                                     a webcam or selfie, colour, not a near-duplicate of a better rank
        fetch_pd12m.py get LIST.tsv                  download exactly the images of a picked list
-Images go to .cache/train-out/gen/pd12m/q<id>.jpg, where train/teacher.py pd12m K N labels them."""
+Images go to .cache/train-out/gen/pd12m/q<id>.jpg, where train/teacher.py pd12m K N labels them. Then train/crop_person.py cuts
+the ids q<id> to nq<id>, train/adjudicate.py corrects the labels of the cut ids, and train/run.py trains on commons:IDS."""
+import http.client
 import io
 import json
 import os
@@ -87,7 +89,7 @@ def get_one(row):
             im.save(tmp, "JPEG", quality=92)
             os.replace(tmp, f)
             return True
-        except OSError:
+        except (OSError, http.client.HTTPException):
             time.sleep(1 + attempt)
     return False
 
