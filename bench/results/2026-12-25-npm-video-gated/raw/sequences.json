@@ -1,0 +1,51 @@
+{
+ "同梱（h 0.25、種 0）": {
+  "still_flicker_permille": 1.44,
+  "outside_scene_iou": 0.9858,
+  "crossing_scene_iou": 0.9704,
+  "gs6_hands_under_095_of_357": 1,
+  "gs6_all_under_095_of_531": 10
+ },
+ "種 1（h 0.25）": {
+  "still_flicker_permille": 1.43,
+  "outside_scene_iou": 0.9863,
+  "crossing_scene_iou": 0.9679,
+  "gs6_hands_under_095_of_357": 1,
+  "gs6_all_under_095_of_531": 10
+ },
+ "h 0": {
+  "still_flicker_permille": 1.51,
+  "outside_scene_iou": 0.9859,
+  "crossing_scene_iou": 0.9702,
+  "gs6_hands_under_095_of_357": 1,
+  "gs6_all_under_095_of_531": 10
+ },
+ "h 0.5": {
+  "still_flicker_permille": 1.38,
+  "outside_scene_iou": 0.9857,
+  "crossing_scene_iou": 0.9705,
+  "gs6_hands_under_095_of_357": 1,
+  "gs6_all_under_095_of_531": 10
+ },
+ "h 1": {
+  "still_flicker_permille": 1.27,
+  "outside_scene_iou": 0.9852,
+  "crossing_scene_iou": 0.9704,
+  "gs6_hands_under_095_of_357": 1,
+  "gs6_all_under_095_of_531": 10
+ },
+ "生徒を重みの平均 vmix_a に、h 0": {
+  "still_flicker_permille": 1.6,
+  "outside_scene_iou": 0.9782,
+  "crossing_scene_iou": 0.9647,
+  "gs6_hands_under_095_of_357": 6,
+  "gs6_all_under_095_of_531": 13
+ },
+ "生徒を重みの平均 vmix_a に、h 0.5": {
+  "still_flicker_permille": 1.46,
+  "outside_scene_iou": 0.9779,
+  "crossing_scene_iou": 0.969,
+  "gs6_hands_under_095_of_357": 7,
+  "gs6_all_under_095_of_531": 14
+ }
+}

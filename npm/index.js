@@ -118,6 +118,13 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   return vec4f(mix(background.rgb, textureLoad(frame, vec2u(pos.xy), 0).rgb, p), 1.0);
 }`;
 
+// The two models' inputs differ, and the wrong one would return a wrong mask without an error.
+function inputShape(model, video) {
+  const { shape } = model.getInputDetails()[0];
+  if (shape[3] !== (video ? 4 : 3)) throw new Error(`kirinuki: this model needs video: ${!video}.`);
+  return shape;
+}
+
 async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, video }) {
   if (!navigator.gpu) throw new Error("kirinuki: this browser has no WebGPU.");
   const adapter = await navigator.gpu.requestAdapter();
@@ -134,7 +141,7 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, video }
     await loadRuntime(litertWasmUrl);
     environment = await Environment.create({ webGpuDevice: device });
     model = await loadAndCompile(modelUrl, { accelerator: "webgpu", environment });
-    const [, size, , channels] = model.getInputDetails()[0].shape;
+    const [, size, , channels] = inputShape(model, video);
     const bytes = size * size * 4;
     const pixels = device.createBuffer({ size: bytes * channels, usage: GPUBufferUsage.STORAGE });
     const mask = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
@@ -266,7 +273,7 @@ function upsample(small, size, w, h) {
 async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, video }) {
   await loadRuntime(litertWasmUrl);
   const model = await loadAndCompile(modelUrl, { accelerator: "wasm" });
-  const [, size, , channels] = model.getInputDetails()[0].shape;
+  const [, size, , channels] = inputShape(model, video);
   const small = Object.assign(document.createElement("canvas"), { width: size, height: size })
     .getContext("2d", { willReadFrequently: true });
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
