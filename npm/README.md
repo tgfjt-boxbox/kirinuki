@@ -1,9 +1,9 @@
 # kirinuki
 
 ブラウザの中で、カメラの映像から人を切り抜いて背景を置き換える。手と指も残す。
-映像はブラウザの外へ送らない。モデルは 250 KB で、パッケージに入っている。GPU（WebGPU）で推定し、WebGPU が使えないブラウザでは CPU（WASM）で推定する。
+映像はブラウザの外へ送らない。モデルは 760 KB で、パッケージに入っている。GPU（WebGPU）で推定し、WebGPU が使えないブラウザでは CPU（WASM）で推定する。
 
-Replaces the background of a camera video in the browser, keeping hands and fingers. The video never leaves the browser. The 250 KB model ships in the package.
+Replaces the background of a camera video in the browser, keeping hands and fingers. The video never leaves the browser. The 760 KB model ships in the package.
 
 ```js
 import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
@@ -26,22 +26,21 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 const kirinuki = await createKirinuki(canvas, { video: true });
 ```
 
-`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが約 3 割減る。手がとても近い動画では、切り抜きの正確さ（IoU）も既定の重みよりわずかに高い。
+`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが約 3 割減り、処理も軽い。手がとても近い動画では、切り抜きの正確さ（IoU）も既定の重みよりわずかに高い。代わりに、写真のような場面の正確さは既定の重みより低い（EasyPortrait 800 枚を 1 枚ずつ測って 0.961 と 0.972）。背景の家具などを人と間違えるのが気になるなら、既定の重みを使う。
 
 | 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
 | --- | --- | --- | --- |
-| 既定 | 0.970 | 0.987 | 5.4 / 9.8 ms |
-| `video: true` | **0.972** | **0.988** | 5.4 / 10.8 ms（場面の切り替えの判定を含む） |
+| 既定 | 0.968 | 0.984 | 8.2 / 19.8 ms |
+| `video: true` | **0.972** | **0.988** | 5.0 / 11.0 ms（場面の切り替えの判定を含む） |
 
 - 1つのインスタンスには、1つの映像のフレームを順に渡す。作った直後は前のフレームがないものとして始まる。別の映像に切り替えるときは作り直す
 - 前のフレームから画面が大きく変わったとき（人が入れ替わる、場面が切り替わる）は、前の出力を読まずに最初のフレームと同じように推定する。32×24 に縮めた灰色の画素の差の平均が 0.06 を越えたときで、手がとても近い動画 2 本ではこれが一度も起きない
 - 静止画や、互いに関係のない画像には使わない
-- 手話の動画の動かない部分のちらつきは、既定の重みより約 3 割少ない（同じ作り方の 4 つの重みの平均で 2.18‰ から 1.44‰。Python で測った）
-- 指は既定の重みと同じく、手がとても近い 2 本の動画の 929 本をすべて残す。輪郭の誤差は既定の重みより約 2% 小さい
+- 手話の動画の動かない部分のちらつきは、既定の重みより約 3 割少ない（1.86‰ から 1.35‰。Python で測った）
+- 手がとても近い 2 本の動画の 929 本の指を、既定の重みと同じくすべて残す。輪郭の誤差は既定の重みより約 13% 小さい
 - 同じ作り方で学んだ4つの重みの平均でも、横切る場面は既定の重みの作り方の4つの平均を少し上回る（0.971 と 0.969。Python で測った）。同梱したのは、評価の前に決めておいた種0
 - 人が入れ替わる連続での、既定の重みとの比べ直しはまだしていない
-- 写真のような場面（EasyPortrait）では、1 枚ずつ測ると既定の重みよりわずかに低い（800 枚で 0.961 と 0.962）
-- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-video-gzcbv
+- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated
 
 ## GPU が使えないとき
 
@@ -52,34 +51,35 @@ CPU の経路では、推論を LiteRT.js の WASM、合成を 2D の canvas で
 
 | 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
 | --- | --- | --- |
-| GPU の経路（WebGPU） | 0.8 / 1.1 ms | 1 |
-| CPU の経路（WebGL と GPU を切った Chrome） | 8.8 / 9.1 ms | 0.9963 |
+| GPU の経路（WebGPU） | 1.6 / 1.8 ms | 1 |
+| CPU の経路（WebGL と GPU を切った Chrome） | 18.2 / 18.5 ms | 0.9989 |
 
-CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb
+CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated
 
-## selfie_segmenter と同じ 250 KB で、指を残す
+## selfie_segmenter を 1 MB 以下のまま置き換えて、指を残す
 
-kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作った。容量は同じ 250 KB で、selfie_segmenter より多くの指を残す。
+kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作った。人物の切り抜きの正確さは落とさずに、selfie_segmenter より多くの指を残す。容量は 3 倍の 759 KB。
 
 | | selfie_segmenter | selfie_multiclass_256x256 | kirinuki |
 | --- | --- | --- | --- |
-| 容量 | 250 KB | 16.4 MB | 250 KB |
-| 1フレームの処理時間（640×480、中央値） | 4.9 ms | 25.4 ms | 9.3 ms |
+| 容量 | 250 KB | 16.4 MB | 759 KB |
+| 1フレームの処理時間（640×480、中央値） | 4.9 ms | 25.4 ms | 19.7 ms |
 | ピースサインの指が残る割合 | 66% | 91% | 92% |
-| 人物の切り抜きの正確さ（EasyPortrait 4,000 枚） | 0.971 | **0.980** | 0.960 |
-| 人物の切り抜きの正確さ（手がカメラにとても近い動画） | 0.963 | 0.982 | **0.985** |
+| 人物の切り抜きの正確さ（EasyPortrait 4,000 枚） | 0.971 | **0.980** | 0.972 |
+| 人物の切り抜きの正確さ（手がカメラにとても近い動画） | 0.963 | **0.982** | **0.982** |
 
 切り抜きの正確さは IoU で測った。IoU は、モデルの切り抜きと正解が重なる割合を 0 から 1 で表す。1 は完全な一致。
 
 - 指を残したいなら、kirinuki を使う。selfie_segmenter は、ピースサインの指を3本に1本の割合で消す。
-- 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 4 ms 遅い。95% のフレームは 13.6 ms 以内で、30 fps の1フレーム 33 ms の半分に収まる。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.1 ms で終わる（「GPU が使えないとき」の表）。
-- 手がカメラにとても近い動画では、kirinuki は 929 本の指をすべて残し（multiclass は 97.9%）、人物の切り抜きも multiclass より正確。ピースサインの写真の指も、multiclass と同じかわずかに多く残す。
-- 写真のような場面（EasyPortrait）で人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 66 倍で、処理時間は約 2.7 倍になる。
-- 指が消えても困らず、4 ms の差も削りたいなら、selfie_segmenter のままでよい。
+- 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 15 ms 遅い。95% のフレームは 23.1 ms 以内で、30 fps の1フレーム 33 ms に収まる。遅さの多くはマスクを CPU に読み戻す分で、GPU の上で合成まで済ませると p95 は 6.9 ms（selfie_segmenter は 2.4 ms）。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.8 ms で終わる（「GPU が使えないとき」の表）。
+- 手がカメラにとても近い動画では、kirinuki は 929 本の指をすべて残す（multiclass は 97.9%）。人物の切り抜きの正確さは multiclass と同じくらい。ピースサインの写真の指も、multiclass と同じかわずかに多く残す。
+- 写真のような場面（EasyPortrait）の正確さは、selfie_segmenter をわずかに上回る。人が 5% を超えて欠ける画像は、4,000 枚のうち selfie_segmenter が 48 枚、kirinuki が 36 枚。
+- 写真のような場面（EasyPortrait）で人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 22 倍で、処理時間は約 1.3 倍になる。
+- 指が消えても困らず、容量か処理時間を削りたいなら、selfie_segmenter のままでよい。
 
 ### MediaPipe の ImageSegmenter のまま差し替える
 
-`kirinuki.tflite` は selfie_segmenter と同じ形のモデルなので、`@mediapipe/tasks-vision` の `ImageSegmenter` でそのまま動く。このパッケージを使わずに、モデルのファイルだけを差し替えてもよい。
+`kirinuki.tflite` は selfie_segmenter と入力も出力も同じ形なので、`@mediapipe/tasks-vision` の `ImageSegmenter` でそのまま動く。このパッケージを使わずに、モデルのファイルだけを差し替えてもよい。
 
 ```js
 const segmenter = await ImageSegmenter.createFromOptions(fileset, {
@@ -91,24 +91,24 @@ const person = result.confidenceMasks[0].getAsFloat32Array();  // 人の確率
 result.close();                                                // マスクを使い終えたら毎フレーム解放する
 ```
 
-0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 100% になり、`segmentForVideo` の p95 は 10.0 ms から 15.6 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb
+0.10.22-rc の VIDEO モードで、手がとても近い 2 本の動画では、指が残る割合が 94.8% から 100% になり、`segmentForVideo` の p95 は 10.3 ms から 25.2 ms になる。`video: true` の重みは前のフレームの出力を読むので、この使い方はできない。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated
 
 ### 苦手な場面
 
-両手をカメラのすぐ前で大きく開くと、kirinuki は手のひらの一部を背景にすることがある。この場面の正確さは 0.967 で、multiclass（0.971）より少し低い。手がとても近い動画は、1人が1つの部屋で撮った映像だけで測った。
+両手をカメラのすぐ前で大きく開くと、kirinuki は手のひらの一部を背景にすることがある。この場面の正確さは 0.966 で、multiclass（0.971）より少し低い。手がとても近い動画は、1人が1つの部屋で撮った映像だけで測った。
 
 ### 測り方
 
 3つのモデルを同じ条件で比べるため、処理時間と、手がとても近い動画での正確さは、`@mediapipe/tasks-vision` の `ImageSegmenter` を GPU で動かして測った。このパッケージの経路で順に流したときの正確さは、「動画では `video: true`」の表にある。ピースサインの指と EasyPortrait での正確さは、Python で動かして測った。
 
-- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb
+- kirinuki の数字と測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated
 - selfie_segmenter と multiclass の処理時間: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-npm-model
 
 ## 中身
 
 LiteRT.js（`@litertjs/core`）の WebGPU で、kirinuki のモデル `kirinuki.tflite` を動かす。入力の縮小と背景の合成も WebGPU で行い、マスクを CPU に読み戻さない。
-Google の selfie_segmenter と同じ形と容量のまま、入力を 384×384 にして微調整したもの。
-入力を 384 にした理由は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input に、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb にある（学習のデータは NOTICE）。
+Google の selfie_segmenter と、それを入力 384×384 で微調整した 2 つの網を、1 つのグラフにまとめたもの。微調整した 1 つ目が指を残して切り抜き、2 つ目が手の場所を見つける。手のまわりでは 1 つ目の出力を、ほかでは selfie_segmenter と 1 つ目の平均を使う。
+入力を 384 にした理由は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-09-bigger-input に、学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated にある（学習のデータは NOTICE）。
 
 ## wasm とモデルの取得元
 

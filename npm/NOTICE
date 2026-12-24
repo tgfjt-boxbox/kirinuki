@@ -1,15 +1,15 @@
 kirinuki のコード（このパッケージの js）は MIT License。全文は LICENSE にある。
 
-同梱するモデル kirinuki.tflite（249,537 バイト、入力 384×384）は Apache License 2.0。全文は LICENSE-Apache-2.0.txt。
-  Google の selfie_segmenter（Apache License 2.0。モデルカード「MediaPipe Selfie Segmentation」2021-05-06）を初期値にした。
-  変更: 重みを微調整し、最後の層の定数に −0.3 を足し、入力と出力の大きさを 256×256 から 384×384 に書き換えた。
-  学習の画像: FLUX.2 klein 4B（https://huggingface.co/black-forest-labs/FLUX.2-klein-4B 、Apache License 2.0）で生成した 9,600 枚だけ。
+同梱するモデル kirinuki.tflite（759,341 バイト、入力 384×384）は Apache License 2.0。全文は LICENSE-Apache-2.0.txt。
+  Google の selfie_segmenter（Apache License 2.0。モデルカード「MediaPipe Selfie Segmentation」2021-05-06）そのものと、それを初期値にして微調整した 2 つの網を、1 つのグラフにまとめた。
+  変更: 2 つの網の重みを微調整し、最後の層の定数を変え、入力と出力の大きさを 256×256 から 384×384 に書き換えた。selfie_segmenter と 1 つ目の網の出力を平均し、2 つ目の網が見つけた手のまわりだけ 1 つ目の網の出力を使う計算を足した。
+  学習の画像: FLUX.2 klein 4B（https://huggingface.co/black-forest-labs/FLUX.2-klein-4B 、Apache License 2.0）で生成した 10,816 枚だけ。
   学習の目標: selfie_segmenter、selfie_multiclass_256x256、MediaPipe HandLandmarker（どれも Apache License 2.0）の出力から作った。
-  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-gzcamb の再現の手順（学習の名前 gzcamb_384_s0）。
+  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated の再現の手順。
 
 同梱する動画用のモデル kirinuki-video.tflite（249,537 バイト、入力 384×384）と kirinuki-video.json（前のフレームの出力を読む畳み込みの重み）も Apache License 2.0。
   Google の selfie_segmenter（Apache License 2.0）を初期値にした。変更: 重みを微調整し、最後の層の定数に −0.3 を足し、入力と出力の大きさを 384×384 に書き換え、前のフレームの出力を読む畳み込みを足した。
-  学習の画像と学習の目標は kirinuki.tflite と同じ（FLUX.2 klein 4B で生成した 9,600 枚だけ。目標は selfie_segmenter、selfie_multiclass_256x256、MediaPipe HandLandmarker の出力から作った）。
+  学習の画像は FLUX.2 klein 4B で生成した 9,600 枚だけ（学習の目標は selfie_segmenter、selfie_multiclass_256x256、MediaPipe HandLandmarker の出力から作った）。
   学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-video-gzcbv の再現の手順（学習の名前 gzcbv2_384_s0）。
 
 依存（npm で入る）。Apache License 2.0。

@@ -1,0 +1,78 @@
+{
+ "kirinuki": {
+  "30sec-hands": {
+   "frames": 70,
+   "hand_frames": 66,
+   "fingers": 498,
+   "iou": 0.9743912696860346,
+   "boundary_f": 0.9110969830895711,
+   "mae": 0.01838161974889541,
+   "edge_mae": 0.20108190088591485,
+   "hand_iou": 0.9697723024060765,
+   "hand_edge_mae": 0.19931554022149472,
+   "finger_kept": 1.0
+  },
+  "all": {
+   "frames": 163,
+   "hand_frames": 136,
+   "fingers": 929,
+   "iou": 0.9823573097704914,
+   "boundary_f": 0.9518004616085695,
+   "mae": 0.012835360966712554,
+   "edge_mae": 0.17624755074529241,
+   "hand_iou": 0.973213066858655,
+   "hand_edge_mae": 0.1861561056000679,
+   "finger_kept": 1.0
+  },
+  "hands-near-far": {
+   "frames": 93,
+   "hand_frames": 70,
+   "fingers": 431,
+   "iou": 0.9892882721209458,
+   "boundary_f": 0.9824374884508252,
+   "mae": 0.008660757582273845,
+   "edge_mae": 0.14628183402179754,
+   "hand_iou": 0.9814210162177698,
+   "hand_edge_mae": 0.15129438765545594,
+   "finger_kept": 1.0
+  }
+ },
+ "selfie_segmenter": {
+  "30sec-hands": {
+   "frames": 70,
+   "hand_frames": 66,
+   "fingers": 498,
+   "iou": 0.935217656522797,
+   "boundary_f": 0.8647633811092063,
+   "mae": 0.04006568380330045,
+   "edge_mae": 0.251282699098608,
+   "hand_iou": 0.9041712902715842,
+   "hand_edge_mae": 0.25855999427886533,
+   "finger_kept": 0.9036144578313253
+  },
+  "all": {
+   "frames": 163,
+   "hand_frames": 136,
+   "fingers": 929,
+   "iou": 0.963261418456319,
+   "boundary_f": 0.930763183090125,
+   "mae": 0.02278100475991316,
+   "edge_mae": 0.21324405946277575,
+   "hand_iou": 0.9269397860589786,
+   "hand_edge_mae": 0.23441688416254214,
+   "finger_kept": 0.9483315392895587
+  },
+  "hands-near-far": {
+   "frames": 93,
+   "hand_frames": 70,
+   "fingers": 431,
+   "iou": 0.9875214162183242,
+   "boundary_f": 0.9804404533983432,
+   "mae": 0.009771031286395847,
+   "edge_mae": 0.16734573341759562,
+   "hand_iou": 0.9808670058883276,
+   "hand_edge_mae": 0.17045742698263278,
+   "finger_kept": 1.0
+  }
+ }
+}

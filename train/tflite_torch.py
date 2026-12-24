@@ -25,7 +25,7 @@ OPTIONS = {
     "MUL": tflite.MulOptions, "TRANSPOSE_CONV": tflite.TransposeConvOptions, "SOFTMAX": tflite.SoftmaxOptions,
     "SUM": tflite.ReducerOptions, "RESIZE_BILINEAR": tflite.ResizeBilinearOptions,
     "RESIZE_NEAREST_NEIGHBOR": tflite.ResizeNearestNeighborOptions, "RESHAPE": tflite.ReshapeOptions,
-    "AVERAGE_POOL_2D": tflite.Pool2DOptions, "MEAN": tflite.ReducerOptions,
+    "AVERAGE_POOL_2D": tflite.Pool2DOptions, "MAX_POOL_2D": tflite.Pool2DOptions, "SUB": tflite.SubOptions, "MEAN": tflite.ReducerOptions,
 }
 SAME = tflite.Padding.SAME
 ACT = {tflite.ActivationFunctionType.NONE: lambda x: x, tflite.ActivationFunctionType.RELU: F.relu}
@@ -144,9 +144,16 @@ class TFLiteModule(nn.Module):
         return torch.sigmoid(a[0])
 
     def op_average_pool_2d(self, a, o):
-        assert o.Padding() == tflite.Padding.VALID and (o.FilterHeight(), o.FilterWidth()) == tuple(a[0].shape[1:3]), \
-            "only global average pooling is implemented"
-        return ACT[o.FusedActivationFunction()](a[0].mean(dim=(1, 2), keepdim=True))
+        k = (o.FilterHeight(), o.FilterWidth())
+        assert o.Padding() == tflite.Padding.VALID and (k == tuple(a[0].shape[1:3]) or k == (o.StrideH(), o.StrideW())), \
+            "only global average pooling and pooling over separate cells are implemented"
+        return ACT[o.FusedActivationFunction()](F.avg_pool2d(a[0].permute(0, 3, 1, 2), k).permute(0, 2, 3, 1))
+
+    def op_max_pool_2d(self, a, o):
+        k = o.FilterHeight()
+        assert (o.Padding(), o.StrideH(), o.StrideW(), o.FilterWidth(), k % 2) == (tflite.Padding.SAME, 1, 1, k, 1), \
+            "only max pooling over an odd square at every pixel is implemented"
+        return ACT[o.FusedActivationFunction()](F.max_pool2d(a[0].permute(0, 3, 1, 2), k, 1, k // 2).permute(0, 2, 3, 1))
 
     def op_mean(self, a, o):
         axes = [int(v) for v in np.atleast_1d(a[1])]
@@ -155,6 +162,9 @@ class TFLiteModule(nn.Module):
 
     def op_add(self, a, o):
         return ACT[o.FusedActivationFunction()](a[0] + a[1])
+
+    def op_sub(self, a, o):
+        return ACT[o.FusedActivationFunction()](a[0] - a[1])
 
     def op_mul(self, a, o):
         return ACT[o.FusedActivationFunction()](a[0] * a[1])

@@ -1,0 +1,30 @@
+{
+ "all": {
+  "images": 4000,
+  "selfie_segmenter": 0.9707,
+  "kirinuki": 0.9716,
+  "difference": 0.00086,
+  "difference_se": 0.00018
+ },
+ "without_selection_images": {
+  "images": 3200,
+  "selfie_segmenter": 0.9708,
+  "kirinuki": 0.9716,
+  "difference": 0.00087,
+  "difference_se": 0.0002
+ },
+ "selection_images": {
+  "images": 800,
+  "selfie_segmenter": 0.9707,
+  "kirinuki": 0.9715,
+  "difference": 0.0008,
+  "difference_se": 0.00042
+ },
+ "video_800": {
+  "images": 800,
+  "selfie_segmenter": 0.9709,
+  "kirinuki": 0.9723,
+  "difference": 0.00134,
+  "difference_se": 0.00035
+ }
+}
