@@ -127,6 +127,13 @@ def rebuild(net, source, half=True):
             buffers[t["buffer"]], t["buffer"] = b"", empty
             ops.insert(0, (len(codes) - 1, [len(tensors) - 1], [i], 0, None, "DEQUANTIZE"))
 
+    return serialize(m, source, buffers, tensors, ops, codes, g.InputsAsNumpy(), g.OutputsAsNumpy())
+
+
+def serialize(m, source, buffers, tensors, ops, codes, inputs, outputs):
+    """A one-subgraph tflite of these parts, with the name, version, description and metadata of m (the model at source).
+    An op's options are a reader to copy, the bytes of a custom op's options, or a function that writes them to a builder."""
+    g = m.Subgraphs(0)
     b = flatbuffers.Builder(1 << 20)
     vec = lambda xs: b.CreateNumpyVector(np.asarray(xs, np.int32))
 
@@ -162,7 +169,7 @@ def rebuild(net, source, half=True):
 
     def operator(code, ins, outs, otype, opts, name):
         custom = b.CreateNumpyVector(np.frombuffer(opts, np.uint8)) if isinstance(opts, bytes) else None
-        o = copy_options(b, name, opts) if opts is not None and custom is None else None
+        o = None if opts is None or custom is not None else opts(b) if callable(opts) else copy_options(b, name, opts)
         iv, ov = vec(ins), vec(outs)
         FB.Operator.Start(b)
         FB.Operator.AddOpcodeIndex(b, code)
@@ -195,7 +202,7 @@ def rebuild(net, source, half=True):
     bv = table_vector(FB.Model.StartBuffersVector, [buffer(x) for x in buffers])
     tv = table_vector(FB.SubGraph.StartTensorsVector, [tensor(t) for t in tensors])
     ov = table_vector(FB.SubGraph.StartOperatorsVector, [operator(*op) for op in ops])
-    gin, gout, gname = vec(g.InputsAsNumpy()), vec(g.OutputsAsNumpy()), b.CreateString(g.Name() or b"")
+    gin, gout, gname = vec(inputs), vec(outputs), b.CreateString(g.Name() or b"")
     FB.SubGraph.Start(b)
     FB.SubGraph.AddTensors(b, tv)
     FB.SubGraph.AddInputs(b, gin)
