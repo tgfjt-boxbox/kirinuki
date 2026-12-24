@@ -1,7 +1,7 @@
 {
   "name": "@tgfjt-boxbox/kirinuki",
   "version": "0.1.0",
-  "description": "Replace the background of a camera video in the browser, keeping hands and fingers. A 250 KB model on WebGPU, with a WASM fallback.",
+  "description": "Replace the background of a camera video in the browser, keeping hands and fingers. A 760 KB model on WebGPU, with a WASM fallback.",
   "type": "module",
   "exports": "./index.js",
   "files": [
