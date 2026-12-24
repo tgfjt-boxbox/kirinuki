@@ -1,0 +1,7 @@
+run	config	backend	video	frames	masks	errors	p50_ms	p95_ms
+r1	video_cpu	cpu	True	1623	163	0	19.6	21.2
+r1	video_gpu	gpu	True	1623	163	0	5.1	8.1
+r2	video_cpu	cpu	True	1623	163	0	19.6	22.2
+r2	video_gpu	gpu	True	1623	163	0	5.1	7.9
+r3	video_cpu	cpu	True	1623	163	0	19.6	21.7
+r3	video_gpu	gpu	True	1623	163	0	5.7	8.4

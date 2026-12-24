@@ -150,10 +150,11 @@ class TFLiteModule(nn.Module):
         return ACT[o.FusedActivationFunction()](F.avg_pool2d(a[0].permute(0, 3, 1, 2), k).permute(0, 2, 3, 1))
 
     def op_max_pool_2d(self, a, o):
-        k = o.FilterHeight()
-        assert (o.Padding(), o.StrideH(), o.StrideW(), o.FilterWidth(), k % 2) == (tflite.Padding.SAME, 1, 1, k, 1), \
-            "only max pooling over an odd square at every pixel is implemented"
-        return ACT[o.FusedActivationFunction()](F.max_pool2d(a[0].permute(0, 3, 1, 2), k, 1, k // 2).permute(0, 2, 3, 1))
+        k, stride = o.FilterHeight(), o.StrideH()
+        cells = o.Padding() == tflite.Padding.VALID and stride == k
+        assert (o.FilterWidth(), o.StrideW()) == (k, stride) and (cells or o.Padding() == SAME and stride == 1 and k % 2), \
+            "only max pooling over separate cells, or over an odd square at every pixel, is implemented"
+        return ACT[o.FusedActivationFunction()](F.max_pool2d(a[0].permute(0, 3, 1, 2), k, stride, 0 if cells else k // 2).permute(0, 2, 3, 1))
 
     def op_mean(self, a, o):
         axes = [int(v) for v in np.atleast_1d(a[1])]

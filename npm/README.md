@@ -26,21 +26,20 @@ await kirinuki.draw(video);                      // 1フレームを切り抜い
 const kirinuki = await createKirinuki(canvas, { video: true });
 ```
 
-`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、250 KB）を使う。動かない部分のちらつきが約 3 割減り、処理も軽い。手がとても近い動画では、切り抜きの正確さ（IoU）も既定の重みよりわずかに高い。代わりに、写真のような場面の正確さは既定の重みより低い（EasyPortrait 800 枚を 1 枚ずつ測って 0.961 と 0.972）。背景の家具などを人と間違えるのが気になるなら、既定の重みを使う。
+`video: true` にすると、前のフレームの自分の出力も読む動画用の重み（`kirinuki-video.tflite`、762 KB）を使う。動かない部分のちらつきが既定の重みより約 2 割減る。切り抜きの正確さ（IoU）は、手がとても近い動画でも写真のような場面でも、既定の重みと同じかわずかに高い。カメラの映像にはこちらを勧める。
 
-| 手がとても近い動画2本、順に流す | 両手が体の前を横切る場面（11 フレーム） | それ以外（152 フレーム） | `segment()` の p95（GPU / CPU） |
-| --- | --- | --- | --- |
-| 既定 | 0.968 | 0.984 | 8.2 / 19.8 ms |
-| `video: true` | **0.972** | **0.988** | 5.0 / 11.0 ms（場面の切り替えの判定を含む） |
+| | 手がとても近い動画: 両手が体の前を横切る場面（11 フレーム） | 同: それ以外（152 フレーム） | 写真のような場面（EasyPortrait 4,000 枚、1 枚ずつ） | 動かない部分のちらつき（手話の動画） | `segment()` の p95（GPU / CPU） |
+| --- | --- | --- | --- | --- | --- |
+| 既定 | 0.968 | 0.984 | **0.972** | 1.86‰ | 8.2 / 19.8 ms |
+| `video: true` | **0.970** | **0.986** | **0.972** | **1.44‰** | 8.1 / 21.7 ms（場面の切り替えの判定を含む） |
 
 - 1つのインスタンスには、1つの映像のフレームを順に渡す。作った直後は前のフレームがないものとして始まる。別の映像に切り替えるときは作り直す
 - 前のフレームから画面が大きく変わったとき（人が入れ替わる、場面が切り替わる）は、前の出力を読まずに最初のフレームと同じように推定する。32×24 に縮めた灰色の画素の差の平均が 0.06 を越えたときで、手がとても近い動画 2 本ではこれが一度も起きない
+- 人が入れ替わった直後の 4 フレームの正確さは、既定の重みと同じかわずかに高い（写真から作った連続 100 本で 0.956 と 0.954）
 - 静止画や、互いに関係のない画像には使わない
-- 手話の動画の動かない部分のちらつきは、既定の重みより約 3 割少ない（1.86‰ から 1.35‰。Python で測った）
-- 手がとても近い 2 本の動画の 929 本の指を、既定の重みと同じくすべて残す。輪郭の誤差は既定の重みより約 13% 小さい
-- 同じ作り方で学んだ4つの重みの平均でも、横切る場面は既定の重みの作り方の4つの平均を少し上回る（0.971 と 0.969。Python で測った）。同梱したのは、評価の前に決めておいた種0
-- 人が入れ替わる連続での、既定の重みとの比べ直しはまだしていない
-- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated
+- 手がとても近い 2 本の動画の 929 本の指を、既定の重みと同じくすべて残す。輪郭の誤差は既定の重みより約 6% 小さい
+- 学習の乱数の種を替えて作り直した重みでは、横切る場面は 0.968 で、既定の重みと同じだった。この場面の差は 11 フレームだけの平均で、確かな差とは言えない
+- 測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-video-gated
 
 ## GPU が使えないとき
 
@@ -118,7 +117,7 @@ Google の selfie_segmenter と、それを入力 384×384 で微調整した 2 
 const kirinuki = await createKirinuki(canvas, {
   modelUrl: "/models/kirinuki.tflite",
   litertWasmUrl: "/wasm/litertjs/",  // @litertjs/core の wasm
-  // video: true のときは modelUrl に kirinuki-video.tflite を、previousUrl に kirinuki-video.json を渡す
+  // video: true のときは modelUrl に kirinuki-video.tflite を渡す
   background: [0, 0, 1],             // 置き換える背景の色（RGB、0〜1）。既定は緑
 });
 ```
@@ -126,4 +125,4 @@ const kirinuki = await createKirinuki(canvas, {
 ## ライセンス
 
 このパッケージのコードは MIT License（[LICENSE](./LICENSE)）。
-モデル `kirinuki.tflite` と、動画用の `kirinuki-video.tflite`（と `kirinuki-video.json`）は Apache License 2.0。どちらも Apache License 2.0 のモデルと、自分で生成した画像だけで学んだ。依存の LiteRT.js と、モデルの初期値の selfie_segmenter も Apache License 2.0。出典は [NOTICE](./NOTICE) にある。
+モデル `kirinuki.tflite` と、動画用の `kirinuki-video.tflite` は Apache License 2.0。どちらも Apache License 2.0 のモデルと、自分で生成した画像だけで学んだ。依存の LiteRT.js と、モデルの初期値の selfie_segmenter も Apache License 2.0。出典は [NOTICE](./NOTICE) にある。

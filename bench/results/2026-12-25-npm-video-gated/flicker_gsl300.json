@@ -1,0 +1,54 @@
+{
+ "video": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.2286266722408027,
+   "flips": 1.6144635765050168
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.4066854793756969,
+   "flips": 5.625381044453734
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.1645589464882944,
+   "flips": 8.974642035953178
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 2.951853400222965,
+   "flips": 10.357528567447046
+  },
+  "all": {
+   "still_flicker": 1.4379311245819397,
+   "flips": 6.6430038060897445
+  }
+ },
+ "other_seed": {
+  "gsl-alphabets": {
+   "frames": 300,
+   "still_flicker": 0.2315334970735786,
+   "flips": 1.6176208019788185
+  },
+  "gsl-bicycle": {
+   "frames": 300,
+   "still_flicker": 1.402069397993311,
+   "flips": 5.598588175863991
+  },
+  "gsl-holidays": {
+   "frames": 300,
+   "still_flicker": 1.2212801351727982,
+   "flips": 8.93517671753066
+  },
+  "gsl-states": {
+   "frames": 300,
+   "still_flicker": 2.8821875870958755,
+   "flips": 10.362569241220736
+  },
+  "all": {
+   "still_flicker": 1.4342676543338908,
+   "flips": 6.628488734148552
+  }
+ }
+}

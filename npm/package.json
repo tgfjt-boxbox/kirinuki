@@ -8,7 +8,6 @@
     "index.js",
     "kirinuki.tflite",
     "kirinuki-video.tflite",
-    "kirinuki-video.json",
     "NOTICE",
     "LICENSE-Apache-2.0.txt"
   ],

@@ -4,7 +4,7 @@ and MediaPipe load it.
 usage: .venv/bin/python -I train/tflite_export.py RUN_DIR OUT.tflite [IMAGE...] [--logit-bias B]
 --logit-bias adds B to the person logit, through the bias of selfie_segmenter's last convolution: below 0 the mask takes
 less background as person and loses more fingers, at the same size and speed (#339).
-A --prev-mask run also writes OUT.prev.json, its `prev` conv in the form of npm/kirinuki-video.json.
+A --prev-mask run also writes OUT.prev.json, its `prev` conv, for train/tflite_gate.py --prev.
 With images, MediaPipe runs OUT.tflite on each and its confidence masks are compared with the PyTorch run.
 Every trainable weight is a float32 or float16 tensor of the original graph (train/tflite_torch.py keys them by tensor
 index), so the export overwrites each tensor's buffer bytes in place, in the tensor's own type, and leaves the graph,

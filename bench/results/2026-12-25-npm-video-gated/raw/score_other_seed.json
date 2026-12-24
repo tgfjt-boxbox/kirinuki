@@ -1,0 +1,1 @@
+{"sha256": "8d55e43143d15b19b259fb240250b4c1018ad89b309c8b241d98a0a39a3f231a", "bytes": 761821, "easyportrait": {"images": 4000, "iou": 0.9719, "se": 0.0006, "missed": 0.0062, "added": 0.0251, "images_missing_over_5pct": 39}, "peace_300": {"fingers": 1422, "kept": 0.9205}, "palm_300": {"fingers": 1554, "kept": 0.8842}}

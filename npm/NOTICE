@@ -7,10 +7,11 @@ kirinuki のコード（このパッケージの js）は MIT License。全文�
   学習の目標: selfie_segmenter、selfie_multiclass_256x256、MediaPipe HandLandmarker（どれも Apache License 2.0）の出力から作った。
   学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated の再現の手順。
 
-同梱する動画用のモデル kirinuki-video.tflite（249,537 バイト、入力 384×384）と kirinuki-video.json（前のフレームの出力を読む畳み込みの重み）も Apache License 2.0。
-  Google の selfie_segmenter（Apache License 2.0）を初期値にした。変更: 重みを微調整し、最後の層の定数に −0.3 を足し、入力と出力の大きさを 384×384 に書き換え、前のフレームの出力を読む畳み込みを足した。
-  学習の画像は FLUX.2 klein 4B で生成した 9,600 枚だけ（学習の目標は selfie_segmenter、selfie_multiclass_256x256、MediaPipe HandLandmarker の出力から作った）。
-  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-23-npm-video-gzcbv の再現の手順（学習の名前 gzcbv2_384_s0）。
+同梱する動画用のモデル kirinuki-video.tflite（761,821 バイト、入力 384×384）も Apache License 2.0。
+  kirinuki.tflite と同じ作りで、1 つ目の網だけを、前のフレームの出力も読むように微調整した別の網に替えた。selfie_segmenter（Apache License 2.0）そのものと、手を見つける網は kirinuki.tflite と同じもの。
+  変更: kirinuki.tflite と同じ変更に加えて、入力に前のフレームの自分の出力を足し、それを読む畳み込みと、前の出力に寄せる計算を足した。
+  学習の画像と学習の目標は kirinuki.tflite と同じ（FLUX.2 klein 4B で生成した 10,816 枚だけ）。
+  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-video-gated の再現の手順。
 
 依存（npm で入る）。Apache License 2.0。
 - @litertjs/core 2.6.0（Google LiteRT.js）
