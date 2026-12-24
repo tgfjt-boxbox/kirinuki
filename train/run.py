@@ -203,7 +203,7 @@ class HandBranch(nn.Module):
         self.out = nn.Conv2d(self.CHANNELS, 1, 1)
 
     def forward(self, x):
-        return self.out(self.branch.net(self.stem.net((x.permute(0, 2, 3, 1) + 1) / 2)).permute(0, 3, 1, 2))
+        return self.out(self.branch.net(self.stem(x).permute(0, 2, 3, 1)).permute(0, 3, 1, 2))
 
 
 def fake_prev(y, g, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, real=None, has=None):

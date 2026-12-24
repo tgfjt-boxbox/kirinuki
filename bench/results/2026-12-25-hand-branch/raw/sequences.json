@@ -1,0 +1,37 @@
+{
+ "動画用、同梱（種 0、定数 1、h 0.5）": {
+  "still_flicker_permille": 1.42,
+  "outside_scene_iou": 0.9853,
+  "crossing_scene_iou": 0.9703,
+  "gs6_hands_under_095_of_357": 0,
+  "gs6_all_under_095_of_531": 9
+ },
+ "動画用、種 1": {
+  "still_flicker_permille": 1.36,
+  "outside_scene_iou": 0.986,
+  "crossing_scene_iou": 0.9709,
+  "gs6_hands_under_095_of_357": 0,
+  "gs6_all_under_095_of_531": 7
+ },
+ "動画用、h 0.25": {
+  "still_flicker_permille": 1.49,
+  "outside_scene_iou": 0.9854,
+  "crossing_scene_iou": 0.9701,
+  "gs6_hands_under_095_of_357": 0,
+  "gs6_all_under_095_of_531": 9
+ },
+ "動画用の 1 回目（前の出力を見ていない枝、定数 0.5、h 0.25）": {
+  "still_flicker_permille": 1.35,
+  "outside_scene_iou": 0.9864,
+  "crossing_scene_iou": 0.9686,
+  "gs6_hands_under_095_of_357": 2,
+  "gs6_all_under_095_of_531": 12
+ },
+ "動画用の 1 回目、種 1": {
+  "still_flicker_permille": 1.32,
+  "outside_scene_iou": 0.987,
+  "crossing_scene_iou": 0.9679,
+  "gs6_hands_under_095_of_357": 2,
+  "gs6_all_under_095_of_531": 12
+ }
+}

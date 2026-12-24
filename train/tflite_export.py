@@ -277,7 +277,7 @@ def main():
     if branch:
         last = {"weight": state["out.weight"].flatten().tolist(), "bias": (state["out.bias"] + a.logit_bias).tolist()}
         out.with_suffix(".branch.json").write_text(json.dumps(last) + "\n")
-        state = {k[len("branch."):]: v for k, v in state.items() if k.startswith("branch.")}
+        state = {k[len("branch."):]: v for k, v in state.items() if k.startswith("branch." + PREFIX)}
     elif a.logit_bias:
         assert args["init"] == "selfie_segmenter", "--logit-bias needs a model with one person logit"
         last = max((k for k in state if k.startswith(PREFIX)), key=lambda k: int(k[len(PREFIX):]))
