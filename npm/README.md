@@ -52,7 +52,7 @@ CPU の経路では、推論を LiteRT.js の WASM、合成を 2D の canvas で
 | 640×480、Apple M5 Max、Chrome headless | `draw` の p50 / p95 | GPU の経路とのマスクの一致（IoU） |
 | --- | --- | --- |
 | GPU の経路（WebGPU） | 1.7 / 1.8 ms | 1 |
-| CPU の経路（WebGL と GPU を切った Chrome） | 21.0 / 21.2 ms | 0.9968 |
+| CPU の経路（WebGL と GPU を切った Chrome） | 21.0 / 21.2 ms | 0.9988 |
 
 CPU の経路の速さは、CPU の速さで大きく変わる（推測。遅い機械では測っていない）。測り方: https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated
 
@@ -73,7 +73,7 @@ kirinuki は、MediaPipe の selfie_segmenter を置き換えるために作っ�
 - 指を残したいなら、kirinuki を使う。selfie_segmenter は、ピースサインの指を3本に1本の割合で消す。
 - 同じ MediaPipe で動かすと、kirinuki の処理は selfie_segmenter より1フレームあたり約 15 ms 遅い。95% のフレームは 23.4 ms 以内で、30 fps の1フレーム 33 ms に収まる。遅さの多くはマスクを CPU に読み戻す分で、GPU の上で合成まで済ませると p95 は 7.7 ms（selfie_segmenter は 2.5 ms）。このパッケージは MediaPipe ではなく WebGPU で動かすので、合成まで含めて p95 1.8 ms で終わる（「GPU が使えないとき」の表）。
 - 手がカメラにとても近い動画では、kirinuki は 929 本の指のうち 928 本を残し（multiclass は 97.9%）、人物の切り抜きも multiclass より正確。ピースサインの写真の指も、multiclass と同じかわずかに多く残す。
-- 写真のような場面（EasyPortrait）の正確さは、selfie_segmenter と同じかわずかに高い。
+- 写真のような場面（EasyPortrait）の正確さは、selfie_segmenter と同じかわずかに高い。背景を人と間違える画素は減るが、人の一部（肩や服）が欠ける画像は増える。人が 5% を超えて欠ける画像は、4,000 枚のうち selfie_segmenter が 48 枚、kirinuki が 120 枚。
 - 写真のような場面（EasyPortrait）で人物の切り抜きを一番正確にしたいなら、multiclass を使う。容量は kirinuki の約 22 倍で、処理時間は約 1.3 倍になる。
 - 指が消えても困らず、容量か処理時間を削りたいなら、selfie_segmenter のままでよい。
 
