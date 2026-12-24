@@ -6,6 +6,7 @@ takes multiclass's probability. Smaller regions keep zr75. All models are Apache
 
 usage (from kirinuki/): PYTHONPATH=<sam2 source> .venv/bin/python train/adjudicate.py IDS K N
 labels shard K of N of IDS (commons_frames ids labelled by teacher.py) into .cache/train-data/commons_teacher_zs75/.
+With --no-sam every disputed pixel takes multiclass's probability, without SAM 2.1: teacher `zc75`, in commons_teacher_zc75/.
 SAM 2.1's checkpoint is .cache/sam2/sam2.1_hiera_large.pt. About 7 s per disputed image on 2 CPU threads."""
 import sys
 from pathlib import Path
@@ -19,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run import ORG, build  # noqa: E402
 
 DATA = ORG / ".cache/train-data"
-FRAMES, LABELS, BOXES, OUT = (DATA / f"commons_{d}" for d in ("frames", "teacher_zr75", "teacher_zr75_box", "teacher_zs75"))
+FRAMES, LABELS, BOXES = (DATA / f"commons_{d}" for d in ("frames", "teacher_zr75", "teacher_zr75_box"))
 
 
 def multiclass_person(model, frame):
@@ -74,10 +75,12 @@ def sam_person(predictor, frame, agreed):
     return mask if mask[agreed > 0].mean() >= .8 else None
 
 
-def adjudicate(ident, multiclass, predictor):
+def adjudicate(ident, multiclass, predictor=None):
     label, boxes = (np.asarray(Image.open(d / f"{ident}.png").convert("L")) for d in (LABELS, BOXES))
     frame = Image.open(FRAMES / f"{ident}.jpg").convert("RGB")
     lowered = without_far(label, multiclass_person(multiclass, frame), boxes)
+    if predictor is None:
+        return lowered
     agreed = ((label > 127) & (lowered > 127)).astype(np.uint8)
     regions = disputed_regions(label, lowered, max(agreed.sum(), 1))
     if not regions or agreed.sum() <= 1000:
@@ -91,18 +94,23 @@ def adjudicate(ident, multiclass, predictor):
     return label
 
 
-def main():
+def sam_predictor():
     from sam2.build_sam import build_sam2
     from sam2.sam2_image_predictor import SAM2ImagePredictor
-    ids, k, n = Path(sys.argv[1]).read_text().split(), int(sys.argv[2]), int(sys.argv[3])
+    return SAM2ImagePredictor(build_sam2("configs/sam2.1/sam2.1_hiera_l.yaml", str(ORG / ".cache/sam2/sam2.1_hiera_large.pt"), device="cpu"))
+
+
+def main():
+    use_sam = "--no-sam" not in sys.argv
+    path, k, n = (a for a in sys.argv[1:] if a != "--no-sam")
     torch.set_num_threads(2)
     multiclass = build({"init": "multiclass"}).eval()
-    predictor = SAM2ImagePredictor(build_sam2("configs/sam2.1/sam2.1_hiera_l.yaml",
-                                              str(ORG / ".cache/sam2/sam2.1_hiera_large.pt"), device="cpu"))
-    OUT.mkdir(exist_ok=True)
-    todo = [i for i in ids[k::n] if not (OUT / f"{i}.png").exists()]
+    predictor = sam_predictor() if use_sam else None
+    out = DATA / ("commons_teacher_zs75" if use_sam else "commons_teacher_zc75")
+    out.mkdir(exist_ok=True)
+    todo = [i for i in Path(path).read_text().split()[int(k)::int(n)] if not (out / f"{i}.png").exists()]
     for ident in todo:
-        Image.fromarray(adjudicate(ident, multiclass, predictor).astype(np.uint8)).save(OUT / f"{ident}.png")
+        Image.fromarray(adjudicate(ident, multiclass, predictor).astype(np.uint8)).save(out / f"{ident}.png")
     print(f"shard {k}: {len(todo)} labelled")
 
 
