@@ -4,6 +4,9 @@ data/*
 !data/hagrid_v1/
 data/hagrid_v1/*
 !data/hagrid_v1/*.txt
+!data/pd12m/
+data/pd12m/*
+!data/pd12m/train_8465.tsv
 models/
 .cache/
 .DS_Store

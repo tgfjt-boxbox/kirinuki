@@ -1,6 +1,6 @@
 """Generate webcam-style training frames with an Apache-2.0 text-to-image model (#331).
 
-Run through agent/train-mps: `--gen SET START COUNT [BATCH [CHUNK]]` writes .cache/train-out/gen/SET/<prefix><index>.jpg (640x480)
+Run through agent/train-mps: `--gen SET START COUNT [BATCH [CHUNK]]` writes .cache/train-out/gen/SET/<prefix><index>.jpg (640x480, or 480x640 for PORTRAIT sets)
 and appends one JSON line per image (index, seed, prompt) to .cache/train-out/gen/SET/manifest.jsonl. SET names a row of SETS.
 Image <index> depends only on SET and <index>, so a stopped run continues by skipping the files that exist.
 The person, clothes and noise seed come from <index> alone, so the same index in two sets shows the same person.
@@ -138,10 +138,21 @@ BLEND_ROOMS = ["front of a plain white wall, the clothes also white", "front of 
                "front of a cream sofa, the clothes also cream", "a dark car interior at night, the clothes also black",
                "front of a dark green wall, the clothes also dark green", "front of a light blue wall, the clothes also light blue"]
 BLEND_CLOTHES = ["plain clothes", "a plain long-sleeved top", "a plain sweater", "a plain t-shirt"]
+SELFIE_LOOKS = ["an ordinary phone front camera selfie, unedited", "a plain phone selfie, slightly soft focus, indoor light",
+                "a front camera selfie taken at arm's length, slightly from below", "a phone selfie, uneven light, visible noise"]
+SELFIE_ROOMS = ["front of old patterned wallpaper", "front of a patterned carpet hanging on the wall", "an old apartment, sitting on a sofa, its back right behind the shoulders",
+                "a high-backed armchair, its back visible on both sides of the head", "a gaming chair, its back visible behind the shoulders", "front of a plain painted wall",
+                "bed, leaning on pillows", "the driver's seat of a car", "a small kitchen with wooden cupboards", "front of long curtains",
+                "a living room, a couch with a throw blanket right behind", "a room with a bookshelf and a door"]
+SELFIE = [(100, "head and shoulders, facing the camera, the face in the center, the shoulders filling the bottom of the frame, no hands visible", [
+    "with a neutral face", "with a neutral face", "with a slight smile", "with the mouth wide open", "with the eyes closed", "with a tired look"])]
+SELFIE_CLOTHES = CLOTHES + ["a printed t-shirt", "a floral dress", "a black t-shirt", "a tracksuit jacket"]
+PORTRAIT = {"selfie"}  # 480x640 instead of 640x480
 # set name -> (file prefix, scenes, rooms, looks[, clothes])
 SETS = {"webcam": ("g", WEBCAM, ROOMS, LOOKS), "distant": ("d", DISTANT, ROOMS, LOOKS), "home": ("e", HOME, HOME_ROOMS, HOME_LOOKS),
         "palms": ("p", PALMS, ROOMS, LOOKS, PALM_CLOTHES), "bighands": ("k", BIG, ROOMS, LOOKS),
-        "blend": ("b", WEBCAM, BLEND_ROOMS, LOOKS, BLEND_CLOTHES), "far": ("r", FAR, ROOMS, LOOKS)}
+        "blend": ("b", WEBCAM, BLEND_ROOMS, LOOKS, BLEND_CLOTHES), "far": ("r", FAR, ROOMS, LOOKS),
+        "selfie": ("v", SELFIE, SELFIE_ROOMS, SELFIE_LOOKS, SELFIE_CLOTHES)}
 
 
 def prompt(name, index):
@@ -161,6 +172,7 @@ def main(argv):
     name, start, count = argv[0], int(argv[1]), int(argv[2])
     batch = int(argv[3]) if len(argv) > 3 else 4
     prefix = SETS[name][0]
+    width, height = (480, 640) if name in PORTRAIT else (640, 480)
     out = ORG / ".cache/train-out/gen" / name
     out.mkdir(parents=True, exist_ok=True)
     todo = [i for i in range(start, start + count) if not (out / f"{prefix}{i:05d}.jpg").exists()]
@@ -198,7 +210,7 @@ def main(argv):
             prompts = [prompt(name, i) for i in idx]
             gens = [torch.Generator("cpu").manual_seed(i) for i in idx]
             text = {"prompt_embeds": embeds[idx[0]].to("mps")} if embeds else {"prompt": prompts}
-            images = pipe(**text, height=480, width=640, num_inference_steps=4, guidance_scale=1.0, generator=gens).images
+            images = pipe(**text, height=height, width=width, num_inference_steps=4, guidance_scale=1.0, generator=gens).images
             with open(out / "manifest.jsonl", "a") as f:
                 for i, p, im in zip(idx, prompts, images):
                     im.save(out / f"{prefix}{i:05d}.jpg", quality=92)
