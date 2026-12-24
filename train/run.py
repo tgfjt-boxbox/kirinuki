@@ -179,6 +179,33 @@ class PrevMaskPerson(SegmenterPerson):
         return super().forward(rgb + self.prev(m))
 
 
+class HandBranch(nn.Module):
+    """Where the hands are, on a grid of size / 8, as a branch of a finished selfie_segmenter run (#372). It shares the run's
+    layers up to 1/8 of the input, which stay as they are, and trains its own copy of the coarse layers after them. The run's
+    fine decoder is left out, so the branch costs a fraction of a second net. Returns one logit per cell."""
+    SHARED, LAST, CHANNELS = 48, 193, 24  # the tensors where the branch starts and ends, and LAST's channels
+
+    def __init__(self, run):
+        super().__init__()
+        args, state = json.loads((run / "history.json").read_text())["args"], torch.load(run / "student.pt", map_location="cpu")
+        self.stem, self.branch = build(args), build(args)
+        for part in (self.stem, self.branch):
+            part.load_state_dict(state)
+        at = [o[2][0] for o in self.stem.net.ops]
+        first, last = at.index(self.SHARED) + 1, at.index(self.LAST) + 1
+        self.branch.net.inputs, self.branch.net.ops = [self.SHARED], self.branch.net.ops[first:last]
+        self.stem.net.outputs, self.stem.net.ops = [self.SHARED], self.stem.net.ops[:first]
+        self.branch.net.outputs = [self.LAST]
+        self.stem.requires_grad_(False)
+        used = {str(i) for _, ins, _, _ in self.branch.net.ops for i in ins}
+        for k, p in self.branch.named_parameters():
+            p.requires_grad_(k.rsplit(".", 1)[1] in used)
+        self.out = nn.Conv2d(self.CHANNELS, 1, 1)
+
+    def forward(self, x):
+        return self.out(self.branch.net(self.stem(x).permute(0, 2, 3, 1)).permute(0, 3, 1, 2))
+
+
 def fake_prev(y, g, empty=0.15, shift=0.04, scale=0.04, rot=3.0, morph=3, real=None, has=None):
     """A previous-frame mask made from this frame's target y (N1HW in [0, 1]): a random affine move, a random grow or
     shrink by up to `morph` pixels and a blur, or empty for a share `empty` of the batch. Samples with `has` take the
@@ -220,6 +247,8 @@ def camera(x, g):
 
 
 def build(args):
+    if args.get("hand_branch"):
+        return HandBranch(OUT / args["hand_branch"])
     seg = (args.get("size", 256), args.get("widen", 0.0), args.get("freeze_first", 0))
     assert not seg[1] or seg[2], "--widen keeps the frozen part's shapes, so it needs --freeze-first"
     if args.get("prev_mask"):
@@ -270,6 +299,8 @@ def main():
                     help="fine-tune that MediaPipe model (multiclass is selfie_multiclass_256x256 and takes --size 256; selfie_segmenter takes "
                          "any multiple of 16, see train/tflite_resize.py; "
                          "--width is ignored)")
+    ap.add_argument("--hand-branch", default="",
+                    help="train a branch of this finished run that finds hands (HandBranch); --teacher holds the hand boxes")
     ap.add_argument("--prev-mask", action="store_true",
                     help="selfie_segmenter that also takes the previous frame's mask (#273), trained on fake_prev of the target")
     ap.add_argument("--prev-empty", type=float, default=0.15, help="share of --prev-mask batches with an empty previous mask")
@@ -326,11 +357,11 @@ def main():
             vg = torch.Generator().manual_seed(1)
             for xb, yb, _, pb in batches(xv, yv, args.batch, device, False, prev=pv):
                 logits = model(torch.cat([xb, fake_prev(yb, vg, real=pb[0], has=pb[1])], 1) if args.prev_mask else xb)
-                total += F.binary_cross_entropy_with_logits(logits, yb, reduction="sum").item()
-                agree += ((logits > 0) == (yb >= 0.5)).float().sum().item()
-        n = yv.numel()
+                yb = F.adaptive_avg_pool2d(yb, logits.shape[-2:])
+                total += F.binary_cross_entropy_with_logits(logits, yb, reduction="mean").item() * len(xb)
+                agree += ((logits > 0) == (yb >= 0.5)).float().mean().item() * len(xb)
         model.train()
-        return total / n, agree / n
+        return total / len(xv), agree / len(xv)
 
     p = (yv.float() / 255).clamp(1e-6, 1 - 1e-6)
     floor = float(-(p * p.log() + (1 - p) * (1 - p).log()).mean())
@@ -374,7 +405,8 @@ def main():
                 pb = (real, pb[2] | pb[1])
             if args.prev_mask:
                 xb = torch.cat([xb, fake_prev(yb, g, args.prev_empty, real=pb[0], has=pb[1])], 1)
-            loss = F.binary_cross_entropy_with_logits(model(xb), yb, weight=wb)
+            logits = model(xb)
+            loss = F.binary_cross_entropy_with_logits(logits, F.adaptive_avg_pool2d(yb, logits.shape[-2:]), weight=wb)
             if wb is not None:
                 loss = loss / wb.mean()
             opt.zero_grad()

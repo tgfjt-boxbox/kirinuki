@@ -1,7 +1,7 @@
 """Put three selfie_segmenter-shaped tflites into one graph that keeps fingers near hands and the original's care elsewhere (#367).
 
 usage: .venv/bin/python -I train/tflite_gate.py BASE.tflite STUDENT.tflite GATE.tflite OUT.tflite [--mean-bias B] [--reach CELLS]
-           [--prev STUDENT.prev.json --history H]
+           [--prev STUDENT.prev.json --history H] [--branch GATE.branch.json]
 
 away = sigmoid((BASE's logit + STUDENT's logit) / 2 + B), and OUT = away + near * (STUDENT - away). Two nets that fail in different
 places average to fewer background pixels at the same share of missed person than either alone.
@@ -13,6 +13,9 @@ the student's metadata and labels, so MediaPipe's ImageSegmenter loads it in sel
 --prev is for a --prev-mask student (#370): OUT then takes a 4th input channel, OUT's own last output in [0, 1], and the student's
 `prev` conv becomes part of the graph. H x (2 x last output - 1) is added to the logits of STUDENT and of away, which holds back the
 flicker of the base, a net that sees one frame at a time. A last output of all zeros, as before the first frame, adds nothing.
+
+--branch is for a gate trained with --hand-branch on STUDENT's run (#372): it reads STUDENT's activations at 1/8 of the input, so only its
+own coarse layers join the graph.
 """
 import argparse
 import json
@@ -23,6 +26,7 @@ import numpy as np
 import tflite
 
 sys.path.insert(0, str(Path(__file__).parent))
+from run import HandBranch  # noqa: E402
 from tflite_export import serialize  # noqa: E402
 from tflite_torch import TFLiteModule  # noqa: E402
 
@@ -98,6 +102,22 @@ class Graph:
     def mix(self, name, a, b):
         return self.op(name, [a, b], self.tensors[a]["shape"], f"{name.capitalize()}Options")
 
+    def include_part(self, path, prefix, first, last, x):
+        """Append the operators at path that lead from its tensor first, which x replaces, to its tensor last. Returns last."""
+        whole = Graph()
+        whole.include(path, prefix)
+        at = [o[2][0] for o in whole.ops]
+        ops = whole.ops[at.index(first) + 1:at.index(last) + 1]
+        new = {first: x, -1: -1}
+        for t in sorted({t for o in ops for t in o[1] + o[2]} - new.keys()):
+            self.buffers.append(whole.buffers[whole.tensors[t]["buffer"]])
+            self.tensors.append(dict(whole.tensors[t], buffer=len(self.buffers) - 1))
+            new[t] = len(self.tensors) - 1
+        nc = len(self.codes)
+        self.codes += whole.codes
+        self.ops += [(o[0] + nc, [new[t] for t in o[1]], [new[t] for t in o[2]], *o[3:]) for o in ops]
+        return new[last]
+
     def include(self, path, prefix, x=None):
         """Append the graph at path, reading tensor x (its own input if None). Returns its output."""
         m = tflite.Model.GetRootAsModel(path.read_bytes(), 0)
@@ -138,7 +158,7 @@ def student_input(prev):
     return weight, np.float32(conv["bias"]) / 2
 
 
-def merge(base, student, gate, mean_bias, reach, prev=None, history=0.0):
+def merge(base, student, gate, mean_bias, reach, prev=None, history=0.0, branch=None):
     model = tflite.Model.GetRootAsModel(student.read_bytes(), 0)
     sub, size = model.Subgraphs(0), size_of(student)
     g = Graph()
@@ -164,10 +184,17 @@ def merge(base, student, gate, mean_bias, reach, prev=None, history=0.0):
         pull = g.mix("MUL", pull, started)
         mean, ps = g.mix("ADD", mean, pull), g.sigmoid(g.mix("ADD", zs, pull))
     away = g.sigmoid(mean)
-    near = g.include(gate, "gate/", g.resize(rgb, size_of(gate)))
-    cell = size_of(gate) // GRID
+    if branch:
+        assert size_of(gate) == size == 8 * GRID, "a branch gives one cell for 8 pixels of the student's input"
+        last = json.loads(branch.read_text())
+        near = g.include_part(gate, "gate/", HandBranch.SHARED, HandBranch.LAST, HandBranch.SHARED)
+        near = g.sigmoid(g.conv(near, np.reshape(last["weight"], (1, 1, 1, -1)), last["bias"]))
+        cell = 1
+    else:
+        near = g.include(gate, "gate/", g.resize(rgb, size_of(gate)))
+        cell = size_of(gate) // GRID
     if reach:
-        near = g.pool("AVERAGE_POOL_2D", near, cell, cell, tflite.Padding.VALID)
+        near = near if cell == 1 else g.pool("AVERAGE_POOL_2D", near, cell, cell, tflite.Padding.VALID)
         near = g.pool("MAX_POOL_2D", near, 2 * reach + 1, 1, tflite.Padding.SAME)
     near = g.resize(near, size)
     y = g.mix("ADD", away, g.mix("MUL", near, g.mix("SUB", ps, away)))
@@ -185,8 +212,9 @@ def main():
     ap.add_argument("--reach", type=int, default=6)
     ap.add_argument("--prev", type=Path)
     ap.add_argument("--history", type=float, default=0.0)
+    ap.add_argument("--branch", type=Path)
     a = ap.parse_args()
-    a.out.write_bytes(merge(a.base, a.student, a.gate, a.mean_bias, a.reach, a.prev, a.history))
+    a.out.write_bytes(merge(a.base, a.student, a.gate, a.mean_bias, a.reach, a.prev, a.history, a.branch))
     print(f"wrote {a.out} ({a.out.stat().st_size} bytes)")
 
 

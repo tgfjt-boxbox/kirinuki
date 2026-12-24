@@ -5,6 +5,8 @@ usage: .venv/bin/python -I train/tflite_export.py RUN_DIR OUT.tflite [IMAGE...] 
 --logit-bias adds B to the person logit, through the bias of selfie_segmenter's last convolution: below 0 the mask takes
 less background as person and loses more fingers, at the same size and speed (#339).
 A --prev-mask run also writes OUT.prev.json, its `prev` conv, for train/tflite_gate.py --prev.
+A --hand-branch run is written as a selfie_segmenter tflite whose coarse layers are the branch's, plus OUT.branch.json, the
+convolution that turns them into the hand logit (B is added there), for train/tflite_gate.py --branch.
 With images, MediaPipe runs OUT.tflite on each and its confidence masks are compared with the PyTorch run.
 Every trainable weight is a float32 or float16 tensor of the original graph (train/tflite_torch.py keys them by tensor
 index), so the export overwrites each tensor's buffer bytes in place, in the tensor's own type, and leaves the graph,
@@ -270,8 +272,13 @@ def main():
         prev = {"weight": state.pop("prev.weight").flatten().tolist(), "bias": state.pop("prev.bias").tolist()}
         out.with_suffix(".prev.json").write_text(json.dumps(prev) + "\n")
     args = json.loads((run / "history.json").read_text())["args"]
-    source = TFLITE[args["init"]]
-    if a.logit_bias:
+    branch = bool(args.get("hand_branch"))
+    source = TFLITE["selfie_segmenter" if branch else args["init"]]
+    if branch:
+        last = {"weight": state["out.weight"].flatten().tolist(), "bias": (state["out.bias"] + a.logit_bias).tolist()}
+        out.with_suffix(".branch.json").write_text(json.dumps(last) + "\n")
+        state = {k[len("branch."):]: v for k, v in state.items() if k.startswith("branch." + PREFIX)}
+    elif a.logit_bias:
         assert args["init"] == "selfie_segmenter", "--logit-bias needs a model with one person logit"
         last = max((k for k in state if k.startswith(PREFIX)), key=lambda k: int(k[len(PREFIX):]))
         assert state[last].shape == (1,), f"{last} is not the bias of a one-channel output"

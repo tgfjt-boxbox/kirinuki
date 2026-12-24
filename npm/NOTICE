@@ -1,17 +1,17 @@
 kirinuki のコード（このパッケージの js）は MIT License。全文は LICENSE にある。
 
-同梱するモデル kirinuki.tflite（759,341 バイト、入力 384×384）は Apache License 2.0。全文は LICENSE-Apache-2.0.txt。
+同梱するモデル kirinuki.tflite（717,645 バイト、入力 384×384）は Apache License 2.0。全文は LICENSE-Apache-2.0.txt。
   Google の selfie_segmenter（Apache License 2.0。モデルカード「MediaPipe Selfie Segmentation」2021-05-06）そのものと、それを初期値にして微調整した 2 つの網を、1 つのグラフにまとめた。
-  変更: 2 つの網の重みを微調整し、最後の層の定数を変え、入力と出力の大きさを 256×256 から 384×384 に書き換えた。selfie_segmenter と 1 つ目の網の出力を平均し、2 つ目の網が見つけた手のまわりだけ 1 つ目の網の出力を使う計算を足した。
+  変更: 2 つの網の重みを微調整し、最後の層の定数を変え、入力と出力の大きさを 256×256 から 384×384 に書き換えた。selfie_segmenter と 1 つ目の網の出力を平均し、2 つ目の網が見つけた手のまわりだけ 1 つ目の網の出力を使う計算を足した。2 つ目の網は、前半の層（selfie_segmenter のまま変えていない）を 1 つ目と共有し、後半の細かい層を省いた。
   学習の画像: FLUX.2 klein 4B（https://huggingface.co/black-forest-labs/FLUX.2-klein-4B 、Apache License 2.0）で生成した 10,816 枚だけ。
   学習の目標: selfie_segmenter、selfie_multiclass_256x256、MediaPipe HandLandmarker（どれも Apache License 2.0）の出力から作った。
-  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-gated の再現の手順。
+  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-hand-branch の再現の手順。
 
-同梱する動画用のモデル kirinuki-video.tflite（761,821 バイト、入力 384×384）も Apache License 2.0。
-  kirinuki.tflite と同じ作りで、1 つ目の網だけを、前のフレームの出力も読むように微調整した別の網に替えた。selfie_segmenter（Apache License 2.0）そのものと、手を見つける網は kirinuki.tflite と同じもの。
+同梱する動画用のモデル kirinuki-video.tflite（720,109 バイト、入力 384×384）も Apache License 2.0。
+  kirinuki.tflite と同じ作りで、2 つの網を、前のフレームの出力も読むように微調整した別の重みに替えた。selfie_segmenter（Apache License 2.0）そのものは kirinuki.tflite と同じもの。
   変更: kirinuki.tflite と同じ変更に加えて、入力に前のフレームの自分の出力を足し、それを読む畳み込みと、前の出力に寄せる計算を足した。
   学習の画像と学習の目標は kirinuki.tflite と同じ（FLUX.2 klein 4B で生成した 10,816 枚だけ）。
-  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-npm-video-gated の再現の手順。
+  学習の手順は https://github.com/tgfjt-boxbox/kirinuki/tree/main/bench/results/2026-12-25-hand-branch の再現の手順。
 
 依存（npm で入る）。Apache License 2.0。
 - @litertjs/core 2.6.0（Google LiteRT.js）
