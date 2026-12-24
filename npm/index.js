@@ -32,14 +32,13 @@ function loadRuntime(litertWasmUrl) {
 
 // The model was trained on PIL's BILINEAR resize, which averages each output pixel's footprint, so the GPU averages a grid
 // of bilinear taps over it. One tap per pixel, as MediaPipe resizes, loses fingers (#132).
-// With `previous`, the model also reads its own last output through a 3x3 conv added to the RGB input (#273, #292).
-const resizeShader = (size, previous) => /* wgsl */ `
+// The video model takes its own last output as a 4th input channel (#273, #292, #370).
+const resizeShader = (size, video) => /* wgsl */ `
 @group(0) @binding(0) var frame: texture_2d<f32>;
 @group(0) @binding(1) var smp: sampler;
-@group(0) @binding(2) var<storage, read_write> rgb: array<f32>;
-${previous ? `@group(0) @binding(3) var<storage, read> last: array<f32>;
-@group(0) @binding(4) var<storage, read> conv: array<f32, 30>;
-@group(0) @binding(5) var<storage, read> keep: array<f32, 1>;` : ""}
+@group(0) @binding(2) var<storage, read_write> pixels: array<f32>;
+${video ? `@group(0) @binding(3) var<storage, read> last: array<f32>;
+@group(0) @binding(4) var<storage, read> keep: array<f32, 1>;` : ""}
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= ${size}u || id.y >= ${size}u) { return; }
@@ -51,19 +50,13 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       sum += textureSampleLevel(frame, smp, (vec2f(id.xy) + (vec2f(f32(i), f32(j)) + 0.5) / vec2f(n)) * cell, 0.0).rgb;
     }
   }
-  let o = (id.y * ${size}u + id.x) * 3u;
-  var c = sum / f32(n.x * n.y);
-${previous ? `  var m = vec3f(0.0);
-  for (var k = 0u; k < 9u; k++) {
-    let q = vec2i(id.xy) + vec2i(i32(k % 3u), i32(k / 3u)) - 1;
-    if (all(q >= vec2i(0)) && all(q < vec2i(${size}))) {
-      m += last[u32(q.y) * ${size}u + u32(q.x)] * vec3f(conv[k], conv[9u + k], conv[18u + k]);
-    }
-  }
-  c += 0.5 * (vec3f(conv[27], conv[28], conv[29]) + keep[0] * m);` : ""}
-  rgb[o] = c.r;
-  rgb[o + 1u] = c.g;
-  rgb[o + 2u] = c.b;
+  let i = id.y * ${size}u + id.x;
+  let o = i * ${video ? 4 : 3}u;
+  let c = sum / f32(n.x * n.y);
+  pixels[o] = c.r;
+  pixels[o + 1u] = c.g;
+  pixels[o + 2u] = c.b;
+${video ? "  pixels[o + 3u] = keep[0] * last[i];" : ""}
 }`;
 
 // `cells` shrinks the frame to GRAY_W x GRAY_H gray, one invocation per cell, keeps it for the next frame and leaves each
@@ -125,7 +118,14 @@ fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   return vec4f(mix(background.rgb, textureLoad(frame, vec2u(pos.xy), 0).rgb, p), 1.0);
 }`;
 
-async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previous }) {
+// The two models' inputs differ, and the wrong one would return a wrong mask without an error.
+function inputShape(model, video) {
+  const { shape } = model.getInputDetails()[0];
+  if (shape[3] !== (video ? 4 : 3)) throw new Error(`kirinuki: this model needs video: ${!video}.`);
+  return shape;
+}
+
+async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, video }) {
   if (!navigator.gpu) throw new Error("kirinuki: this browser has no WebGPU.");
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("kirinuki: WebGPU found no GPU adapter.");
@@ -141,19 +141,17 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
     await loadRuntime(litertWasmUrl);
     environment = await Environment.create({ webGpuDevice: device });
     model = await loadAndCompile(modelUrl, { accelerator: "webgpu", environment });
-    const [, size] = model.getInputDetails()[0].shape;
+    const [, size, , channels] = inputShape(model, video);
     const bytes = size * size * 4;
-    const rgb = device.createBuffer({ size: bytes * 3, usage: GPUBufferUsage.STORAGE });
+    const pixels = device.createBuffer({ size: bytes * channels, usage: GPUBufferUsage.STORAGE });
     const mask = device.createBuffer({ size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
     const readback = device.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const backgroundBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(backgroundBuf, 0, new Float32Array([...background, 1]));
-    input = new Tensor(rgb, [1, size, size, 3], "float32", environment);
-    const resize = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: resizeShader(size, previous) }) } });
-    let convBuf, cells, decide, grayBuf, diffBuf, keepBuf;
-    if (previous) {
-      convBuf = device.createBuffer({ size: 30 * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-      device.queue.writeBuffer(convBuf, 0, convParams(previous));
+    input = new Tensor(pixels, [1, size, size, channels], "float32", environment);
+    const resize = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: resizeShader(size, video) }) } });
+    let cells, decide, grayBuf, diffBuf, keepBuf;
+    if (video) {
       grayBuf = device.createBuffer({ size: GRAY_W * GRAY_H * 4, usage: GPUBufferUsage.STORAGE });
       diffBuf = device.createBuffer({ size: GRAY_W * GRAY_H * 4, usage: GPUBufferUsage.STORAGE });
       keepBuf = device.createBuffer({ size: 4, usage: GPUBufferUsage.STORAGE });
@@ -189,11 +187,10 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
         const sampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
         resizeGroup = device.createBindGroup({
           layout: resize.getBindGroupLayout(0),
-          entries: [{ binding: 0, resource: view }, { binding: 1, resource: sampler }, { binding: 2, resource: { buffer: rgb } },
-            ...(previous ? [{ binding: 3, resource: { buffer: mask } }, { binding: 4, resource: { buffer: convBuf } },
-              { binding: 5, resource: { buffer: keepBuf } }] : [])],
+          entries: [{ binding: 0, resource: view }, { binding: 1, resource: sampler }, { binding: 2, resource: { buffer: pixels } },
+            ...(video ? [{ binding: 3, resource: { buffer: mask } }, { binding: 4, resource: { buffer: keepBuf } }] : [])],
         });
-        if (previous) {
+        if (video) {
           changeGroup = device.createBindGroup({
             layout: cells.getBindGroupLayout(0),
             entries: [{ binding: 0, resource: view }, { binding: 1, resource: sampler }, { binding: 2, resource: { buffer: grayBuf } },
@@ -213,7 +210,7 @@ async function gpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
       upload(source);
       const enc = device.createCommandEncoder();
       const pass = enc.beginComputePass();
-      if (previous) {
+      if (video) {
         pass.setPipeline(cells);
         pass.setBindGroup(0, changeGroup);
         pass.dispatchWorkgroups(Math.ceil(GRAY_W / 8), Math.ceil(GRAY_H / 8));
@@ -273,43 +270,33 @@ function upsample(small, size, w, h) {
   return person;
 }
 
-// The video model's `prev` conv (train/tflite_export.py writes it as JSON) as one array: weight (channel, row, column),
-// then bias. The model saw its RGB input in [-1, 1], where the conv's output is added; the tflite takes [0, 1], so the
-// backends halve it.
-function convParams({ weight, bias }) {
-  if (weight?.length !== 27 || bias?.length !== 3) throw new Error("kirinuki: the previous-mask conv needs a 27-number weight and a 3-number bias.");
-  return new Float32Array([...weight, ...bias]);
-}
-
-async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, previous }) {
+async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, video }) {
   await loadRuntime(litertWasmUrl);
   const model = await loadAndCompile(modelUrl, { accelerator: "wasm" });
-  const [, size] = model.getInputDetails()[0].shape;
+  const [, size, , channels] = inputShape(model, video);
   const small = Object.assign(document.createElement("canvas"), { width: size, height: size })
     .getContext("2d", { willReadFrequently: true });
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("kirinuki: the output canvas already has a context of another kind.");
-  const input = new Float32Array(size * size * 3);
+  const input = new Float32Array(size * size * channels);
   const bg = background.map((c) => c * 255);
-  const conv = previous && convParams(previous);
   const last = new Float32Array(size * size);
-  const padded = new Float32Array((size + 2) * (size + 2));
   const gray = new Float32Array(GRAY_W * GRAY_H);
 
   // The model takes RGB in [0, 1] and ends in a logistic, so its one channel is the person probability.
   async function person(source) {
     small.drawImage(source, 0, 0, size, size);
     const px = small.getImageData(0, 0, size, size).data;
-    for (let i = 0, j = 0; i < px.length; i += 4, j += 3) {
+    for (let i = 0, j = 0; i < px.length; i += 4, j += channels) {
       input[j] = px[i] / 255;
       input[j + 1] = px[i + 1] / 255;
       input[j + 2] = px[i + 2] / 255;
     }
-    if (conv) {
+    if (video) {
       if (changed(input, size, gray)) last.fill(0);
-      addPrevious(input, last, size, conv, padded);
+      for (let i = 0; i < last.length; i++) input[i * 4 + 3] = last[i];
     }
-    const tensor = new Tensor(input, [1, size, size, 3]);
+    const tensor = new Tensor(input, [1, size, size, channels]);
     const [out] = await model.run(tensor);
     tensor.delete();
     const probability = out.toTypedArray();
@@ -337,7 +324,7 @@ async function cpuBackend(canvas, { modelUrl, litertWasmUrl, background, previou
   return { person, draw, close: () => model.delete() };
 }
 
-// The CPU twin of changeShader, on the size x size input instead of the frame: true when the frame changed by more than
+// The CPU twin of changeShader, on the size x size x 4 input instead of the frame: true when the frame changed by more than
 // SCENE_CHANGE from the one `gray` holds, which it then replaces.
 function changed(input, size, gray) {
   const cw = size / GRAY_W, ch = size / GRAY_H;
@@ -347,7 +334,7 @@ function changed(input, size, gray) {
     const y0 = Math.floor(Math.floor(c / GRAY_W) * ch), y1 = Math.floor((Math.floor(c / GRAY_W) + 1) * ch);
     let sum = 0;
     for (let y = y0; y < y1; y++) {
-      for (let o = (y * size + x0) * 3, e = (y * size + x1) * 3; o < e; o += 3) sum += 0.299 * input[o] + 0.587 * input[o + 1] + 0.114 * input[o + 2];
+      for (let o = (y * size + x0) * 4, e = (y * size + x1) * 4; o < e; o += 4) sum += 0.299 * input[o] + 0.587 * input[o + 1] + 0.114 * input[o + 2];
     }
     const g = sum / ((x1 - x0) * (y1 - y0));
     diff += Math.abs(g - gray[c]);
@@ -356,38 +343,12 @@ function changed(input, size, gray) {
   return diff / gray.length > SCENE_CHANGE;
 }
 
-// The CPU twin of resizeShader's `previous` term: `last` is read through a zero border, as the conv pads.
-function addPrevious(input, last, size, conv, padded) {
-  const w = size + 2;
-  for (let y = 0; y < size; y++) padded.set(last.subarray(y * size, (y + 1) * size), (y + 1) * w + 1);
-  const [r0, r1, r2, r3, r4, r5, r6, r7, r8, g0, g1, g2, g3, g4, g5, g6, g7, g8, b0, b1, b2, b3, b4, b5, b6, b7, b8, rb, gb, bb] = conv;
-  for (let y = 0; y < size; y++) {
-    let o = y * size * 3, a = y * w, c = a + w, e = c + w;
-    for (let x = 0; x < size; x++, o += 3, a++, c++, e++) {
-      const m0 = padded[a], m1 = padded[a + 1], m2 = padded[a + 2];
-      const m3 = padded[c], m4 = padded[c + 1], m5 = padded[c + 2];
-      const m6 = padded[e], m7 = padded[e + 1], m8 = padded[e + 2];
-      input[o] += 0.5 * (rb + r0 * m0 + r1 * m1 + r2 * m2 + r3 * m3 + r4 * m4 + r5 * m5 + r6 * m6 + r7 * m7 + r8 * m8);
-      input[o + 1] += 0.5 * (gb + g0 * m0 + g1 * m1 + g2 * m2 + g3 * m3 + g4 * m4 + g5 * m5 + g6 * m6 + g7 * m7 + g8 * m8);
-      input[o + 2] += 0.5 * (bb + b0 * m0 + b1 * m1 + b2 * m2 + b3 * m3 + b4 * m4 + b5 * m5 + b6 * m6 + b7 * m7 + b8 * m8);
-    }
-  }
-}
-
 const BACKENDS = { gpu: gpuBackend, cpu: cpuBackend };
 
 export async function createKirinuki(canvas, options = {}) {
   const settings = { ...DEFAULTS, ...options };
   const name = settings.video ? "kirinuki-video" : "kirinuki";
   settings.modelUrl ??= new URL(`./${name}.tflite`, import.meta.url).href;
-  if (settings.video) {
-    const url = settings.previousUrl ?? new URL(`./${name}.json`, import.meta.url).href;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`kirinuki: fetching ${url} failed with HTTP ${res.status}.`);
-    settings.previous = await res.json();
-  } else {
-    settings.previous = null;
-  }
   const auto = settings.backend === "auto";
   let backend = auto ? (navigator.gpu ? "gpu" : "cpu") : settings.backend;
   if (!BACKENDS[backend]) throw new Error(`kirinuki: backend must be "auto", "gpu" or "cpu", not ${JSON.stringify(settings.backend)}.`);

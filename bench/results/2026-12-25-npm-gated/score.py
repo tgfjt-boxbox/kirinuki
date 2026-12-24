@@ -4,7 +4,8 @@ Score one selfie_segmenter-shaped tflite as it is shipped: person IoU on the 4,0
 misses and the background it adds (both over the person's area), and the share of
 fingers kept on HaGRID v1 peace_300 and palm_300 (finger_core.py). --gs DIR adds the share of green-screen frames under
 IoU 0.95, from DIR/index.tsv, DIR/frames and DIR/alpha (not published). Prints one JSON line.
-Images are resized to the model's input with PIL's bilinear filter, and the 8-bit mask back to the image, as train/predict.py does."""
+Images are resized to the model's input with PIL's bilinear filter, and the 8-bit mask back to the image, as train/predict.py does.
+A video model (4 input channels, the last one its own last output) gets an empty last output, as on a first frame."""
 import argparse
 import hashlib
 import json
@@ -19,7 +20,7 @@ from PIL import Image
 
 import finger_core
 from cutout import to_640x480
-from tflite_gate import size_of
+from tflite_gate import input_shape
 from tflite_torch import TFLiteModule
 
 EP, HAGRID, VGA = Path("data/easyportrait"), Path("data/hagrid_v1"), (640, 480)
@@ -31,6 +32,7 @@ def person(image):
     if not hasattr(local, "net"):
         local.net = TFLiteModule(args.model).eval()
     x = np.asarray(image.resize((SIZE, SIZE), Image.BILINEAR), np.float32)[None] / 255
+    x = np.pad(x, ((0, 0), (0, 0), (0, 0), (0, CHANNELS - 3)))
     with torch.no_grad():
         p = local.net(torch.from_numpy(x))[0, ..., 0].numpy()
     return np.asarray(Image.fromarray(np.round(p * 255).astype(np.uint8)).resize(image.size, Image.BILINEAR)) / 255 >= .5
@@ -90,6 +92,6 @@ ap.add_argument("model", type=Path)
 ap.add_argument("--gs", type=Path)
 ap.add_argument("--threads", type=int, default=5)
 args = ap.parse_args()
-SIZE = size_of(args.model)
+_, SIZE, _, CHANNELS = input_shape(args.model)
 torch.set_num_threads(1)
 main()

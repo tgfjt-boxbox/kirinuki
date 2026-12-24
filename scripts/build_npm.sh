@@ -12,7 +12,7 @@ fi
 rm -rf "${out:?}"
 mkdir -p "$out"
 
-cp npm/index.js npm/package.json npm/README.md npm/NOTICE npm/kirinuki.tflite npm/kirinuki-video.tflite npm/kirinuki-video.json LICENSE site/LICENSE-Apache-2.0.txt "$out/"
+cp npm/index.js npm/package.json npm/README.md npm/NOTICE npm/kirinuki.tflite npm/kirinuki-video.tflite LICENSE site/LICENSE-Apache-2.0.txt "$out/"
 
 # leak_check reads git trees, so stage OUT into a throwaway bare repository.
 git_dir="$(mktemp -d "${TMPDIR:-/tmp}/npm-git.XXXXXX")"

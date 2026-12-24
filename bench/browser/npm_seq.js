@@ -1,8 +1,8 @@
 import { createKirinuki } from "@tgfjt-boxbox/kirinuki";
 
 // The package's segment() over data/SET/frames in the order of data/SET/seq.txt, one instance per video (the id before its
-// last "_"). MODEL is "default" or "video" for the package's own weights, or models/MODEL.tflite; one with a
-// previous-mask conv (models/MODEL.prev.json) runs with `video: true`, reading its own last output as on a camera.
+// last "_"). MODEL is "default" or "video" for the package's own weights, models/NAME.tflite, or video:NAME for a
+// models/NAME.tflite that reads its own last output as on a camera (`video: true`).
 // Posts the masks of the ids in data/SET/ids.txt as greenscreen_masks.js does, and the time of each segment() call.
 const [set, backend = "auto", name] = location.hash.slice(1).split("/");
 
@@ -13,12 +13,9 @@ async function main() {
     const seq = await text(`../../data/${set}/seq.txt`);
     const keep = new Set(await text(`../../data/${set}/ids.txt`));
     const options = { litertWasmUrl: "/bench/browser/vendor/litertjs/core/wasm/", backend };
-    if (name === "video") {
-      options.video = out.previous = true;
-    } else if (name !== "default") {
-      const previousUrl = new URL(`../../models/${name}.prev.json`, location.href).href;
-      out.previous = (await fetch(previousUrl, { method: "HEAD" })).ok;
-      Object.assign(options, { video: out.previous, previousUrl, modelUrl: new URL(`../../models/${name}.tflite`, location.href).href });
+    options.video = out.previous = name === "video" || name.startsWith("video:");
+    if (name !== "default" && name !== "video") {
+      options.modelUrl = new URL(`../../models/${name.replace("video:", "")}.tflite`, location.href).href;
     }
     const canvas = document.createElement("canvas");
     let kirinuki, video;
