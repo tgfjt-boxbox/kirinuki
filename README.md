@@ -49,6 +49,6 @@ PYTHONPATH=bench .venv/bin/python bench/compare.py "${R}:selfie_segmenter_landsc
 ## ライセンス
 
 - コード: MIT（[LICENSE](LICENSE)）
-- 学習したモデルの重み: `npm/kirinuki.tflite` と、動画用の `npm/kirinuki-video.tflite`・`npm/kirinuki-video.json` は Apache 2.0（Apache 2.0 のモデルで正解を付けた、自分で生成した画像と CC0 の写真だけで学んだ）。出典は `npm/NOTICE`
+- 学習したモデルの重み: `npm/kirinuki.tflite` と、動画用の `npm/kirinuki-video.tflite`・`npm/kirinuki-video.json` は Apache 2.0（Apache 2.0 のモデルと、自分で生成した画像だけで学んだ）。出典は `npm/NOTICE`
 - 基準モデル（MediaPipe）: Apache 2.0。`scripts/fetch_models.sh` で Google の配布元から取得する
 - `bench/materials/public/office-peace.png`: AI 生成画像（ChatGPT）

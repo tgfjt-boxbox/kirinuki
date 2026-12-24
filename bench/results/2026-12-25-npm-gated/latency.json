@@ -14,7 +14,41 @@
     "p95": 0.3
    },
    "with_readback_ms": {
-    "p50": 3.9,
+    "p50": 4.7,
+    "p95": 8.2
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 4.7,
+    "p95": 8.1
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 3.8,
     "p95": 8.2
    }
   },
@@ -32,7 +66,7 @@
    },
    "with_readback_ms": {
     "p50": 3.7,
-    "p95": 3.9
+    "p95": 8
    }
   },
   {
@@ -48,42 +82,8 @@
     "p95": 0.3
    },
    "with_readback_ms": {
-    "p50": 3.8,
-    "p95": 4.4
-   }
-  },
-  {
-   "model": "selfie_segmenter",
-   "mode": "GPU",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5033,
-   "multiclass": false,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 3.7,
-    "p95": 3.9
-   }
-  },
-  {
-   "model": "selfie_segmenter",
-   "mode": "GPU",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5033,
-   "multiclass": false,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 4.4,
-    "p95": 8.3
+    "p50": 4,
+    "p95": 7.9
    }
   },
   {
@@ -100,8 +100,8 @@
     "p95": 0.3
    },
    "with_readback_ms": {
-    "p50": 4.4,
-    "p95": 4.7
+    "p50": 2.3,
+    "p95": 2.4
    }
   },
   {
@@ -115,29 +115,29 @@
    "composite_mask_agreement": 1,
    "call_ms": {
     "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 4.6,
+    "p95": 5.2
+   }
+  },
+  {
+   "model": "selfie_segmenter",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5033,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.1,
     "p95": 0.2
    },
    "with_readback_ms": {
-    "p50": 2.4,
-    "p95": 2.5
-   }
-  },
-  {
-   "model": "selfie_segmenter",
-   "mode": "GPU_COMPOSITE",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5033,
-   "multiclass": false,
-   "composite_mask_agreement": 1,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 4.4,
-    "p95": 4.6
+    "p50": 2.2,
+    "p95": 2.3
    }
   },
   {
@@ -172,76 +172,8 @@
     "p95": 0.3
    },
    "with_readback_ms": {
-    "p50": 2.3,
-    "p95": 2.4
-   }
-  },
-  {
-   "model": "previous",
-   "mode": "GPU",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5006,
-   "multiclass": false,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 9.8,
-    "p95": 13.6
-   }
-  },
-  {
-   "model": "previous",
-   "mode": "GPU",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5006,
-   "multiclass": false,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 9.3,
-    "p95": 13.7
-   }
-  },
-  {
-   "model": "previous",
-   "mode": "GPU",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5006,
-   "multiclass": false,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 9.7,
-    "p95": 13.3
-   }
-  },
-  {
-   "model": "previous",
-   "mode": "GPU",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5006,
-   "multiclass": false,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 9.5,
-    "p95": 13.9
+    "p50": 4.4,
+    "p95": 4.7
    }
   },
   {
@@ -258,25 +190,75 @@
    },
    "with_readback_ms": {
     "p50": 9.6,
+    "p95": 13.1
+   }
+  },
+  {
+   "model": "previous",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 13.4
+   }
+  },
+  {
+   "model": "previous",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.4,
+    "p95": 14.1
+   }
+  },
+  {
+   "model": "previous",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 9.2,
     "p95": 13.5
    }
   },
   {
    "model": "previous",
-   "mode": "GPU_COMPOSITE",
+   "mode": "GPU",
    "input": "moving",
    "frames": 100,
    "errors": 0,
    "person_share": 0.5006,
    "multiclass": false,
-   "composite_mask_agreement": 1,
    "call_ms": {
     "p50": 0.2,
-    "p95": 0.3
+    "p95": 0.4
    },
    "with_readback_ms": {
-    "p50": 3,
-    "p95": 3.1
+    "p50": 9.4,
+    "p95": 13.7
    }
   },
   {
@@ -289,30 +271,12 @@
    "multiclass": false,
    "composite_mask_agreement": 1,
    "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
+    "p50": 0.3,
+    "p95": 0.6
    },
    "with_readback_ms": {
-    "p50": 4.7,
-    "p95": 5.8
-   }
-  },
-  {
-   "model": "previous",
-   "mode": "GPU_COMPOSITE",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.5006,
-   "multiclass": false,
-   "composite_mask_agreement": 1,
-   "call_ms": {
-    "p50": 0.2,
-    "p95": 0.3
-   },
-   "with_readback_ms": {
-    "p50": 4.7,
-    "p95": 4.9
+    "p50": 6.9,
+    "p95": 7.5
    }
   },
   {
@@ -329,8 +293,26 @@
     "p95": 0.4
    },
    "with_readback_ms": {
-    "p50": 6.9,
-    "p95": 7.4
+    "p50": 6,
+    "p95": 7.2
+   }
+  },
+  {
+   "model": "previous",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.3,
+    "p95": 0.3
+   },
+   "with_readback_ms": {
+    "p50": 6,
+    "p95": 7
    }
   },
   {
@@ -347,8 +329,26 @@
     "p95": 0.3
    },
    "with_readback_ms": {
-    "p50": 4.6,
-    "p95": 4.9
+    "p50": 2.7,
+    "p95": 2.8
+   }
+  },
+  {
+   "model": "previous",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.5006,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.2,
+    "p95": 0.4
+   },
+   "with_readback_ms": {
+    "p50": 5.7,
+    "p95": 6.4
    }
   },
   {
@@ -357,31 +357,14 @@
    "input": "moving",
    "frames": 100,
    "errors": 0,
-   "person_share": 0.4953,
+   "person_share": 0.4979,
    "multiclass": false,
    "call_ms": {
     "p50": 0.5,
-    "p95": 0.6
+    "p95": 0.7
    },
    "with_readback_ms": {
-    "p50": 19.3,
-    "p95": 25.5
-   }
-  },
-  {
-   "model": "kirinuki",
-   "mode": "GPU",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.4953,
-   "multiclass": false,
-   "call_ms": {
-    "p50": 0.5,
-    "p95": 0.6
-   },
-   "with_readback_ms": {
-    "p50": 21,
+    "p50": 21.4,
     "p95": 23.1
    }
   },
@@ -391,15 +374,15 @@
    "input": "moving",
    "frames": 100,
    "errors": 0,
-   "person_share": 0.4953,
+   "person_share": 0.4979,
    "multiclass": false,
    "call_ms": {
     "p50": 0.5,
     "p95": 0.6
    },
    "with_readback_ms": {
-    "p50": 19.9,
-    "p95": 22.9
+    "p50": 21.1,
+    "p95": 21.8
    }
   },
   {
@@ -408,15 +391,15 @@
    "input": "moving",
    "frames": 100,
    "errors": 0,
-   "person_share": 0.4953,
+   "person_share": 0.4979,
    "multiclass": false,
    "call_ms": {
     "p50": 0.4,
     "p95": 0.6
    },
    "with_readback_ms": {
-    "p50": 18.7,
-    "p95": 23.6
+    "p50": 12.8,
+    "p95": 21.3
    }
   },
   {
@@ -425,15 +408,32 @@
    "input": "moving",
    "frames": 100,
    "errors": 0,
-   "person_share": 0.4953,
+   "person_share": 0.4979,
    "multiclass": false,
    "call_ms": {
     "p50": 0.5,
     "p95": 0.7
    },
    "with_readback_ms": {
-    "p50": 19.5,
-    "p95": 23.4
+    "p50": 19.7,
+    "p95": 23.8
+   }
+  },
+  {
+   "model": "kirinuki",
+   "mode": "GPU",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4979,
+   "multiclass": false,
+   "call_ms": {
+    "p50": 0.5,
+    "p95": 0.7
+   },
+   "with_readback_ms": {
+    "p50": 18.9,
+    "p95": 24.9
    }
   },
   {
@@ -442,7 +442,79 @@
    "input": "moving",
    "frames": 100,
    "errors": 0,
-   "person_share": 0.4953,
+   "person_share": 0.4979,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 6,
+    "p95": 8.5
+   }
+  },
+  {
+   "model": "kirinuki",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4979,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 6.5,
+    "p95": 6.7
+   }
+  },
+  {
+   "model": "kirinuki",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4979,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 6.5,
+    "p95": 6.8
+   }
+  },
+  {
+   "model": "kirinuki",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4979,
+   "multiclass": false,
+   "composite_mask_agreement": 1,
+   "call_ms": {
+    "p50": 0.4,
+    "p95": 0.5
+   },
+   "with_readback_ms": {
+    "p50": 6.6,
+    "p95": 6.9
+   }
+  },
+  {
+   "model": "kirinuki",
+   "mode": "GPU_COMPOSITE",
+   "input": "moving",
+   "frames": 100,
+   "errors": 0,
+   "person_share": 0.4979,
    "multiclass": false,
    "composite_mask_agreement": 1,
    "call_ms": {
@@ -450,80 +522,8 @@
     "p95": 0.6
    },
    "with_readback_ms": {
-    "p50": 6.8,
-    "p95": 7
-   }
-  },
-  {
-   "model": "kirinuki",
-   "mode": "GPU_COMPOSITE",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.4953,
-   "multiclass": false,
-   "composite_mask_agreement": 1,
-   "call_ms": {
-    "p50": 0.4,
-    "p95": 0.5
-   },
-   "with_readback_ms": {
-    "p50": 6.8,
-    "p95": 7.3
-   }
-  },
-  {
-   "model": "kirinuki",
-   "mode": "GPU_COMPOSITE",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.4953,
-   "multiclass": false,
-   "composite_mask_agreement": 1,
-   "call_ms": {
-    "p50": 0.4,
-    "p95": 0.5
-   },
-   "with_readback_ms": {
     "p50": 7.4,
     "p95": 7.7
-   }
-  },
-  {
-   "model": "kirinuki",
-   "mode": "GPU_COMPOSITE",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.4953,
-   "multiclass": false,
-   "composite_mask_agreement": 1,
-   "call_ms": {
-    "p50": 0.4,
-    "p95": 0.5
-   },
-   "with_readback_ms": {
-    "p50": 7.9,
-    "p95": 8.1
-   }
-  },
-  {
-   "model": "kirinuki",
-   "mode": "GPU_COMPOSITE",
-   "input": "moving",
-   "frames": 100,
-   "errors": 0,
-   "person_share": 0.4953,
-   "multiclass": false,
-   "composite_mask_agreement": 1,
-   "call_ms": {
-    "p50": 0.4,
-    "p95": 0.5
-   },
-   "with_readback_ms": {
-    "p50": 7.5,
-    "p95": 9.4
    }
   }
  ],

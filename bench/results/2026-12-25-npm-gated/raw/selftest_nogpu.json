@@ -10,9 +10,9 @@
   640,
   480
  ],
- "draw_ms_p50": 21,
- "draw_ms_p95": 21.2,
- "person_share": 0.4891,
+ "draw_ms_p50": 18.2,
+ "draw_ms_p95": 18.5,
+ "person_share": 0.4909,
  "mask_max_abs_diff_vs_reference": null,
  "mask_iou_vs_reference": null,
  "composite_max_abs_diff": 0.5,

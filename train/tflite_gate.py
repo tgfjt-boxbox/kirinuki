@@ -1,12 +1,13 @@
-"""Put three selfie_segmenter-shaped tflites into one graph whose output is base + near * (student - base).
+"""Put three selfie_segmenter-shaped tflites into one graph that keeps fingers near hands and the original's care elsewhere (#367).
 
-usage: .venv/bin/python -I train/tflite_gate.py BASE.tflite STUDENT.tflite GATE.tflite OUT.tflite [--reach CELLS]
+usage: .venv/bin/python -I train/tflite_gate.py BASE.tflite STUDENT.tflite GATE.tflite OUT.tflite [--mean-bias B] [--reach CELLS]
 
+away = sigmoid((BASE's logit + STUDENT's logit) / 2 + B), and OUT = away + near * (STUDENT - away). Two nets that fail in different
+places average to fewer background pixels at the same share of missed person than either alone.
 The gate is a model trained on hand boxes. Its output is averaged to a 48 x 48 grid and each cell takes the largest value
-within CELLS cells (default 6, an eighth of the frame), so `near` is close to 1 on a hand and the forearm next to it. There
-the student's mask is used, elsewhere the base's (#367). OUT takes and returns the student's size; the base and the gate can
-have their own, and the graph resizes for them. It keeps the student's metadata and labels, so MediaPipe's ImageSegmenter
-loads it in selfie_segmenter's place and runs it as one inference.
+within CELLS cells (default 6, an eighth of the frame), so `near` is close to 1 on a hand and the forearm next to it.
+OUT takes and returns the student's size; the base and the gate can have their own, and the graph resizes for them. It keeps
+the student's metadata and labels, so MediaPipe's ImageSegmenter loads it in selfie_segmenter's place and runs it as one inference.
 """
 import argparse
 import sys
@@ -51,7 +52,8 @@ class Graph:
         if (code, code, version, None) not in self.codes:
             self.codes.append((code, code, version, None))
         out = self.tensor(f"mix/{name.lower()}{len(self.tensors)}", shape)
-        self.ops.append((self.codes.index((code, code, version, None)), ins, [out], getattr(OPT, table), options(table, **fields), name))
+        write = options(table, **fields) if table != "NONE" else None
+        self.ops.append((self.codes.index((code, code, version, None)), ins, [out], getattr(OPT, table), write, name))
         return out
 
     def resize(self, x, size):
@@ -65,6 +67,15 @@ class Graph:
         _, h, _, c = self.tensors[x]["shape"]
         return self.op(name, [x], (1, h // stride, h // stride, c), "Pool2DOptions", Padding=padding, StrideW=stride, StrideH=stride,
                        FilterWidth=k, FilterHeight=k)
+
+    def scalar(self, value):
+        return self.tensor(f"mix/scalar{len(self.tensors)}", (1,), data=np.float32(value).tobytes())
+
+    def logit(self, probability):
+        """the input of the LOGISTIC that makes this output"""
+        name, ins = next((o[5], o[1]) for o in self.ops if o[2] == [probability])
+        assert name == "LOGISTIC", f"the model ends in {name}, not in a person probability"
+        return ins[0]
 
     def mix(self, name, a, b):
         return self.op(name, [a, b], self.tensors[a]["shape"], f"{name.capitalize()}Options")
@@ -95,21 +106,25 @@ def size_of(path):
     return int(g.Tensors(int(g.InputsAsNumpy()[0])).ShapeAsNumpy()[1])
 
 
-def merge(base, student, gate, reach):
+def merge(base, student, gate, mean_bias, reach):
     model = tflite.Model.GetRootAsModel(student.read_bytes(), 0)
     sub, size = model.Subgraphs(0), size_of(student)
     g = Graph()
     # serialize copies the student's metadata with its buffer numbers, so the student's buffers stay first
     ps = g.include(student, "student/")
     x = int(sub.InputsAsNumpy()[0])
-    pb = g.resize(g.include(base, "base/", g.resize(x, size_of(base))), size)
+    base_logit = g.logit(g.include(base, "base/", g.resize(x, size_of(base))))
+    g.ops.pop()  # the base's own LOGISTIC, which nothing reads
+    total = g.mix("ADD", g.resize(base_logit, size), g.logit(ps))
+    mean = g.mix("ADD", g.mix("MUL", total, g.scalar(.5)), g.scalar(mean_bias))
+    away = g.op("LOGISTIC", [mean], g.tensors[mean]["shape"], "NONE")
     near = g.include(gate, "gate/", g.resize(x, size_of(gate)))
     cell = size_of(gate) // GRID
     if reach:
         near = g.pool("AVERAGE_POOL_2D", near, cell, cell, tflite.Padding.VALID)
         near = g.pool("MAX_POOL_2D", near, 2 * reach + 1, 1, tflite.Padding.SAME)
     near = g.resize(near, size)
-    y = g.mix("ADD", pb, g.mix("MUL", near, g.mix("SUB", ps, pb)))
+    y = g.mix("ADD", away, g.mix("MUL", near, g.mix("SUB", ps, away)))
     g.tensors[x]["name"] = sub.Tensors(x).Name()
     g.tensors[y]["name"] = sub.Tensors(int(sub.OutputsAsNumpy()[0])).Name()
     return serialize(model, student, g.buffers, g.tensors, g.ops, g.codes, [x], [y])
@@ -119,9 +134,10 @@ def main():
     ap = argparse.ArgumentParser()
     for name in ("base", "student", "gate", "out"):
         ap.add_argument(name, type=Path)
+    ap.add_argument("--mean-bias", type=float, default=0.0)
     ap.add_argument("--reach", type=int, default=6)
     a = ap.parse_args()
-    a.out.write_bytes(merge(a.base, a.student, a.gate, a.reach))
+    a.out.write_bytes(merge(a.base, a.student, a.gate, a.mean_bias, a.reach))
     print(f"wrote {a.out} ({a.out.stat().st_size} bytes)")
 
 
